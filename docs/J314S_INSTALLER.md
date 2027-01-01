@@ -1,5 +1,15 @@
 # SiliconForest installer for J314s development
 
+On the prepared J314s, double-click [Open-SiliconForest.command](../Open-SiliconForest.command)
+in a local checkout on macOS. The launcher looks for the prepared handoff and
+may ask for administrator access to mount its EFI partition read-only. It verifies
+the pinned archive checksums, extracts a fresh copy in Downloads, lists signing
+identities, opens the Swift package in Xcode and runs the SiliconForest tests.
+The archives live on this machine. The launcher does not enroll firmware or
+change the boot target. Xcode signing identities are separate from Aura keys.
+
+## Preparing the diagnostic
+
 The installer creates a new FAT32 staging image for the 14-inch M1 Pro.
 It needs ARM64 Linux, Python 3.11 or newer, the Nix build inputs, dosfstools,
 mtools and the pinned Aura source at revision `11f47bfdc777da4dbbc44524ffe83883099c4c5e`.
