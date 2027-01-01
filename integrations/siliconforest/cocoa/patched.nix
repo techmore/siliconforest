@@ -488,6 +488,7 @@
 #         (-_closeButtonOrigin), over its GPU layers via a window-server overlay; no menu strip there (menus on
 #         right/Control-click of the buttons' row); SF_NO_CLIENT_TITLEBAR=1 disables. First capture: frame right, the
 #         three buttons NOT visible yet.
+#   0370  AppKit: a zero maximum size leaves the window unconstrained on that axis (upstream 0c8ea078e).
 #   0400  AppKit (Brave imports these names): the kill ring Chromium and WebKit call
 #         (_NSInitializeKillRing, _NSAppendToKillRing, _NSPrependToKillRing, _NSYankFromKillRing, _NSNewKillRingSequence,
 #         _NSSetKillRingToYankedState), one per process; NSTextView's kills and yank: use it (they had a buffer per view),
@@ -720,6 +721,7 @@ let
     ./patches/0176-appkit-clipboard-offered-data-follows-writes.patch
     ./patches/0177-appkit-clipboard-write-not-replaced-before-its-offer.patch
     ./patches/0178a-appkit-gpu-layers-presented-from-the-render-thread.patch
+    ./patches/0370-appkit-zero-maximum-size-is-no-maximum.patch
     ./patches/0400-appkit-kill-ring-and-pasteboard-names.patch
   ];
   windowserverSrc = patchedDir "src/Frameworks/WindowServer" [
