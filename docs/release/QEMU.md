@@ -86,6 +86,23 @@ generated SSH keys and is not a release artifact.
 
 The writable run belongs to you. Delete it to start again; keep the Nix output immutable.
 
+## Network
+
+The runner gives the guest QEMU's user network on a virtio interface, which the QEMU kernel
+collection names `en0`. In the release root `sf-netd` keeps the interface up, but the release's launchd
+job is for Wi-Fi and reports `no-interface` here. `qemu-image`, `qemu-proof-image` and
+`prepare-run.sh` therefore replace that one job file with
+`integrations/siliconforest/qemu-dev/guest/org.siliconforest.sf-netd.plist`, which adds `--wired`:
+`sf-netd` then skips the 802.11 requests, keeps `sf-dhcp --daemon` running for the lease, and starts
+`mdnsd` for name lookups. The M1 release root and `qemu-reference-image` keep the Wi-Fi job.
+
+`sf-image-check` prints `SFIMG netd state=online ...` with the lease and `SFIMG lookup example.com
+<address>`; the lookup needs a host that is online. In the guest, `/var/run/sf-netd.en0.status` and
+`/var/log/sf-netd.log` show the same. This wiring has host tests only
+(`python3 integrations/siliconforest/qemu-dev/test_wired_image.py -v`); no guest has been booted with it.
+
+An image in which configd takes the lease must not carry this job as well.
+
 ## Known limits of the QEMU path
 
 - Everything above ran under TCG, the default. On an ARM64 Linux host the runner also accepts

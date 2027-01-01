@@ -4,7 +4,8 @@
 # The release root in QEMU (arm64 virt, TCG): a writable copy of the recipe's `qemu` disk with the
 # QEMU desktop loop's own session (qemu-dev/guest: CPU renderer on ramfb, USB HID through the SFHID
 # nodes) instead of the M1's (org.siliconforest.desktop drives the M1's display hardware), and
-# sf-image-check started beside the desktop. Written with debugfs into the copy; nothing is mounted,
+# sf-image-check started beside the desktop, and sf-netd's job in its wired form (the release's waits
+# for a Wi-Fi interface). Written with debugfs into the copy; nothing is mounted,
 # the Nix output is not touched.
 #   prepare-run.sh <qemu disk from release/image.nix> <run directory> [desktop seconds, default 900]
 #                  [autopilot phases, default settle,type; none: no autopilot, the desktop stays up
@@ -51,6 +52,8 @@ put() {  # <source> <path> <mode>
     echo 'rm /System/Library/LaunchDaemons/org.siliconforest.desktop.plist'
     put "$run/qemu-desktop-session" /usr/bin/qemu-desktop-session 755
     put "$guest/org.siliconforest.qemu-desktop.plist" /System/Library/LaunchDaemons/org.siliconforest.qemu-desktop.plist 644
+    echo 'rm /System/Library/LaunchDaemons/org.siliconforest.sf-netd.plist'   # write does not replace
+    put "$guest/org.siliconforest.sf-netd.plist" /System/Library/LaunchDaemons/org.siliconforest.sf-netd.plist 644
     put "$here/sf-image-check" /usr/libexec/sf-image-check 755
 } | debugfs -w -f - "$t" > "$run/debugfs.log" 2>&1
 e2fsck -fn "$t" > "$run/fsck.log" 2>&1 || { echo "e2fsck after preparing:"; tail "$run/fsck.log"; exit 1; }

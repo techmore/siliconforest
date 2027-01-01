@@ -15,6 +15,10 @@ zsh -c 'echo "SFIMG zsh runs $ZSH_VERSION"' 2>&1
 id sf 2>&1 | sed 's/^/SFIMG account /'
 grep '^root:' /etc/passwd | sed 's/^/SFIMG passwd /'
 launchctl list 2>/dev/null | awk '/siliconforest/ {print "SFIMG job", $0}' | head -30
+# The network: sf-netd's own state, then one lookup through libc and the resolver daemon.
+n=0; while [ $n -lt 60 ] && ! grep -q '^state=online' /var/run/sf-netd.en0.status 2>/dev/null; do sleep 2; n=$((n+2)); done
+echo "SFIMG netd $(cat /var/run/sf-netd.en0.status 2>/dev/null || echo 'no status')"
+perl -e 'alarm 30; my $a = gethostbyname("example.com"); print "SFIMG lookup example.com ", defined $a ? join(".", unpack("C4", $a)) : "FAILED", "\n"' 2>&1 || echo "SFIMG lookup example.com FAILED"
 ls /Library/Firmware/brcm /Library/Firmware/apple 2>&1 | tr '\n' ' ' | sed 's/^/SFIMG firmware dirs /'; echo
 ls /Library/Preferences/SystemConfiguration 2>&1 | tr '\n' ' ' | sed 's/^/SFIMG remembered networks: /'; echo
 df -k / | tail -1 | sed 's/^/SFIMG df /'

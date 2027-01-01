@@ -35,6 +35,10 @@ let
       "/usr/bin/qemu-desktop-session" = file session true;
       "/System/Library/LaunchDaemons/org.siliconforest.qemu-desktop.plist" =
         file (guest + "/org.siliconforest.qemu-desktop.plist") false;
+      # The release's job waits for a Wi-Fi interface; the virt machine has virtio Ethernet.
+      # Leave this out of an image in which configd takes the lease: one DHCP client per interface.
+      "/System/Library/LaunchDaemons/org.siliconforest.sf-netd.plist" =
+        file (guest + "/org.siliconforest.sf-netd.plist") false;
     } // pkgs.lib.optionalAttrs proof {
       "/usr/libexec/sf-image-check" = file ./image/qemu/sf-image-check true;
     };

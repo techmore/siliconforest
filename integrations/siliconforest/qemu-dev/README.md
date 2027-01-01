@@ -165,7 +165,7 @@ QEMU's user network, xHCI with a USB keyboard and a USB mouse (headless) or tabl
 | Session logic, state directory, launch and cleanup | yes | started by launchd here, by the console script on the M1 |
 | Keyboard and pointer | through SFHID, as on the M1 | QEMU USB HID, not the M1's SPI keyboard and trackpad drivers |
 | coreaudiod, volume keys, sound menu | server starts; no device | "no IOAudioEngine": volume phases report SKIPPED. No virtio or HDA sound here |
-| Networking | Ethernet on QEMU's user network: en0, DHCP, DNS, TCP out | `qemu-net-up`; the Wi-Fi menu shows "No Wi-Fi hardware". No Wi-Fi interface, so nothing of the Wi-Fi menu's join path |
+| Networking | Ethernet on QEMU's user network: en0, DHCP, DNS, TCP out | `qemu-net-up`; (the release root's QEMU images use `sf-netd --wired` instead, see `docs/release/QEMU.md`); the Wi-Fi menu shows "No Wi-Fi hardware". No Wi-Fi interface, so nothing of the Wi-Fi menu's join path |
 | AGX GL renderer, Mesa, dma-buf import | no | CPU renderer only |
 | DCP/KMS page flips, backlight, display power (idle phase) | no | firmware framebuffer, no vblank, no backlight |
 | Touch Bar, trackpad driver (multitouch, two-finger click), SPI keyboard | no | |

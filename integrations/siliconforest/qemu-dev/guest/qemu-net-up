@@ -2,7 +2,7 @@
 # qemu-net-up [interface]: QEMU's user network on the virtio interface, once. DHCP lease
 # (10.0.2.15, router 10.0.2.2, nameserver 10.0.2.3 in /etc/resolv.conf) with the lab's
 # sf-dhcp, then mdnsd, which libc name lookups talk to (as m1-bwfm's sf-net-up does in a root
-# without sf-netd; sf-netd itself is for the Wi-Fi interface and is not used here).
+# without sf-netd). A root with sf-netd runs "sf-netd --wired" from launchd instead.
 PATH=/bin:/sbin:/usr/bin:/usr/sbin; export PATH
 ifname=${1:-en0}
 # The interface gets its name late: the kernel waits about 100 s for a network configuration
