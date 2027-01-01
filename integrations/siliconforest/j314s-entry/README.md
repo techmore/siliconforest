@@ -64,3 +64,25 @@ The signing key is made during the build and only its public half is kept.
 - The release build does not contain the dispatch. T6000 stays refused, and
   nothing after the chip check is tested for it. A pass is not evidence of a
   J314s boot.
+
+## Combined Aura link
+
+Run the same comparison with the [CPU count](../j314s-cpuargs/README.md),
+[secondary hold](../j314s-hold/README.md), [memory placement](../j314s-handoff/README.md)
+and [storage shutdown](../j314s-shutdown/README.md) changes in each dispatch
+build. The stock comparison builds stay unchanged.
+
+```sh
+out=$(nix-build combined.nix --no-out-link --option substitute false)
+cat "$out/tests.txt" "$out"/cpu-*.txt "$out/refusal-enforce.txt"
+```
+
+The audit and enforce builds must agree on the loader source. The build
+checks the linked calls for placement and CPU hold and saves disassembly
+and size reports. The entry tests exercise the in-memory payload path.
+A separate test uses each build's loader object to exercise the CPU parser
+with a simulated chip change after the gate and an invalid kernel.
+
+Neither test executes the NVMe hardware path, starts secondary cores or
+transfers control to XNU. The storage shutdown change is compiled into
+the same link and has separate fault tests. Both images are discarded.
