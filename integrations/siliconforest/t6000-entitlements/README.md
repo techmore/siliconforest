@@ -54,3 +54,13 @@ runs that comparison on the same root it signs. These checks run outside
 XNU. An absent entitlement slot is not evidence that an executable is
 authorized. Neither a locally measured hash nor a newly generated test key
 can replace a trusted boot policy. No registration is performed here.
+
+## Runtime component builds
+
+Run `nix-build --no-out-link runtime-objects.nix` to compile the
+[signature policy](runtime-policy/README.md), claims parser and
+[context callback](runtime-context/README.md) together in the T6000 XNU
+UBC object. The only unresolved sf_ symbol must be sf_trusted_snapshot.
+The object is separate from the [denial boot test](../t6000-loader/README.md#rebuilt-kernel-process-1-comparison).
+The [registration preflight](runtime-registration/README.md) explains why
+these callbacks alone cannot safely populate the global provider tables.

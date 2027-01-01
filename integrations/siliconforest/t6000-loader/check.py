@@ -85,7 +85,7 @@ def layout(test, size, tree, root_size=384 << 20):
     return base, result
 
 
-def model_startup(stream, initial, reset, result, vector, corrected):
+def model_startup(stream, initial, reset, result, vector, corrected, observer=None):
     """Observe both EL2 traps and XNU's actual cold return, without writing registers."""
     ip = initial[32]
     expected = reset & ~0xf00000
@@ -138,6 +138,9 @@ def model_startup(stream, initial, reset, result, vector, corrected):
                   write=hex(expected), high_return=hex(current[32]), virtual_boot_args=hex(current[0]),
                   frame_size=frame_size, prologue_pc=hex(entered[32]), stop='ARM_INIT_PROLOGUE')
 
+    if observer is not None:
+        result.update(observer(stream, current[32]))
+        return
     if vector is not None:
         result['arm_init_trace'] = trace_arm_init(stream, current[32], current[0], vector, corrected)
         result['stop'] = result['arm_init_trace']['stop']
@@ -305,7 +308,7 @@ def trace_arm_init(stream, start, boot_args, vector, corrected):
                 registers={k: hex(v) for k, v in syndrome.items()})
 
 
-def observe(vm, pc, target, ba, args, code, barrier, stage2, reset, vector, corrected):
+def observe(vm, pc, target, ba, args, code, barrier, stage2, reset, vector, corrected, observer=None):
     with socket.socket(socket.AF_UNIX) as sock:
         sock.settimeout(8)
         deadline = time.monotonic() + 5
@@ -364,7 +367,7 @@ def observe(vm, pc, target, ba, args, code, barrier, stage2, reset, vector, corr
                             high = ip + values[22] - values[23]
                             require(packet(stream, f'm{high:x},4') == op, 'No matching kernel mapping')
                             if reset is not None:
-                                model_startup(stream, state, reset, result, vector, corrected)
+                                model_startup(stream, state, reset, result, vector, corrected, observer)
                                 break
                             require(packet(stream, 's').startswith(('T05','S05')), 'Unexpected register step')
                             vector, = unpack_from('<Q', bytes.fromhex(packet(stream,'g')), 32 * 8)
@@ -380,7 +383,7 @@ def observe(vm, pc, target, ba, args, code, barrier, stage2, reset, vector, corr
                 return result
 
 
-def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vector=None, corrected=False, pmu_site=None, root_file=None, panel_dir=None, aic_probe=False):
+def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vector=None, corrected=False, pmu_site=None, root_file=None, panel_dir=None, aic_probe=False, observer=None):
     pc, ba = lay['guest_base'] + offset, lay['bootargs']
     word, = unpack_from('<I', image, offset)
     require(word >> 26 == 5 and 0 < (word & 0x3ffffff) < (1 << 25), 'Expected forward ARM64 B')
@@ -444,7 +447,7 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
     with subprocess.Popen(qemu) as vm:
         try:
             checkpoint = observe(vm, pc, pc + delta, ba, args, image[offset:offset + 4], barrier,
-                                 stage2, reset, vector, corrected)
+                                 stage2, reset, vector, corrected, observer)
             if panel_dir:
                 with open('panel-ram', 'rb') as f:
                     f.seek(PANEL_OFFSET)

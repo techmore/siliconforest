@@ -383,3 +383,27 @@ No guest registers are changed to advance execution.
 Run [the DT checker](../t6000-reservations/README.md) on the resulting
 report. The panel address is a guest fixture only. Actual display memory
 must come from the firmware handoff on each boot.
+
+### Rebuilt kernel process 1 comparison
+
+From this directory use the guarded AICv1 driver set and graphics path
+from the storage example. The observer resolves symbols with llvm-nm on
+the matching standalone DEVELOPMENT kernel. It runs the real ARM64 guest
+under TCG and does not change guest registers. Each run stops before
+userspace.
+
+```bash
+denial=$(nix-build --no-out-link ../t6000-entitlements)
+k="$denial/System/Library/Kernels/kernel.development.t6000"
+kc=$(nix-build --no-out-link ../t6000-graphics/storage-kc.nix \
+  --arg drivers "$guarded" --arg kernel "$k" \
+  --arg graphics "$gfx/System/Library/Extensions/IOGraphicsFamily.kext")
+python3 -B runtime.py "$k" "$kc/kernel" "$results/compact.ext4"
+python3 -B runtime.py "$kernel" "$storage/kernel" "$results/compact.ext4" --control
+```
+
+The control stops at the original entitlement query with both provider
+pointers absent. The denial build must emit the missing-provider diagnostic
+and return LOAD_PROTECT (6) to the Mach-O caller. Both require a successful
+mount and a /sbin/launchd attempt. This checks an error path only. It
+does not exercise a registered AMFI runtime or prove a recoverable boot.
