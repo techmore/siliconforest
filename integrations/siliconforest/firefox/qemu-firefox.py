@@ -180,6 +180,10 @@ def stage(image, dmg, app, out, runtime=None, avfoundation=None, selection=None)
         raise ValueError('The image already has a Firefox bundle: use the unmodified built image')
     files = {MOZILLA + '/' + name: (app / name, os.access(app / name, os.X_OK)) for name in bundle}
     links, added = [], []
+    # Some arm64 images ship only the versioned interpreter. Keep the alias in the proof copy.
+    if not exists(image, PYTHON) and exists(image, PYTHON + ".14"):
+        links.append((PYTHON, "python3.14"))
+        added.append("python3-alias")
     if exists(image, RUNTIME + '/release.json'):
         if runtime is not None:
             raise ValueError('The image already has the private runtime: leave out --runtime')

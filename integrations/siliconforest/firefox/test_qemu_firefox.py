@@ -103,17 +103,25 @@ class Fixture(unittest.TestCase):
         (framework / 'Versions/Current').symlink_to('A')
         return root
 
-    def image(self, runtime=None):
+    def image(self, runtime=None, python=tool.PYTHON):
         base = make_disk(self.work)
         files, links = tool.smoke.overlay_entries(runtime) if runtime else ({}, [])
         tools = self.work / 'tools'
         put(tools, {'x': 'x'})
-        files.update({'/usr/libexec/iosurfaced': (tools / 'x', True), tool.PYTHON: (tools / 'x', True)})
+        files.update({'/usr/libexec/iosurfaced': (tools / 'x', True), python: (tools / 'x', True)})
         tool.smoke.write_root(base, files, links=links)
         return base
 
 
 class Stage(Fixture):
+    def test_versioned_python_gets_an_alias_only_in_the_copy(self):
+        image = self.image(self.runtime(), python=tool.PYTHON + ".14")
+        out = self.work / "out"
+        tool.stage(image, out=out, **self.bundle())
+        self.assertFalse(tool.exists(image, tool.PYTHON))
+        stat = tool.debugfs(out / "firefox.img", "stat " + tool.PYTHON)
+        self.assertIn('Fast link dest: "python3.14"', stat)
+
     def test_copy_has_bundle_launcher_and_page_and_the_image_is_unchanged(self):
         image, out = self.image(self.runtime()), self.work / 'out'
         before = tool.digest(image)
