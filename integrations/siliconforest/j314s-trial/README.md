@@ -44,3 +44,24 @@ slot and gives exit 77. A matching update digest only means the staged
 image agrees with the local JSON record. It cannot establish trust or
 bootability. Leave that update to Aurora. An absent marker still requires
 review of the active loader, fallback and recovery evidence.
+
+## Queued Stage 2 update and recovery
+
+```sh
+python3 -B update_ready.py check
+python3 -B -m unittest test_update_ready.py -v
+```
+
+The command reads an already mounted ESP, the installed `aurora-install-stage2`
+and `aurora-stage2-commit` helpers, systemd unit files, the updater attempt
+record, and this boot's device-tree properties. It does not mount, write,
+reboot, or contact a device. Exit 77 means blocked.
+
+On this J314s the queued `m1n1/boot.bin.next` is consumed by the enrolled Aura
+Stage 1 `aura-try` path on the next boot. Stage 1 spends the marker, then loads
+that candidate. A later Linux boot can commit it only after `chosen.aurora,trial`
+names the spent path. A failed trial, a host-less proxy stop, or the twelve-minute
+guard returns to the configured Stage 2 (`m1n1/boot.bin`). That is a return to
+the existing Linux loader, not an automatic return to the boot picker. Attended
+picker or macOS recovery remains unverified. A matching digest is not permission
+to reboot.
