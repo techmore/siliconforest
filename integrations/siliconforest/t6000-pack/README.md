@@ -37,3 +37,8 @@ The control requires the standalone and embedded kernels to be rejected
 specifically as RELEASE_ARM64_VIRT and compares two independent assemblies
 byte for byte. It emits only a report. Passing that same kernel to the
 ordinary recipe must fail before assembly.
+
+The [codeless placement fix](codeless.patch) uses the aligned kernel end
+when every bundle lacks executable code. The old builder selected the
+first descriptor's zero address and placed nonempty prelink metadata
+there. The original span and member validation checks remain active.

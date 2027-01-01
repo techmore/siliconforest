@@ -52,3 +52,16 @@ link files, builds the codeless collection, and runs this check. It accepts
 an existing absolute lab output directory as its only optional argument.
 Run with Nix, Python 3.11+, cc with ASan and UBSan, clang, llvm-objcopy and
 qemu-system-aarch64 on PATH. No system installation is performed.
+
+## T6000 MMU checkpoint
+
+Use `--stage2` in place of `--bootstrap` with the matching T6000 pair.
+This is a separate QEMU EL2 translation harness. The CPU enters XNU at
+EL1 with the stage 1 MMU off. A three-level 4 KiB stage 2 translation
+maps 512 MiB of IPA space at 1 TiB to QEMU RAM. The harness stops after
+observing XNU enable its own MMU and reading the matching instruction at
+the high kernel mapping. It verifies that the Apple CPU_OVRD read then
+vectors into the high exception table on generic QEMU. Exit 0 means this
+expected stop was observed. No faulting instruction is skipped. This
+does not establish arm_init entry, device initialization or hardware boot.
+The stage 2 name refers to address translation, not the m1n1 bootloader.

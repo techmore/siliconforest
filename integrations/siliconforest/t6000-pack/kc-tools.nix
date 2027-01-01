@@ -6,5 +6,5 @@ let
 in
 base.pd.inputs.kc-tools.packages.${system}.default.overrideAttrs (old: {
   pname = "kc-tools-arm64-text-fixed";
-  patches = (old.patches or []) ++ [ ../m1-bringup/kc-tools-arm64-text.patch ];
+  patches = (old.patches or []) ++ [ ../m1-bringup/kc-tools-arm64-text.patch ./codeless.patch ];
 })

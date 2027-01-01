@@ -8,6 +8,7 @@ machine's /proc/device-tree) or a JSON fixture from fixtures/apple-platform. Onl
 allowlist of properties is opened; serial numbers, /chosen and calibration data are not.
 
   inventory [SOURCE]   print the normalized facts
+  identify [SOURCE]    identify a board without assuming an M1-shaped device tree
   check [SOURCE]       compare them with the T8103 assumptions the code makes today
   compare A B          print the facts that differ
 
@@ -217,12 +218,36 @@ def inventory_cpus(tree, midr_parts) -> dict:
             'midr_parts': midr_parts}
 
 
-def inventory(tree, midr_parts: list[str] | None = None) -> dict:
+# Exact Apple hardware pairs from the Aurora installer inventory. Recognition
+# is independent of both the release catalog and the hardware write gates.
+MODELS = {
+    ('apple,j293', 'apple,t8103'): ('MacBook Pro 13-inch M1', 'J293'),
+    ('apple,j313', 'apple,t8103'): ('MacBook Air M1', 'J313'),
+    ('apple,j314s', 'apple,t6000'): ('MacBook Pro 14-inch M1 Pro', 'J314s'),
+    ('apple,j773g', 'apple,t8132'): ('Mac mini M4', 'J773g'),
+    ('apple,j773s', 'apple,t6040'): ('Mac mini M4 Pro', 'J773s'),
+}
+
+
+def board_pair(tree):
     root = strings(tree, '', 'compatible')
     socs = [c for c in root if re.fullmatch(r'apple,t[0-9a-f]{4}', c)]
     boards = [c for c in root if re.fullmatch(r'apple,j[0-9]{3}[a-z]*', c)]
     if len(socs) != 1 or len(boards) != 1:
         raise ValidationError('Not a device tree of one known Apple board and SoC')
+    return boards[0], socs[0]
+
+
+def identify(tree):
+    board, soc = board_pair(tree)
+    model, target = MODELS.get((board, soc), (None, None))
+    return dict(board=board, soc=soc, model=model, target=target,
+                status='RECOGNIZED' if model else 'BLOCKED',
+                support_enabled=False, install_eligible=False)
+
+
+def inventory(tree, midr_parts: list[str] | None = None) -> dict:
+    board, soc = board_pair(tree)
     controllers, services, darts = [], {}, set()
     for name in tree.children('soc'):
         path = 'soc/' + name
@@ -254,7 +279,7 @@ def inventory(tree, midr_parts: list[str] | None = None) -> dict:
                     raise ValidationError(f'/{path}/interrupts is not an AIC IRQ specifier')
                 item['irq'] = specifier[width - 2]
             found[service].append(item)
-    return {'schema_version': 1, 'board': boards[0], 'soc': socs[0],
+    return {'schema_version': 1, 'board': board, 'soc': soc,
             'memory': inventory_memory(tree), 'aic': aic,
             'cpus': inventory_cpus(tree, midr_parts),
             'dart_types': sorted(darts), 'services': found}
@@ -416,10 +441,12 @@ def live_midr_parts(root: Path = LIVE_CPUS) -> list[str] | None:
     return [hex_(part) for part in sorted(parts)] or None
 
 
-def load(source: Path) -> dict:
+def load(source: Path, *, identity_only=False) -> dict:
     """Facts of a device tree directory, or of a JSON fixture."""
     if source.is_dir():
         # Core identification comes from sysfs, so only this machine's own tree can have it.
+        if identity_only:
+            return identify(DirectoryTree(source))
         return inventory(DirectoryTree(source), live_midr_parts() if source == LIVE_TREE else None)
     document = read_json(source)
     if document.get('schema_version') != 1 or set(document) != {'schema_version', 'provenance', 'midr_parts', 'nodes'}:
@@ -427,13 +454,14 @@ def load(source: Path) -> dict:
     parts = document['midr_parts']
     if not isinstance(parts, list) or not all(isinstance(p, str) and re.fullmatch('0x[0-9a-f]{2,3}', p) for p in parts):
         raise ValidationError(f'{source} has invalid midr_parts')
-    return inventory(FixtureTree(document['nodes']), parts)
+    tree = FixtureTree(document['nodes'])
+    return identify(tree) if identity_only else inventory(tree, parts)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('inventory', 'check'):
+    for name in ('inventory', 'check', 'identify'):
         commands.add_parser(name).add_argument('source', nargs='?', type=Path, default=LIVE_TREE)
     both = commands.add_parser('compare')
     both.add_argument('left', type=Path)
@@ -443,7 +471,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == 'compare':
             result = compare(load(args.left), load(args.right))
         else:
-            result = load(args.source)
+            result = load(args.source, identity_only=args.command == "identify")
             if args.command == 'check':
                 result = check(result)
     except (ValidationError, OSError, ValueError) as exc:

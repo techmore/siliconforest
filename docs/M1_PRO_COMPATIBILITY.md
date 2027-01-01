@@ -4,10 +4,12 @@ State: 31 December 2026, for roadmap issue #24 (SF-A, shared Apple platform serv
 **The M1 Pro is not installable yet.** The [ARM64 stage diagnostic](../integrations/siliconforest/t6000-emulation/README.md)
 runs in QEMU with synthetic Apple device trees and stops in its own assembly loop.
 The [T6000 kernel probes](../integrations/siliconforest/t6000-kernel/README.md)
-build real XNU objects. There is no complete protected kernel, matching kernel
+build real XNU objects. The unprotected DEVELOPMENT kernel linked and ran through
+MMU setup in QEMU. There is no complete protected kernel, driver-bearing kernel
 collection or native startup on the J314s. The release loader still rejects T6000.
 
 ```sh
+python3 tools/m1_host_inventory.py identify             # read only board and SoC names
 python3 tools/m1_host_inventory.py inventory            # this machine, from /proc/device-tree
 python3 tools/m1_host_inventory.py check                # exit 0 match, 77 blocked, 1 unreadable
 python3 tools/m1_host_inventory.py check fixtures/apple-platform/t8103-j293.json

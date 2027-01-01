@@ -178,5 +178,23 @@ class HostInventoryTests(unittest.TestCase):
         self.assertEqual(run('check', ROOT / 'missing')[0], 1)
 
 
+class BoardRecognitionTests(unittest.TestCase):
+    def test_identify_without_m1_peripherals(self):
+        for target, chip in [('J293', 't8103'), ('J313', 't8103'), ('J314s', 't6000'),
+                             ('J773g', 't8132'), ('J773s', 't6040')]:
+            with self.subTest(target=target):
+                result = inv.identify(inv.FixtureTree({'': {'compatible': [
+                    'apple,' + target.lower(), 'apple,' + chip, 'apple,arm-platform']}}))
+                self.assertEqual(result['target'], target)
+                self.assertFalse(result['install_eligible'])
+                self.assertFalse(result['support_enabled'])
+
+    def test_wrong_or_ambiguous_soc(self):
+        wrong = ['apple,j314s', 'apple,t8103']
+        self.assertEqual(inv.identify(inv.FixtureTree({'': {'compatible': wrong}}))['status'], 'BLOCKED')
+        with self.assertRaises(ValidationError):
+            inv.identify(inv.FixtureTree({'': {'compatible': wrong + ['apple,t6000']}}))
+
+
 if __name__ == '__main__':
     unittest.main()

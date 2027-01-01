@@ -42,7 +42,7 @@ def layout(test, size, tree):
     return base, result
 
 
-def observe(vm, pc, target, ba, args, code, barrier):
+def observe(vm, pc, target, ba, args, code, barrier, stage2):
     with socket.socket(socket.AF_UNIX) as sock:
         sock.settimeout(8)
         deadline = time.monotonic() + 5
@@ -64,7 +64,6 @@ def observe(vm, pc, target, ba, args, code, barrier):
                 require(packet(stream, f'm{pc:x},4') == code.hex(), 'Entry changed')
                 require(packet(stream, f'm{ba:x},6c') == args[:108].hex(), 'Bad boot_args prefix')
 
-
             if barrier is not None:
                 require(packet(stream, f'Z0,{barrier:x},4') == 'OK', 'Bootstrap breakpoint failed')
                 require(packet(stream, 'c').startswith(('T05', 'S05')), 'Bootstrap stop failed')
@@ -85,18 +84,44 @@ def observe(vm, pc, target, ba, args, code, barrier):
                     block, = unpack_from('<Q', bytes.fromhex(packet(stream, f'm{slot:x},8')))
                     require(block & 3 == 1 and (block & 0x0000fffffe000000) == (values[23] & ~((1 << 25) - 1)),
                             f'Unexpected L2 block {block:#x} for {cursor:#x}')
-                return dict(before_common_start=hex(barrier), tables=hex(root),
-                            physical=hex(values[23]), virtual=hex(values[22]))
+                result = dict(before_common_start=hex(barrier), tables=hex(root),
+                              physical=hex(values[23]), virtual=hex(values[22]))
+                if stage2:
+                    require(packet(stream, f'z0,{barrier:x},4') == 'OK', 'Cannot resume bootstrap')
+                    enabled = False
+                    for step in range(128):
+                        state = unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
+                        ip = state[32]
+                        require(1 << 40 <= ip < (1 << 40) + (512 << 20), 'Left the initial mapping')
+                        op = packet(stream, f'm{ip:x},4')
+                        if op == '001018d5':  # msr SCTLR_EL1, x0
+                            enabled = bool(state[0] & 1)
+                        if op == '09f53dd5':  # mrs x9, CPU_OVRD on H13
+                            require(enabled, 'No MMU enable observed')
+                            high = ip + values[22] - values[23]
+                            require(packet(stream, f'm{high:x},4') == op, 'No matching kernel mapping')
+                            require(packet(stream, 's').startswith(('T05','S05')), 'Unexpected register step')
+                            vector, = unpack_from('<Q', bytes.fromhex(packet(stream,'g')), 32 * 8)
+                            require(vector >> 48 == 0xffff and vector % 0x800 == 0,
+                                    'Expected a high exception vector on generic QEMU')
+                            result.update(mmu_enabled=True, register='CPU_OVRD',
+                                          fault_pc=hex(ip), vector=hex(vector),
+                                          stop='UNIMPLEMENTED_APPLE_REGISTER')
+                            break
+                        require(packet(stream, 's').startswith(('T05', 'S05')), 'Unexpected step')
+                    else:
+                        raise ValueError('No T6000 register checkpoint observed')
+                return result
 
 
-def execute(image, base, lay, tree, offset, bootstrap):
+def execute(image, base, lay, tree, offset, bootstrap, stage2):
     pc, ba = lay['guest_base'] + offset, lay['bootargs']
     word, = unpack_from('<I', image, offset)
     require(word >> 26 == 5 and 0 < (word & 0x3ffffff) < (1 << 25), 'Expected forward ARM64 B')
     delta = (word & 0x3ffffff) << 2
     require(offset + delta + 4 <= len(image), 'Entry branch outside image')
     barrier = None
-    if bootstrap:
+    if bootstrap or stage2:
         # DSB ISH followed by the branch to common_start in the pinned XNU.
         pos = image.find(bytes.fromhex('9f3b03d501000014'), offset + delta, offset + delta + 1024)
         require(pos >= 0 and pos % 4 == 0, 'No verified bootstrap barrier')
@@ -104,21 +129,29 @@ def execute(image, base, lay, tree, offset, bootstrap):
     args = bytearray(PAGE)
     pack_into('<HH4x4Q', args, 0, 3, 2, lay['virt_base'], lay['phys_base'], lay['mem_size'], lay['top'])
     pack_into('<QI', args, 96, lay['virt_base'] + lay['adt'] - lay['phys_base'], len(tree))
-    subprocess.run(['clang', '--target=aarch64-none-elf', '-c', HERE / 'handoff.S', '-o', 'entry.o',
+    machine, assembly, translation = 'virt', 'handoff.S', tables()
+    if stage2:
+        machine, assembly = 'virt,virtualization=on', 'el2.S'
+        translation = bytearray(3 * 4096)
+        pack_into('<Q', translation, 16, 0x40401003)
+        pack_into('<Q', translation, 4096, 0x40402003)
+        for i in range(256):
+            pack_into('<Q', translation, 8192 + i*8, (0x40000000 + (i << 21)) | 0x7fd)
+    subprocess.run(['clang', '--target=aarch64-none-elf', '-c', HERE / assembly, '-o', 'entry.o',
                     f'-DBOOT_ARGS={ba:#x}', f'-DKERNEL_ENTRY={pc:#x}'], check=True)
     subprocess.run(['llvm-objcopy', '-O', 'binary', '-j', '.text', 'entry.o', 'entry'], check=True)
-    qemu = ['qemu-system-aarch64', '-machine', 'virt', '-accel', 'tcg', '-cpu', 'max',
+    qemu = ['qemu-system-aarch64', '-machine', machine, '-accel', 'tcg', '-cpu', 'max',
             '-m', '512M', '-smp', '1', '-nodefaults', '-display', 'none', '-nic', 'none',
             '-S', '-gdb', 'unix:debug.sock,server=on,wait=off',
             '-device', 'loader,file=entry,addr=0x40200000,force-raw=on,cpu-num=0']
-    for name, data, addr in [('tables', tables(), base + 0x400000), ('image', image, lay['guest_base']),
+    for name, data, addr in [('tables', translation, base + 0x400000), ('image', image, lay['guest_base']),
                              ('args', args, ba), ('tree', tree, lay['adt'])]:
         require(base < addr <= base + (512 << 20) - len(data), 'Outside emulated RAM')
         Path(name).write_bytes(data)
         qemu.extend(['-device', f'loader,file={name},addr={0x40000000 + addr - base:#x},force-raw=on'])
     with subprocess.Popen(qemu) as vm:
         try:
-            checkpoint = observe(vm, pc, pc + delta, ba, args, image[offset:offset + 4], barrier)
+            checkpoint = observe(vm, pc, pc + delta, ba, args, image[offset:offset + 4], barrier, stage2)
         finally:
             vm.kill()
     return dict(entry=hex(pc), observed_branch_target=hex(pc + delta), x0=hex(ba), bootstrap=checkpoint)
@@ -129,7 +162,9 @@ def main():
     parser.add_argument('collection', type=Path)
     parser.add_argument('--t6000-kernel', type=Path, help='validate a matching standalone T6000 kernel')
     parser.add_argument('--bootstrap', action='store_true', help='also verify XNU builds both early translation tables')
+    parser.add_argument('--stage2', action='store_true', help='enter EL1 with the guest MMU initially off')
     args = parser.parse_args()
+    require(not args.stage2 or args.t6000_kernel, 'Stage 2 needs a matched T6000 pair')
     raw = collection.bounded_file(args.collection)
     pair = None
     if args.t6000_kernel:
@@ -159,7 +194,7 @@ def main():
             require(text.vm <= entry <= text.vm + text.length - 4, 'Entry outside executable text')
             delta = (unpack_from('<I', image, entry - low)[0] & 0x3ffffff) << 2
             require(entry + delta <= text.vm + text.length - 4, 'Branch outside executable text')
-            observed = execute(image, base, lay, tree, entry - low, args.bootstrap)
+            observed = execute(image, base, lay, tree, entry - low, args.bootstrap, args.stage2)
             print(json.dumps(dict(control=identity, verified_pair=pair, collection_sha256=hashlib.sha256(raw).hexdigest(),
                                   linked_entry=hex(entry), segments=count, geometry='J314s 8 GiB fixture',
                                   layout={k: hex(v) for k, v in lay.items()}, qemu_tcg=observed,

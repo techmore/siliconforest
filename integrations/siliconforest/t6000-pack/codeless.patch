@@ -1,0 +1,14 @@
+--- a/lib/prelink.c
++++ b/lib/prelink.c
+@@ -57,3 +57,10 @@
+   // Compute __PRELINK_TEXT extent from the kexts' actual load_vmaddrs.
+-  uint64_t prelink_text_vmaddr = kexts[0].load_vmaddr;
++  // Codeless KPI descriptors have no load address. If there are no
++  // executables, place the metadata after the aligned kernel extent.
++  uint64_t prelink_text_vmaddr = kernel_vm_end;
++  for (size_t i = 0; i < num_kexts; i++) {
++    if (kexts[i].codeless) continue;
++    prelink_text_vmaddr = kexts[i].load_vmaddr;
++    break;
++  }
+   uint64_t kext_end = prelink_text_vmaddr;

@@ -22,7 +22,8 @@ and m1-smp 0004. The old driver unconditionally writes AICv1 target and mask
 registers. The guard requires the exact NUL-terminated compatible string
 `aic,1` before mapping. Counting ranges would misidentify both controllers.
 The J293 Apple tree has two pairs and the J314s has one. The guard test
-checks patch application and source ordering only. No kext was built.
+checks patch application and source ordering. The offline build below
+also compiles this guarded driver in the platform bundle.
 
 `selectAppleEvent` takes translated Apple ranges. On the J314s the
 `aic,2` range starts at 0x28e100000 and spans 0x50000 bytes. The
@@ -44,8 +45,8 @@ fixture. This is a local indexing convention, not an Apple DT encoding.
 `test_driver.py` verifies the pinned driver hash, applies the platform,
 SMP and v1 guard patches to a temporary copy, then applies
 `driver-methods.patch` to the interrupt methods. This last patch is **only
-for the host fixture**. It relies on the class and register interface in
-`emulated.cpp` and cannot be applied as a standalone kext upgrade.
+for the offline fixtures**. Each fixture supplies its own register interface.
+The patch cannot be applied as a standalone kext upgrade.
 The original handler's registration checks, software disable handling
 and barrier calls run with synthetic vectors. The fixture traces calls
 to the barrier without modeling concurrent CPUs.
@@ -57,6 +58,48 @@ The test also checks an unregistered interrupt, malformed events, mask
 word boundaries, event read counts, and rejection of banks that overlap
 the event page. The single-die test in `test_aic.py` exercises all 1500
 mask and unmask operations without any external source tree.
+
+## ARM64 IOKit build
+
+On aarch64 Linux, from the repository root, run the pinned release
+toolchain against the same interrupt methods as the host fixture.
+
+```sh
+out=$(nix-build integrations/siliconforest/j314s-aic/offline.nix --no-out-link --cores 3)
+llvm-objdump --macho --private-header "$out/SFJ314sAICOffline.o"
+llvm-nm "$out/SFJ314sAICOffline.o" | grep SFJ314sAICOffline
+```
+
+The recipe built and linked the SFArmPlatformExpert bundle with the
+v1 guard and a separate IOInterruptController subclass. Only the
+relocatable ARM64 object is retained. Its bindFixture method accepts
+borrowed IOKit vectors and simulated registers. It has no physical
+mapping, platform registration, or CPU attachment. The object contains
+handleInterrupt, enableVector and disableVectorHard. The release
+headers check the C++ interfaces. Kernel collection linking against the
+T6000 laboratory kernel and execution on the laptop remain untested.
+
+### Native integration still needed
+
+1. In SFAppleARMPlatformExpert, validate J314s and T6000 before processor
+   startup. Resolve the Apple AIC node and interrupt parent, validate the
+   property lengths and translate the complete child range through the
+   matching arm-io window. Preserve the v1 path for older boards.
+   The Aurora restore fixture omits the live iack offset and redacts
+   the master property. It cannot establish those fields by itself.
+2. Add a separate native v2 transport with ordered, cache-inhibited
+   register access, verified capability bounds, source masking,
+   pending-state handling and controller enable sequencing. Validate how
+   Apple single-cell interrupt specifiers map to IOKit vectors before
+   publishing them. Never apply the v1 per-source CPU-target writes.
+3. Allocate vectors and locks with failure cleanup. Attach the external
+   interrupt after CPU interrupt registration, then publish the default
+   and phandle controller names. Propagate attachment failures instead
+   of continuing after a log message from initPlatformInterruptsLate.
+4. Verify interrupt affinity and delivery on the boot CPU before SMP.
+   The platform PMGR patch lists a T6000 offset but reports testing only
+   on T8103. Verify secondary CPU startup, IPI and timers independently.
+   Check the final T6000 collection's imports before any boot test.
 
 ## Checks from the repository root
 

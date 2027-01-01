@@ -107,3 +107,19 @@ the other seven inputs. These numbers are not a completion percentage.
 Inspect `startup-imports`, `startup-unresolved` and `entry-imports`
 in the build output. The recipe fails on any changed set of outstanding
 startup names so that new providers must be reviewed.
+
+## Separate upstream-style lab build
+
+Run `nix-build --no-out-link lab.nix` on aarch64-linux. This private
+DEVELOPMENT experiment reuses the public-source board configuration of
+the earlier diagnostic. It lacks PPL and CTRR enforcement. There is no
+installer target, deployment path, or change to the protected full probe.
+The `LAB-ONLY` file marks this output. `lab-padding.nix` checks the
+final const padding unit, which is built outside the component makefiles.
+It receives DEVELOPMENT only for the DEVELOPMENT_T6000 target.
+
+The linked development kernel passed the [link check](../t6000-link/README.md)
+with 1,116 object members, then the [collection](../t6000-pack/README.md)
+and [QEMU loader checks](../t6000-loader/README.md). This collection
+contains no executable hardware drivers. The emulated MMU test reaches
+an unsupported Apple register before C initialization.

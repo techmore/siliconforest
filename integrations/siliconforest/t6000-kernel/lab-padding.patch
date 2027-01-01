@@ -1,0 +1,13 @@
+The final data padding object is built outside the component makefiles.
+Propagate the selected DEVELOPMENT mode to its board header only.
+
+--- a/src/Kernel/xnu/makedefs/MakeInc.kernel
++++ b/src/Kernel/xnu/makedefs/MakeInc.kernel
+@@ -311,4 +311,7 @@
+ ifeq ($(SPTM_ENABLED),1)
+ lastkerneldataconst.o_CFLAGS_ADD = -DCONFIG_SPTM=1
+ endif # !SPTM_ENABLED
++ifeq ($(CURRENT_KERNEL_CONFIG)_$(CURRENT_MACHINE_CONFIG),DEVELOPMENT_T6000)
++lastkerneldataconst.o_CFLAGS_ADD += -DDEVELOPMENT=1
++endif
+ -include lastkerneldataconst.d
