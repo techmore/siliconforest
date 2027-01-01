@@ -260,8 +260,9 @@ def main():
     if not a.window:
         for k in ('DISPLAY', 'WAYLAND_DISPLAY'):
             env.pop(k, None)
-    proc = subprocess.Popen(qemu_command(a, out), stdin=subprocess.DEVNULL, stdout=open(out / 'qemu.log', 'wb'),
-                            stderr=subprocess.STDOUT, env=env, cwd=out)
+    with (out / 'qemu.log').open('wb') as qemu_log:
+        proc = subprocess.Popen(qemu_command(a, out), stdin=subprocess.DEVNULL, stdout=qemu_log,
+                                stderr=subprocess.STDOUT, env=env, cwd=out)
     shots = []
 
     def shot(name):

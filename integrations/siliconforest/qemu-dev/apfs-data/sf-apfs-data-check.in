@@ -1,0 +1,132 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 SiliconForest contributors
+#
+# Guest half of the APFS data-disk test. apfs_data.py fills in the at-sign values for one
+# disposable disk and stages the result; this template refuses to run. Nothing starts it.
+#
+# The disk is found by content, never by name or number: every /dev/rdisk* has its first 4096
+# bytes read (reading only), and a device counts only if the container's magic, block size,
+# block count and random UUID hash to the value the host recorded for the disk it made. The
+# driver always mounts read-write, so anything unexpected stops the test before the mount.
+#
+# Output: "SFAPFS stage <name> <PASS|FAIL|BLOCKED> <detail>" lines, then
+# "SFAPFS result <PASS|FAIL|BLOCKED> <nonce>". BLOCKED: no file was written to an APFS volume.
+# Exit 0 PASS, 1 FAIL, 77 BLOCKED.
+set -u
+umask 077
+NONCE='@NONCE@'             # 32 hex digits, new for every disk
+IDENT='@IDENT@'             # sha256 of container bytes 32-47 (magic, sizes) and 72-87 (UUID)
+TOKEN_SHA='@TOKEN_SHA@'     # sha256 of /host-token, which the host put on the volume
+MARKER_SHA='@MARKER_SHA@'   # sha256 of the marker this script must write
+MARKER_BYTES='@MARKER_BYTES@'
+DEV='@DEV@'                 # /dev; a fixture directory in host tests
+WORK='@WORK@'               # a directory that must not exist yet
+WAIT='@WAIT@'               # seconds to wait for the volume's node
+PATH='@PATH@'
+export PATH
+MNT=$WORK/mnt
+mounted=0
+
+say() { printf 'SFAPFS stage %s %s %s\n' "$1" "$2" "$3"; }
+finish() {
+    if [ "$mounted" = 1 ]; then
+        if umount "$MNT"; then mounted=0; else say cleanup FAIL "$MNT is still mounted"; fi
+    fi
+    printf 'SFAPFS result %s %s\n' "$1" "$NONCE"
+    case $1 in PASS) exit 0 ;; BLOCKED) exit 77 ;; *) exit 1 ;; esac
+}
+blocked() { say "$1" BLOCKED "$2"; finish BLOCKED; }
+fail() { say "$1" FAIL "$2"; finish FAIL; }
+sha() { set -- "$(sha256sum 2>/dev/null)"; printf '%s' "${1%% *}"; }
+
+ident() {  # <device>: the identity hash of its first block, or nothing
+    rm -f "$WORK/block"
+    dd if="$1" of="$WORK/block" bs=4096 count=1 2>/dev/null || return 0
+    [ "$(wc -c < "$WORK/block" | tr -d ' ')" = 4096 ] || return 0
+    { dd if="$WORK/block" bs=1 skip=32 count=16; dd if="$WORK/block" bs=1 skip=72 count=16; } 2>/dev/null | sha
+}
+
+# Sets volume (diskNsM) and why. The driver stack publishes exactly three nodes for a bare
+# container: the whole disk, the container it synthesizes, and that container's one volume.
+find_volume() {
+    volume='' why='' wholes=' ' whole_count=0 volume_count=0
+    for node in "$DEV"/rdisk*; do
+        [ -e "$node" ] || continue
+        [ "$(ident "$node")" = "$IDENT" ] || continue
+        name=${node##*/r}
+        case $name in
+            disk*[0-9]s[0-9]*) volume=$name; volume_count=$((volume_count + 1)) ;;
+            *) wholes="$wholes$name "; whole_count=$((whole_count + 1)) ;;
+        esac
+    done
+    why="matching whole disks:$wholes($whole_count, want 2); volumes: ${volume:-none} ($volume_count, want 1)"
+    [ "$whole_count" = 2 ] && [ "$volume_count" = 1 ] || return 1
+    case $wholes in *" ${volume%s*} "*) ;; *) why="$why; the volume is on neither disk"; return 1 ;; esac
+    [ -e "$DEV/$volume" ] || { why="$why; no block node $DEV/$volume"; return 1; }
+}
+
+in_use() {  # is any node of a matching disk mounted?
+    for disk in $wholes; do
+        mount | grep -qE "^$DEV/r?$disk(s[0-9]+)* on " && return 0
+    done
+    return 1
+}
+
+mount_volume() {  # <stage>
+    mount -t apfs "$DEV/$volume" "$MNT" || fail "$1" "mount of $DEV/$volume failed"
+    mounted=1
+    mount | grep -qF "$DEV/$volume on $MNT (apfs" || fail "$1" "the mount table does not show $DEV/$volume on $MNT as apfs"
+    [ "$(sha < "$MNT/host-token")" = "$TOKEN_SHA" ] || { say "$1" BLOCKED "the host's token is not on this volume"; return 1; }
+}
+
+unmount_volume() {  # <stage>
+    umount "$MNT" || fail "$1" "umount failed"
+    mounted=0
+    mount | grep -qF " on $MNT (" && fail "$1" "$MNT is still in the mount table"
+    [ ! -e "$MNT/host-token" ] && [ ! -e "$MNT/guest" ] || fail "$1" "files are visible without the mount"
+}
+
+case $NONCE in *[!0-9a-f]*|'') echo 'SFAPFS: this is the unfilled template; see README.md' >&2; exit 77 ;; esac
+printf 'SFAPFS begin %s\n' "$NONCE"
+[ "$(uname -s)" = Darwin ] || blocked setup "not a Darwin guest"
+[ "$(id -u)" = 0 ] || blocked setup "not root"
+for command in dd sha256sum wc tr grep yes head cat mkdir mount umount; do
+    command -v "$command" >/dev/null || blocked setup "no $command in this guest"
+done
+mkdir "$WORK" && mkdir "$MNT" || blocked setup "cannot make a new $WORK"
+say setup PASS "$WORK"
+
+waited=0
+until find_volume; do
+    [ "$waited" -lt "$WAIT" ] || blocked identify "$why"
+    sleep 1; waited=$((waited + 1))
+done
+in_use && blocked identify "a node of the disk is already mounted"
+say identify PASS "$DEV/$volume; $why"
+
+mount_volume mount || finish BLOCKED
+[ ! -e "$MNT/guest" ] || { say mount BLOCKED "the volume was used before; make a new disk"; finish BLOCKED; }
+say mount PASS "$DEV/$volume on $MNT"
+
+mkdir "$MNT/guest" || fail create "mkdir failed"
+: > "$MNT/guest/marker" || fail create "cannot create the marker"
+say create PASS guest/marker
+yes "SFAPFS marker $NONCE" | head -c "$MARKER_BYTES" > "$MNT/guest/marker" || fail write "write failed"
+say write PASS "$MARKER_BYTES bytes"
+[ "$(sha < "$MNT/guest/marker")" = "$MARKER_SHA" ] || fail read "the marker reads back differently"
+say read PASS "$MARKER_SHA"
+
+unmount_volume unmount
+say unmount PASS "$MNT is empty again"
+
+find_volume || fail remount "the disk is no longer identified: $why"
+in_use && fail remount "a node of the disk is mounted again"
+mount_volume remount || finish FAIL
+[ "$(sha < "$MNT/guest/marker")" = "$MARKER_SHA" ] || fail remount "the marker changed across the unmount"
+say remount PASS "the marker is unchanged"
+printf 'SFAPFS remounted %s\n' "$NONCE" > "$MNT/guest/after-remount" || fail rewrite "write after the remount failed"
+say rewrite PASS guest/after-remount
+unmount_volume final-unmount
+say final-unmount PASS "$MNT is empty again"
+finish PASS
