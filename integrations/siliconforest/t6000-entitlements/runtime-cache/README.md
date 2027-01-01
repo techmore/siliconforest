@@ -51,8 +51,8 @@ DEVELOPMENT_ARM64_T6000 flags and checks callback types against `amfi.h`.
 2. No Image4 verifier, so there is no `TrustCache.load` callback. XNU also
    skips the trust cache when `img4if` is NULL. The
    [preflight](../runtime-registration/README.md) still rejects the table.
-3. No CoreEntitlements V2 implementation, and no OSEntitlements query, copy
-   or invalidate callbacks.
+3. No CoreEntitlements V2 implementation. The [no-claims operations](../runtime-queries/README.md)
+   are not a complete entitlement provider.
 4. The snapshot backend has no production pins. The MAC policy is unregistered.
 5. SHA-256 needs the corecrypto kext registered before `trust_cache_init`.
    The runtime refuses modules otherwise. The combined VM trace observed

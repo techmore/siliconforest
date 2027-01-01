@@ -76,3 +76,8 @@ The [snapshot object builds](runtime-snapshot/README.md) add the missing
 vnode verifier and bind the context callback to a completed MAC check.
 The enforced variant also checks the signed-code configuration of the
 loader and process policy. Neither variant registers a provider.
+
+The [no-claims query build](runtime-queries/README.md) adds the seven
+query, copy, invalidation and object access operations used alongside
+context adjustment. Its full kernel variant checks symbol linkage. The
+callbacks stay unregistered and cannot grant claims.

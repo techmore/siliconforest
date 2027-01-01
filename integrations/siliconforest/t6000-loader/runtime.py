@@ -70,6 +70,13 @@ def observer(symbols, slide, control, require_enforcement, root_size):
             raise ValueError('No launchd attempt')
         hit('_exec_mach_imgact')
         original = hit('_parse_machfile')
+        query_state = {}
+        if '_sf_query_entitlement_boolean' in symbols:
+            # nc_smr_level_t is uint32_t in the pinned vfs_cache.c. The
+            # process callbacks require SMR to hold a process text vnode.
+            level, = unpack_from('<I', read(slide + symbols['_nc_smr_enabled'], 4))
+            require(level in (0, 1), 'Unknown name-cache SMR setting')
+            query_state = dict(nc_smr_enabled=bool(level), amfi_present=providers()['amfi'])
         if cache:
             cache['at_exec'] = providers()
             # sf_tc_state.ready is the first byte of the lab-only state.
@@ -116,7 +123,8 @@ def observer(symbols, slide, control, require_enforcement, root_size):
             require(returned[0] & 0xffffffff == 6, 'Expected LOAD_PROTECT')
             stop = 'LAUNCHD_LOAD_PROTECT'
         return dict(stop=stop, checkpoints=seen, enforcement=enforcement, trust_cache=cache,
-                    root_flags=hex(flags), readonly_root=readonly, md0_flags=hex(md_flags),
+                    query_state=query_state, root_flags=hex(flags), readonly_root=readonly,
+                    md0_flags=hex(md_flags),
                     mount_status=0, userspace_started=False)
     return trace
 
