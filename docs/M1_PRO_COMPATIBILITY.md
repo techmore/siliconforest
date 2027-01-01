@@ -120,3 +120,13 @@ the installer allowlist or proves that a CPU starts.
 Before changing the stage's chip guard, verify the actual Apple device tree,
 the kernel collection identity, reset vectors, per-core startup and the
 independent recovery path. The Linux device tree cannot establish those.
+
+### Development graphics collection progress
+
+The [J314s lab loader](../integrations/siliconforest/t6000-loader/README.md)
+now exercises the development T6000 kernel through processor bootstrap,
+arm_vm_init and the return from serial_init on one emulated CPU. The
+[Aura checks](../integrations/siliconforest/t6000-stage/README.md) compare
+the ARM64 loader's graphics collection bytes and boot arguments with
+the lab layout, and test both eight- and ten-CPU profiles offline.
+Production still targets T8103. No J314s hardware boot has been observed.

@@ -5,7 +5,7 @@ import time
 from run import packet, require
 
 
-def trace_pmu(stream, trace, slide, counters, memory, monitor, blocked, deadline):
+def trace_pmu(stream, trace, slide, counters, memory, monitor, blocked, deadline, mode, exception_registers):
     state = 0x40200000 + monitor.index(b'CPMUINIT') + 8
 
     def inspect():
@@ -44,8 +44,35 @@ def trace_pmu(stream, trace, slide, counters, memory, monitor, blocked, deadline
     require(inspect() == (31, pmcr0, *initial[:2], *([0]*8), pmcr1), 'PMU initialization mismatch')
     reach('processor_bootstrap_return', 0xfffffe0007beba00)
     site = slide + 0xfffffe00075b237c
-    reach('set_bp_ret_read', 0xfffffe00075b237c)
+    before = reach('set_bp_ret_read', 0xfffffe00075b237c)
     require(memory(site, 4) == bytes.fromhex('0df43dd5'), 'Expected MRS x13, S3_5_C15_C4_0')
+    if mode != 'pmu':
+        after = reach('bp_ret_instruction', 0xfffffe00075b2390)
+        expected = 0x51 | ((before[14] & 3) << 2)
+        require(after[13] == expected and inspect()[0] == 33, 'Bad BP read/modify/write')
+        reach('bp_ret_return', 0xfffffe0007beba7c)
+
+        reach('arm_vm_init', 0xfffffe000759f7c8)
+        require(unpack_from('<QQ', memory(slide + 0xfffffe00071a8af8, 16)) == (1 << 40, 8 << 30),
+                'XNU DRAM bounds mismatch')
+        trace.update(bp_ret=hex(expected), accesses=33, pmcr0=hex(pmcr0), pmcr1=hex(pmcr1))
+        if mode == 'bp':
+            panic = reach('no_seed_panic', 0xfffffe0007bdedb0)
+            require(panic[30] == slide + 0xfffffe0007bb6c3c and
+                    memory(panic[0], 14) == b'no random seed', 'Unexpected panic')
+            return dict(trace, stop='NO_RANDOM_SEED')
+        if mode == 'seed':
+            reach('memory_map_exception', 0xfffffe00075a4000)
+            fault = exception_registers(stream)
+            require(fault['VBAR_EL1'] == slide + 0xfffffe00075a4000 and
+                    fault['ESR_EL1'] == 0xf200bffc and fault['ELR_EL1'] == slide + 0xfffffe000759f648,
+                    'Expected missing memory-map BRK')
+            return dict(trace, stop='MISSING_MEMORY_MAP', elr=hex(fault['ELR_EL1']))
+        require(mode == 'map', 'Unknown VM fixture')
+        reach('arm_vm_init_return', 0xfffffe0007bebb3c)
+        reach('serial_init', 0xfffffe0007bb9010)
+        result = reach('serial_init_return', 0xfffffe0007bebb60)
+        return dict(trace, stop='SERIAL_INIT_RETURN', serial_x0=hex(result[0]))
     require(packet(stream, 'c').startswith(('T05', 'S05')), 'Expected set_bp_ret trap')
     trapped = unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
     require(trapped[32] == blocked and trapped[10:12] == (0x62317da9, site),

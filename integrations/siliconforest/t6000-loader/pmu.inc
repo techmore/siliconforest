@@ -51,7 +51,11 @@
  * After PMCR0 is enabled, no counter reads are accepted. */
 .Lreset:
     cmp x13, #31
+#ifdef BP_RET
+    b.hs .Lbp
+#else
     b.hs .Lblocked
+#endif
     sub x13, x13, #20
     adr x12, .Lreset_sites
     add x12, x12, x13, lsl #3
@@ -93,3 +97,39 @@
     .word 0x6230bff2,0x6b4
     .word 0x6230bff4,0x6b8
 .ltorg
+
+#ifdef BP_RET
+// _set_bp_ret reads and updates bits [3:2]. x13 is saved on the EL2 stack.
+.Lbp:
+    cmp x13, #31
+    b.ne .Lbp_write
+    ldr x13, =0x62317da9
+    cmp x10, x13
+    b.ne .Lblocked
+    ldr x13, =(PMU_SITE - 0xa174)
+    cmp x11, x13
+    b.ne .Lblocked
+    adr x13, .Lbp_state
+    ldr x13, [x13]
+    str x13, [sp, #8]
+    b .Ladvance
+.Lbp_write:
+    cmp x13, #32
+    b.ne .Lblocked
+    ldr x13, =0x62317da8
+    cmp x10, x13
+    b.ne .Lblocked
+    ldr x13, =(PMU_SITE - 0xa164)
+    cmp x11, x13
+    b.ne .Lblocked
+    ldr x13, [sp, #8]
+    adr x12, .Lbp_state
+    str x13, [x12]
+    adr x12, .Lpmu_state
+    b .Ladvance
+.balign 8
+    .ascii "BPRETREG"
+.Lbp_state:
+    .quad 0x51
+.ltorg
+#endif

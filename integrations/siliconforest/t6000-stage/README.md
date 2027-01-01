@@ -131,3 +131,27 @@ An offline match leaves two independent restrictions in pdsf_boot.c.
 Startup accepts only T8103. The J293 eight-CPU parser rejects the ten-CPU
 request accepted by the J314s parser. The test verifies both restrictions
 remain in place and checks that rd=md0 fails without a RAM root record.
+
+### Offline CPU profiles
+
+The ARM64 loader object includes an offline planner for J314s/T6000
+(ten CPUs, inventory mask 0x3ff) and J293/T8103 (eight CPUs, 0xff).
+The board and chip must agree with the full inventory. The command line
+selects a requested count within that capacity. For this rehearsal it must
+include one explicit cpus= value and, for SMP only, one sfcpuheld=1 token.
+Every present secondary gets a slot for SMP, even if XNU requests fewer
+cores. The planner rejects conflicting directives without changing the
+previous output. Inventory masks are test inputs, not observations of
+live cores.
+
+The profile test runs during the handoff build and can be repeated without
+a collection.
+
+```sh
+probe=$(nix-build aura-handoff.nix --no-out-link)
+"$probe/bin/qemu-aarch64" -cpu max "$probe/bin/test" --cpu-profiles
+```
+
+The planner has no path to start CPUs. The production CPU parser and chip
+guard remain unchanged. The separate full Aura link test still uses the
+original startup path.

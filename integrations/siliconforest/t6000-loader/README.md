@@ -180,3 +180,32 @@ The reset writes PMCR0 0x3403 and PMCR1 0x30300. XNU returns from
 `mrs x13, S3_5_C15_C4_0` at `_set_bp_ret+0xc` (ESR 0x62317da9).
 The harness verifies this stop and leaves the instruction unhandled.
 This is before `arm_vm_init`. No real CPU, firmware or device is accessed.
+
+## J314s virtual memory and serial entry
+
+Append `--bp-ret` to the PMU invocation. The existing stop at
+`_set_bp_ret` remains a control. Three further fixtures each run once per
+CPU_OVRD reset value. Only the matched kernel and guest EL2 monitor are used.
+
+The monitor services one read and one write of S3_5_C15_C4_0 at the
+two verified instruction addresses. The synthetic initial value 0x51
+makes preservation of unrelated bits observable. XNU selects bits 3:2
+itself. The trace checks the final value and the return PC. This models
+register storage only, with no branch prediction behavior.
+
+* `bp_ret` adds the complete 8 GiB fixture's DRAM bounds. XNU copies
+  them and enters arm_vm_init, where the missing boot seed triggers
+  the expected panic.
+* `vm_seed` adds 256 fresh bytes per run and raises the backed guest
+  window from 512 MiB to 1 GiB for early VM allocations. The absent
+  /chosen/memory-map triggers BRK 0xbffc in arm_vm_prot_init.
+* `vm_map` adds DeviceTree, BootArgs and Kernel-mach_header entries and
+  /defaults. Without /defaults the observed pmap_bootstrap BRK was at
+  linked PC 0xfffffe0007582270. The completed fixture returns from
+  arm_vm_init and serial_init. The latter returns x0=0 on all three runs.
+  This does not establish console output. Only one virtual CPU executes.
+
+No entropy is committed or included in the JSON. The transient guest tree
+lives in the run's temporary directory. The modeled DRAM span is larger
+than the backed window. The harness stops before normal startup and
+cannot establish a usable root filesystem, display or hardware handoff.
