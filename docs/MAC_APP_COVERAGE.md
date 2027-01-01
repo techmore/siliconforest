@@ -221,3 +221,16 @@ These do not stop dyld. An app is expected to test for them before use.
 | `AppKit` | `_OBJC_CLASS_$_NSPreviewRepresentingActivityItem` | Firefox |
 | `libSystem.B` | `_thread_selfcounts` | ChatGPT |
 <!-- generated: end -->
+
+### Brave provider comparison
+
+A separate static check of the 26 ARM64 images in Brave 159.1.101.68
+compared the survey root with the best matching private ChatGPT and Quartz
+exports per install name. Under that check, 198 of 370 distinct required
+gaps remain across the bundle. Chained import gaps in Brave Browser
+Framework fell from 336 to 165. All 32 previously missing AppKit names
+matched. Remaining gaps include ApplicationServices (41), libcups (31),
+Security (25), CoreServices (15) and NetworkExtension (5).
+These counts use the bundle survey's baseline and counting rules. The
+providers have not been loaded together in Brave. Matching names alone
+cannot establish ABI compatibility or a working window.

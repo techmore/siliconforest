@@ -132,3 +132,10 @@ as expected. The unmodified Codex Framework then stopped in dyld at
 `_OBJC_CLASS_$_VNDetectBarcodesRequest` in Vision. No window appeared.
 The speech provider reports unavailable voices. Five strong libSystem
 imports related to sandbox extensions are still outstanding.
+
+Adding [Vision](vision/README.md) moved the failure to CIDetector.
+After [CoreImage](coreimage/README.md) passed its probe, Desktop reached
+`_SecCodeSignerAddSignatureWithErrors`. The private detector providers
+report unsupported functionality. The Codex Framework still needs 25
+Security exports from this image. The guest system frameworks and the
+application bundle are unchanged.
