@@ -11,17 +11,23 @@ out=$(nix-build --no-out-link)
 cat "$out/tests.txt" "$out/gate.txt"
 ```
 
-The build adds [handoff.c](handoff.c) and its three call sites
-([stage.py](stage.py)) to a private copy of the loader, then links a complete
+The build adds [handoff.c](handoff.c) and [its call sites](stage.py) alongside the
+[strict secondary hold](../j314s-hold/README.md) in a private copy of the
+loader. It links a complete
 Aura stage 2 from the same pinned revision as the
 [stage link check](../t6000-stage/README.md). It checks that the loader calls
-each function and that the object imports only the tree parser, the layout
+the handoff and CPU hold routines in the same binary. The disassembly is
+saved in `calls.txt`. The handoff object may import only the tree parser, the layout
 routine and string functions. The image is then discarded. The unchanged
 T8103 check still comes first. `gate` runs the patched loader object with
 chip 0x6000 and requires that refusal.
 
 ## Rules
 
+- **Memory bounds.** As in the [diagnostic](../t6000-stage/README.md),
+  the lab accepts up to 32 GiB of DRAM starting at 1 TiB. Usable memory
+  may start higher. The tree must fit within 4 MiB and its virtual range
+  must not wrap.
 - **Framebuffer.** Boot_Video must be the 3024 × 1964, 30-bit panel, start
   exactly at `/vram`, and fit in it. Only the display mode is changed. The
   finished boot arguments are compared with the firmware's record again.

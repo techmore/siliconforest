@@ -8,6 +8,9 @@ let
     postPatch = old.postPatch + ''
       cp ${./handoff.h} src/handoff.h
       cp ${./handoff.c} src/handoff.c
+      cp ${../j314s-hold/overlay.py} overlay.py
+      cp ${../j314s-hold/strict.inc} strict.inc
+      python3 overlay.py src/pdsf_boot.c
       python3 ${./stage.py} src/pdsf_boot.c
       sed -i '/^BUILD_OBJS :=/i OBJECTS += handoff.o' Makefile
     '';
@@ -17,6 +20,10 @@ let
         grep -q " T $sym$" build/symbols.txt
         grep -qE "[[:space:]]bl[[:space:]].*<$sym>" build/calls.txt
       done
+      for sym in sf_finish_hold smp_has_pending_calls smp_start_secondaries smp_call4; do
+        grep -qE "[[:space:]]bl[[:space:]].*<$sym>" build/calls.txt
+      done
+      grep -q ID_AA64PFR0_EL1 build/calls.txt
       # The object may use nothing but the parser, the layout and string routines.
       llvm-nm -u build/handoff.o | sed 's/.* //' | sort > build/imports.txt
       if grep -vxE 'pdsf_adt_size|pdsf_layout|memcpy|memcmp|memset|strcmp|strncmp|strlen' build/imports.txt; then exit 1; fi
@@ -26,12 +33,12 @@ let
       cp build/log_table.h "$out/build/"
       cp build/{handoff,pdsf,pdsf_boot}.o "$out/objects/"
       cp src/{xnuboot.h,types.h,log_print.h,log_decode.h,pdsf.h,pdsf.c,handoff.h,handoff.c} "$out/src/"
-      cp build/{symbols.txt,imports.txt,size.txt} "$out/"
+      cp build/{symbols.txt,imports.txt,size.txt,calls.txt} "$out/"
     '';
   });
 in pkgs.runCommandCC "siliconforest-j314s-handoff-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
   mkdir -p "$out/bin"
-  cp ${stage}/{symbols.txt,imports.txt,size.txt} "$out/"
+  cp ${stage}/{symbols.txt,imports.txt,size.txt,calls.txt} "$out/"
   cc -O2 -no-pie -DPDSF_HOST -I${stage}/src ${./probe.c} ${stage}/objects/{handoff,pdsf}.o \
     -Wl,--gc-sections -o "$out/bin/probe"
   cc -O1 -g -Wall -Wextra -Werror -DPDSF_HOST -fsanitize=address,undefined -fno-sanitize-recover=all \
@@ -39,7 +46,8 @@ in pkgs.runCommandCC "siliconforest-j314s-handoff-check" { nativeBuildInputs = [
   cc -O2 -no-pie -I${stage}/src ${./gate.c} ${stage}/objects/{pdsf_boot,pdsf}.o \
     -Wl,--unresolved-symbols=ignore-all -o "$out/bin/gate"
   ln -s ${pkgs.qemu}/bin/qemu-aarch64 "$out/bin/qemu-aarch64"
-  "$out/bin/qemu-aarch64" -cpu max "$out/bin/gate" | tee "$out/gate.txt"
+  "$out/bin/qemu-aarch64" -cpu max "$out/bin/gate" > "$out/gate.txt"
+  grep -F "this stage boots T8103 only (chip 0x6000)" "$out/gate.txt"
 
   t=tree/integrations/siliconforest
   mkdir -p $t/{m1-native-boot,t6000-stage,j314s-handoff}

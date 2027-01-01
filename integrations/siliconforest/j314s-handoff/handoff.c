@@ -243,6 +243,7 @@ const char *j314s_read(const struct boot_args *ba, const u8 *adt, u64 size,
         return "BOOT_ARGS";
     u64 tree = (u64)ba->devtree - ba->virt_base;
     if ((u64)ba->devtree < ba->virt_base || !size || ba->devtree_size != size ||
+        size > (4u << 20) || size > NONE - (u64)ba->devtree ||
         size > ba->mem_size || tree > ba->mem_size - size)
         return "ADT_POINTER";
     if (pdsf_adt_size(adt, size) < 0)
@@ -256,7 +257,8 @@ const char *j314s_read(const struct boot_args *ba, const u8 *adt, u64 size,
         return "BOARD";
     struct prop base = find(adt, chosen, "dram-base"), length = find(adt, chosen, "dram-size");
     if (!ok(base, 8) || !ok(length, 8) || !span(get64(base.p), get64(length.p), &fw->dram) ||
-        (fw->dram.base | fw->dram.end) % PAGE || fw->dram.end > 1ull << 42 ||
+        (fw->dram.base | fw->dram.end) % PAGE || fw->dram.base != (1ull << 40) ||
+        get64(length.p) > (32ull << 30) ||
         !inside(fw->ram, fw->dram))
         return "DRAM";
 
