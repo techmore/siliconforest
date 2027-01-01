@@ -34,3 +34,29 @@ family, all six driver UUIDs matched and only the existing dyld_stub_binder
 warnings remained. This is a structural check of an offline development
 collection. The framework does not supply a J314s display controller or
 establish that a display can be driven. Do not deploy this collection.
+
+## Optional CoreCrypto startup component
+
+The six-driver experiment omits the provider that registers XNU's crypto
+functions. To include the existing ARM64 release component in an isolated
+lab collection, use the same inputs as above. The Extensions directory must
+also contain the corresponding release build of `corecrypto.kext`.
+
+```sh
+crypto_layout=$(nix-build --no-out-link --option substitute false "$sf/t6000-graphics/corecrypto-kc.nix" \
+  --arg kernel "$kernel" --arg drivers "$drivers" \
+  --arg graphics "$gfx/System/Library/Extensions/IOGraphicsFamily.kext")
+cat "$crypto_layout/report.json"
+```
+
+This variant retains the original packer's UUID and unresolved-symbol checks.
+It checks the provider's identity, startup metadata and KPI dependencies,
+then verifies the boot component flag and address range in the prelink plist.
+The pinned builder records an inner file offset before adding its 16 KiB
+outer header. The resulting collection contains seven executable extensions.
+No component code or security policy is modified.
+
+The flag lets XNU's `KLDBootstrap::loadKernelExternalComponents` discover
+the provider during startup. Packaging alone does not verify execution,
+provider registration, or the quality of entropy in a virtual machine.
+The collection remains ineligible for installation.
