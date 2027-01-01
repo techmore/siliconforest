@@ -230,3 +230,74 @@ overlapping the stage must each fail without producing an output image.
 The test starts at the post-verification boundary with a synthetic
 extent. It does not validate a signed envelope. The production stage
 still refuses T6000 before decompression. No bootable image is produced.
+
+### J314s ARM64 handoff with the md0 root
+
+Use the ten-extension storage collection and its matching QEMU trace.
+The trace must reserve the exact length of the root. The earlier fixed
+384 MiB reservation would place the top of a 368 MiB root 16 MiB too high.
+
+```sh
+j=../../../../results/j314s
+probe=$(nix-build aura-j314s.nix --no-out-link)
+python3 -B test_aura_md0.py "$probe" \
+  "$j/lab/System/Library/Kernels/kernel.development.t6000" \
+  "$storage/kernel" "$j/root.ext4" "$j/launchd-exact.json" --display
+```
+
+Set `storage` to the graphics-storage lab output. Omit `--display` for
+headless boot arguments. The display test supplies the QEMU lab geometry
+at the DRAM base plus 32 MiB, 3024 by 1964, 12096 bytes per row, display
+mode 2 and depth flags 0x1001e. It checks the descriptor and range only.
+It does not render pixels or test display hardware.
+
+The Linux-only `--j314s-md0` path still requires the production chip
+rejection. It checks record CRCs and inflates the kernel and RAM disk
+using Aura's ARM64 objects. The C test compares the entire decoded disk
+with the original file and reruns the root check at XNU command-line
+offset 0x6c. It uses the actual fileset loader and ADT rewrite routines.
+The parent compares the mapped image with the independent Mach-O model,
+all layout fields and entry registers with the trace, and the full
+revision-3 boot_args structure and memory-map entries with independent
+expected bytes. A corrupted RAM disk record must fail before handoff.
+Each subprocess gets a fresh seed. The temporary trees stay in memory.
+
+The checked 117,816,896-byte record set exceeds the legacy packer's
+60 MiB warning and the Mach-O Aura linker's 64 MiB payload reservation.
+Raw stage chainloading has separate live heap and firmware overlap
+constraints. Neither transport was exercised. The installed m1n1
+`pdsf_file.c` reader also uses a three-argument `rust_load_image`
+declaration, while pinned Aura's Rust export has six arguments. Physical
+boot still needs a compatible verified transport, real firmware ranges
+and the platform handoff. This check does not modify the release guard.
+
+### Aura file reader ABI check
+
+```sh
+probe=$(nix-build aura-file.nix --no-out-link)
+cat "$probe/marker.log" "$probe/startup.log"
+cat "$probe/file-dispatch.txt"
+```
+
+This opt-in build adapts a private copy of the m1n1 file reader to
+the pinned six-argument Aura Rust export. Both the upstream C prototype
+and the Rust function are checked at compile time. A linker flag retains
+the reader for inspection. There is no new call to it from startup.
+
+The reader requests proxy status and refuses a proxy result. It passes
+a null trial pointer with zero capacity. An empty non-null buffer could
+consume a trial before the reader could reject it. The lab Rust change
+checks for an `aura-try` marker during the directory scan for this path
+and rejects the request without spending the marker. The tests cover
+the marker policy and the ARM64 bounds check for truncated, inconsistent
+and proxy-request inputs. Only a file with one bounded `aura_sig`
+envelope can reach Aura's signature check. An audit-mode return alone
+is insufficient. The reader also requires an actual verified result
+covering the whole remaining file.
+
+This test never invokes storage, accesses a boot partition, verifies
+a signed file or launches a payload. The production chip restriction
+and additional lab stop remain. The output contains reports and the
+existing Linux startup test, with no installable bootloader.
+
+For a smaller first-process test, see [the compact root instructions](compact-root.md).
