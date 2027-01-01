@@ -230,3 +230,58 @@ stops on the first unmapped write in ml_io_write. The test reconstructs
 the guest physical address from HPFAR_EL2 and FAR_EL2 and checks the
 32-bit store of 0x405 to UCON at 0x39b200004. No write reaches hardware
 or an emulated UART. Run `python3 -B serial_fixture.py` for tree checks.
+
+## Scheduler, UART output and IOKit
+
+To run the later single-CPU checks in the same shell as the PMU example,
+set `kernel` to the standalone T6000 lab kernel. Set `graphics` and
+`crypto_layout` to the two output directories from the
+[graphics build](../t6000-graphics/README.md).
+
+```bash
+flags=(--stage2 --cpu-ovrd --trace-arm-init --restore-device-type
+       --j314s-topology --pmu-init --bp-ret --active-pmc --iokit
+       --uart --uart-model --console --t6000-kernel "$kernel")
+python3 -B check.py "${flags[@]}" "$graphics/kernel" > baseline.json
+python3 -B check.py "${flags[@]}" --platform "$crypto_layout/kernel" > platform.json
+python3 -B serial_fixture.py
+python3 -B timer_fixture.py
+```
+
+These commands run separate virtual resets for each fixture. A successful
+report includes expected failure controls. It never authorizes installation.
+
+* `--active-pmc` models the two verified MRS sites in cpc_cycles_instrs_spec.
+  The cycle proxy advances with virtual timer ticks and the instruction
+  proxy adds one per snapshot. The monitor rejects other sites and stops
+  after at most 512 pairs. Neither value measures hardware performance.
+  XNU enters kernel_bootstrap_thread through its continuation.
+* `--uart-model` records four setup writes and verifies serial_init returns
+  one. `--console` repeats initialization and captures XNU's own early
+  kprintf bytes through a synchronous 1 KiB transmit buffer. Each byte
+  requires a status poll. There is no receiver or interrupt delivery.
+  The console reports no video. The interrupt controller and timer are
+  discovered and mapped. The trace stops before actual timer operation.
+* `--iokit` traces the scheduler and startup extensions. The first store
+  into a pageable OSKext segment faults. The debugger releases its vector
+  breakpoint, observes XNU retry the store, and checks the copy returns.
+  The six-extension control returns from PE_init_iokit, then faults
+  reading the missing context-size callback at address 0x150.
+* `--platform` selects the seven-extension comparison. It checks entry
+  into register_crypto_functions, context initialization, and the
+  calls after PE_init_iokit through the static trust cache call's return.
+  The development image reports that Image4/AMFI is unavailable. A return
+  does not imply trust cache loading or a production security configuration.
+
+The root compatible strings, AIC phandle 130, UART parent and AIC timebase
+phandle 131 follow Aurora's 27.3 t6000-j314s tree at the revision above.
+No personal firmware data is required. The timer and console fixtures
+model discovery separately from the scheduler and platform checks.
+
+The platform trace supplies a synthetic, empty 8 KiB V3 NVRAM proxy and
+an options node, then stops at the first instruction of bsd_init. Run
+`python3 -B nvram_fixture.py` to exercise the input checks. XNU accepted
+the proxy in three resets. Neither firmware variables nor host disks are
+read. The unguarded SFArmPlatformExpert in this experiment is an AICv1
+driver. Continuing that build reaches a read of the AICv2 page at
+0x28e100004. The lab monitor leaves that range unmapped.

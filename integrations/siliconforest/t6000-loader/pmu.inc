@@ -114,6 +114,14 @@
     str x13, [sp, #8]
     b .Ladvance
 .Lbp_write:
+#ifdef ACTIVE_PMC
+    cmp x13, #33
+    b.hs .Lactive
+#endif
+#ifdef UART_MODEL
+    cmp x13, #33
+    b.hs .Luart
+#endif
     cmp x13, #32
     b.ne .Lblocked
     ldr x13, =0x62317da8
@@ -132,4 +140,11 @@
 .Lbp_state:
     .quad 0x51
 .ltorg
+#endif
+
+#ifdef ACTIVE_PMC
+#include "active.inc"
+#endif
+#ifdef UART_MODEL
+#include "uart.inc"
 #endif

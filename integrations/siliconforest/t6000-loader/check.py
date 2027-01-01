@@ -34,6 +34,14 @@ def topology_tree(defaults=False):
     root.children.append(node('chosen'))
     if defaults:
         root.children.append(node("defaults"))
+        root.set('model', b'MacBookPro18,3\0')
+        root.set('compatible', b'J314sAP\0MacBookPro18,3\0AppleARM\0')
+        # Aurora J314s AIC phandle. The UART interrupt is one cell in this tree.
+        aic = root.find('/arm-io/aic')
+        aic.set('AAPL,phandle', u32(130))
+        aic.set('interrupt-controller', b'master\0')
+        aic.set('#address-cells', u32(0))
+        root.find('/arm-io/uart0').set('interrupt-parent', u32(130))
     for i, cpu in enumerate(root.find('/cpus').children):
         cluster = 0 if i < 2 else 1 if i < 6 else 2
         core = i - (0, 2, 6)[cluster]
@@ -45,6 +53,8 @@ def topology_tree(defaults=False):
     return adt_build(root)
 
 
+BACKED_VM = ('seed', 'map', 'uart', 'active', 'uart_model', 'console', 'iokit', 'platform')
+BP_MODES = ('bp', *BACKED_VM)
 RESET_VALUES = (0, 0xf00000, 0x2a00000)
 
 
@@ -146,7 +156,7 @@ def trace_arm_init(stream, start, boot_args, vector, corrected):
     """Follow the pinned development kernel to the expected abort or platform return."""
     # Linked PCs from llvm-objdump on the matched lab kernel. QEMU TCG
     # breakpoints stop before execution and never patch the guest image.
-    pmu = corrected in ('pmu', 'bp', 'seed', 'map', 'uart')
+    pmu = corrected in ('pmu', *BP_MODES)
     topology = pmu or corrected == 'topology'
     expected = J314S_DEVICE_TYPE if topology else RESTORE_DEVICE_TYPE
     slide = start - 0xfffffe0007beb2c8
@@ -379,22 +389,28 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
     args = bytearray(PAGE)
     pack_into('<HH4x4Q', args, 0, 3, 2, lay['virt_base'], lay['phys_base'], lay['mem_size'], lay['top'])
     pack_into('<QI', args, 96, lay['virt_base'] + lay['adt'] - lay['phys_base'], len(tree))
+    if corrected == 'console':
+        cmdline = b'debug=8 -enable_kprintf_spam'
+        args[108:108 + len(cmdline)] = cmdline
     machine, assembly, translation = 'virt', 'handoff.S', tables()
     if stage2:
         machine, assembly = 'virt,virtualization=on', 'el2.S'
         translation = bytearray(3 * 4096)
         pack_into('<Q', translation, 16, 0x40401003)
         pack_into('<Q', translation, 4096, 0x40402003)
-        for i in range(512 if corrected in ('seed', 'map', 'uart') else 256):
+        for i in range(512 if corrected in BACKED_VM else 256):
             pack_into('<Q', translation, 8192 + i*8, (0x40000000 + (i << 21)) | 0x7fd)
     subprocess.run(['clang', '--target=aarch64-none-elf', '-c', HERE / assembly, '-o', 'entry.o',
                     *([] if reset is None else [f'-DCPU_OVRD_RESET={reset:#x}']),
                     *([] if pmu_site is None else [f'-DPMU_SITE={pmu_site:#x}']),
-                    *(['-DBP_RET'] if corrected in ('bp', 'seed', 'map', 'uart') else []),
+                    *(['-DBP_RET'] if corrected in BP_MODES else []),
+                    *(['-DACTIVE_PMC'] if corrected in ('active', 'iokit', 'platform') else []),
+                    *(['-DUART_MODEL'] if corrected in ('uart_model', 'console') else []),
+                    *(['-DUART_TX'] if corrected == 'console' else []),
                     f'-DBOOT_ARGS={ba:#x}', f'-DKERNEL_ENTRY={pc:#x}'], check=True)
     subprocess.run(['llvm-objcopy', '-O', 'binary', '-j', '.text', 'entry.o', 'entry'], check=True)
     qemu = ['qemu-system-aarch64', '-machine', machine, '-accel', 'tcg', '-cpu', 'max',
-            '-m', '1G' if corrected in ('seed', 'map', 'uart') else '512M', '-smp', '1', '-nodefaults', '-display', 'none', '-nic', 'none',
+            '-m', '1G' if corrected in BACKED_VM else '512M', '-smp', '1', '-nodefaults', '-display', 'none', '-nic', 'none',
             '-S', '-gdb', 'unix:debug.sock,server=on,wait=off',
             '-device', 'loader,file=entry,addr=0x40200000,force-raw=on,cpu-num=0']
     for name, data, addr in [('tables', translation, base + 0x400000), ('image', image, lay['guest_base']),
@@ -426,7 +442,17 @@ def main():
     parser.add_argument('--bp-ret', action='store_true', help='model one cold set_bp_ret register pair')
     parser.add_argument('--quick', action='store_true', help='development only: exercise one CPU_OVRD reset')
     parser.add_argument('--uart', action='store_true', help='trace UART selection to its first MMIO access')
+    parser.add_argument('--active-pmc', action='store_true', help='exercise bounded cycle and instruction reads')
+    parser.add_argument('--uart-model', action='store_true', help='model selected UART register accesses')
+    parser.add_argument('--console', action='store_true', help='trace serial console output after initialization')
+    parser.add_argument('--iokit', action='store_true', help='trace early IOKit and extension registration')
+    parser.add_argument('--platform', action='store_true', help='trace AppleARM selection with the provider collection')
     args = parser.parse_args()
+    require(not args.platform or args.iokit, '--platform requires --iokit')
+    require(not args.iokit or args.active_pmc, '--iokit requires --active-pmc')
+    require(not args.console or args.uart_model, '--console requires --uart-model')
+    require(not args.active_pmc or args.bp_ret, '--active-pmc requires --bp-ret')
+    require(not args.uart_model or args.uart, '--uart-model requires --uart')
     require(not args.uart or args.bp_ret, '--uart requires --bp-ret')
     require(not args.quick or args.cpu_ovrd, '--quick requires --cpu-ovrd')
     resets = RESET_VALUES[:1] if args.quick else RESET_VALUES
@@ -502,16 +528,32 @@ def main():
                                 corrected='seed', pmu_site=site)['bootstrap'] for reset in resets]
                     full = topology_tree(defaults=True).ljust(len(tree), b"\0")
                     require(len(full) == len(tree), "Defaults exceed ADT reservation")
-                    mapped = with_memory_map(with_dram(full, base, 8 << 30), lay)
-                    observed['vm_map'] = [
-                        execute(image, base, lay, with_boot_seed(mapped), entry - low, True, True, reset, vector,
-                                corrected='map', pmu_site=site)['bootstrap'] for reset in resets]
+                    from timer_fixture import with_timer
+                    mapped = with_timer(with_memory_map(with_dram(full, base, 8 << 30), lay))
+                    def run_variant(mode, fixture):
+                        return [execute(image, base, lay, with_boot_seed(fixture), entry - low, True, True,
+                                        reset, vector, corrected=mode, pmu_site=site)['bootstrap']
+                                for reset in resets]
+
+                    observed['vm_map'] = run_variant('map', mapped)
+                    if args.active_pmc:
+                        observed['active_pmc'] = run_variant('active', mapped)
+                        if args.iokit:
+                            if args.platform:
+                                require(pair['members'] == 8, 'Expected kernel plus seven drivers')
+                                from nvram_fixture import with_options
+                                observed['platform'] = run_variant('platform', with_options(mapped))
+                            else:
+                                observed['iokit'] = run_variant('iokit', mapped)
                     if args.uart:
                         from serial_fixture import with_uart0
                         uart = with_uart0(mapped)
-                        observed['uart'] = [
-                            execute(image, base, lay, with_boot_seed(uart), entry - low, True, True, reset, vector,
-                                    corrected='uart', pmu_site=site)['bootstrap'] for reset in resets]
+                        observed['uart'] = run_variant('uart', uart)
+                        if args.uart_model:
+                            from uart import with_uart_clock
+                            observed['uart_model'] = run_variant('uart_model', with_uart_clock(uart))
+                            if args.console:
+                                observed['console'] = run_variant('console', with_uart_clock(uart))
             print(json.dumps(dict(control=identity, verified_pair=pair, collection_sha256=hashlib.sha256(raw).hexdigest(),
                                   linked_entry=hex(entry), segments=count, geometry='J314s 8 GiB fixture',
                                   layout={k: hex(v) for k, v in lay.items()}, qemu_tcg=observed, quick=args.quick,
