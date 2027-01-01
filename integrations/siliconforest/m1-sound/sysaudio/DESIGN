@@ -217,3 +217,22 @@ an admission path for applications, and a process per key press costs a dyld sta
 input path; a lookup and two messages cost well under a millisecond, need nothing staged
 and fail at once when coreaudiod is not there (the keys are then ordinary F-keys). The
 price is that volume.rs repeats the layout of SFAudioServer.h's state and set messages.
+
+Guest audio check with a prebuilt Linux QEMU desktop
+---------------------------------------------------
+From the repository root, with desktop pointing at the built qemu-image output,
+build the tools once. The second command takes a new log directory each run.
+
+    nix build -o audio-tools .#sfpcmcap
+    nix build -o runner .#qemu-runner
+    nix shell nixpkgs#python3 nixpkgs#e2fsprogs -c python3 -B \
+      integrations/siliconforest/m1-sound/sysaudio/tools/sa_release_capture.py \
+      desktop/siliconforest-qemu.img audio-tools/usr/bin/sfpcmcap \
+      runner/bin/siliconforest-qemu runs/audio-001
+
+This requires a release image with the QEMU desktop launchd job and sysaudio
+tools. It replaces the session script in a temporary copy, keeping the original
+and any persistent session untouched. Allow space for a full disk copy on
+filesystems without reflinks. Check serial.log for SFQC_PASS and the channel
+measurements. The runner's desktop_up field here means the probe started.
+There is no graphical desktop or audible host output during this check.

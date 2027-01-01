@@ -178,6 +178,7 @@ in {
     # x86_64-linux keeps the recipe's own source, ../rebase/pd.nix, and with it the SF_PD check
     qemu-base = recipe "qemu-dev/build-image.nix"
       (if pkgs.stdenv.hostPlatform.system == "aarch64-linux" then { source = base; } else { });
+    sfpcmcap = recipe "m1-sound/sysaudio/build-sfpcmcap.nix";
     qemu-runner = import ./qemu-runner.nix { inherit pkgs; };
     qemu-smoke-image = import ./qemu-smoke.nix { inherit base; };
     root-base = p.image-arm64-virt-minimal-release;
