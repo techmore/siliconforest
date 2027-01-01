@@ -20,7 +20,7 @@ It borrows the [board probe's compiler arguments](../t6000-kernel/test_board.py)
 without applying its board patch. It requires HAS_CTRR, KERNEL_INTEGRITY_CTRR,
 PMAP_CS, PMAP_CS_ENABLE, XNU_MONITOR, clustered cores and 42-bit physical
 addressing. These selectors say nothing about whether the corresponding
-backends work. The separate AMCC and startup compilation blockers remain.
+backends work. The [entry link](../t6000-kernel/entry-link.nix) builds this unit with the generated offsets and the protected board configuration.
 
 For this object alone, the test removes the single include of generated
 `assym.s` in both temporary inputs. This unit needs no generated offsets.

@@ -70,20 +70,40 @@ the ARM64 host packages for the rebase recipe and changes the kernel machine
 to T6000. It deliberately leaves the protection backends enabled. The build
 reaches DEVELOPMENT_ARM64_T6000. The [opaque types](ce-fix/README.md)
 allow unrelated C and C++ consumers to compile while keeping the complete
-CoreEntitlements V2 requirements in the implementation files. The
-[AMCC check](amcc-fix/README.md) supplies verified register operands and
-stops compilation without both CTRR policy masks. The separate startup
-probe also tested the SleepToken guard included here.
+CoreEntitlements V2 requirements in the implementation files.
+The [protected AMCC object](amcc-fix/README.md) now builds using the
+published H13 control definitions. The assembly uses the T6000 console
+and cache patches plus the corrected SleepToken guard. This build does
+not use the separate board probe.
 
-The [partial link](ce-fix/partial-link.nix) combines two ARM64 objects and
-checks their symbol sets and relocations. It leaves 186 external names to
-resolve in other objects. No bootable kernel or kernel collection was produced.
+## Protected entry link
 
-The full retry with the opaque and AMCC patches reported errors in
-`amcc_rorgn.c`, `pmap_cs.h` and `bsd/kern/code_signing/ppl.c`. The latter
-still reported missing members including `ce_ctx` and `trust` after the
-incomplete context diagnostics. Recheck those accesses when a verified
-CoreEntitlements provider is available. The SleepToken guard was tested
-separately on the startup object after this retry. The
-[offline link checker](../t6000-link/check_link.py) is for a future
-kernel and its matching link files. A VIRT image cannot qualify.
+From this directory on ARM64 Linux run `nix-build --no-out-link entry-link.nix`.
+The build generates XNU offsets with the full T6000 board configuration,
+assembles the entry and cache routines, and calls Darwin ld in relocatable
+mode. The [other partial link](ce-fix/partial-link.nix) exercises unrelated
+C and C++ consumers of the code-signing headers.
+
+Two provider gaps prevent a complete protected build.
+
+* The [CoreEntitlements check](ce-provider/README.md) needs concrete V2
+  types, a matching runtime and an implementation that registers the AMFI
+  table. The pinned tree has forward declarations. Code-signing consumers
+  still fail in pmap_cs.h and ppl.c.
+* Compiling locore.o with XNU_MONITOR enabled reaches explicit errors
+  for [PPL exception return](https://github.com/apple-oss-distributions/xnu/blob/xnu-12377.121.6/osfmk/arm64/locore.s#L55-L75)
+  and [trampoline entry](https://github.com/apple-oss-distributions/xnu/blob/xnu-12377.121.6/osfmk/arm64/locore.s#L2264-L2275).
+  These transitions are absent from the published source.
+
+The full probe still requires both. The [offline link checker](../t6000-link/check_link.py)
+is for a future kernel and matching link files. No partial object is an
+executable kernel.
+
+The eight-object link resolves 14 of the startup object's 17 imports.
+The remaining three are `_ExceptionVectorsBase` (locore.s), `_cpu_ttep`
+(pmap.c), and `__mh_execute_header` (final executable linker). The
+combined object itself still imports 139 names, including those from
+the other seven inputs. These numbers are not a completion percentage.
+Inspect `startup-imports`, `startup-unresolved` and `entry-imports`
+in the build output. The recipe fails on any changed set of outstanding
+startup names so that new providers must be reviewed.
