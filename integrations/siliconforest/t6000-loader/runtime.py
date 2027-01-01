@@ -35,6 +35,29 @@ def observer(symbols, slide, control, require_enforcement, root_size):
         def read(addr, n):
             return bytes.fromhex(packet(stream, f'm{addr:x},{n:x}'))
 
+        def providers():
+            fields = {}
+            for name in ('_g_crypto_funcs', '_img4if', '_amfi', '_libCoreEntitlements'):
+                pointer = unpack_from('<Q', read(slide + symbols[name], 8))[0]
+                fields[name[1:]] = pointer != 0
+                if name == '_g_crypto_funcs' and pointer:
+                    # Validate the SHA256_Init load of ccsha256_di at offset 48
+                    # against the pinned ARM64 register_crypto.h layout.
+                    require(read(slide + symbols['_SHA256_Init'] + 16, 4) == bytes.fromhex('001940f9'),
+                            'Unexpected SHA256_Init layout')
+                    table = unpack_from('<7Q', read(pointer, 56))
+                    fields['sha256_descriptor'] = table[6] != 0
+                    fields['digest_init_update_final'] = all(table[:3])
+            return fields
+
+        cache = {}
+        if '_sf_trusted_module_pins' in symbols:
+            # The global runtime entry precedes the static cache load in
+            # startup.c. Do not call any guest function from the debugger.
+            hit('_trust_cache_runtime_init')
+            cache['at_init'] = providers()
+            hit('_load_static_trust_cache')
+            cache['at_static_load'] = providers()
         mounted = until('mounted', hit('_vfs_mountroot')[30])
         require(mounted[0] == 0, 'Root mount failed')
         hit('_load_init_program')
@@ -47,6 +70,12 @@ def observer(symbols, slide, control, require_enforcement, root_size):
             raise ValueError('No launchd attempt')
         hit('_exec_mach_imgact')
         original = hit('_parse_machfile')
+        if cache:
+            cache['at_exec'] = providers()
+            # sf_tc_state.ready is the first byte of the lab-only state.
+            ready = read(slide + symbols['_sf_tc_state'], 1)
+            require(ready == b'\0', 'Unexpected active cache without providers')
+            cache['runtime_ready'] = False
         # Confirm the exact pinned vfs_flags load before using the mount offset.
         require(read(slide + symbols['_vfs_flags'], 4) == bytes.fromhex('087040b9'),
                 'Unknown vfs_flags layout')
@@ -86,7 +115,7 @@ def observer(symbols, slide, control, require_enforcement, root_size):
             returned = until('mach_loader_return', original[30])
             require(returned[0] & 0xffffffff == 6, 'Expected LOAD_PROTECT')
             stop = 'LAUNCHD_LOAD_PROTECT'
-        return dict(stop=stop, checkpoints=seen, enforcement=enforcement,
+        return dict(stop=stop, checkpoints=seen, enforcement=enforcement, trust_cache=cache,
                     root_flags=hex(flags), readonly_root=readonly, md0_flags=hex(md_flags),
                     mount_status=0, userspace_started=False)
     return trace

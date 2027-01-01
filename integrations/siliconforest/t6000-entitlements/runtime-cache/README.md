@@ -25,9 +25,8 @@ is not part of any default build.
 - Capabilities are reported as none because the public header defines no
   other value. This understates the hash type and flags support.
 
-`sf_trusted_module_pins` ([cache.h](cache.h)) is deliberately unresolved, so
-a kernel containing this object cannot link until a genuine trust source
-exists. A missing pin list denies every module. XNU then panics for a static
+`sf_trusted_module_pins` ([cache.h](cache.h)) is unresolved in this standalone object. The
+[module pin build](../runtime-module-pins/README.md) supplies it. A missing pin list denies every module. XNU then panics for a static
 module, which is its existing behaviour for a failed static load.
 
 ## Checks
@@ -48,15 +47,17 @@ DEVELOPMENT_ARM64_T6000 flags and checks callback types against `amfi.h`.
 
 ## Still blocking registration
 
-1. No authenticated source of pins. The lab has no trusted boot chain.
+1. No production signing key, signed module list or trusted boot chain.
 2. No Image4 verifier, so there is no `TrustCache.load` callback. XNU also
    skips the trust cache when `img4if` is NULL. The
    [preflight](../runtime-registration/README.md) still rejects the table.
 3. No CoreEntitlements V2 implementation, and no OSEntitlements query, copy
    or invalidate callbacks.
-4. The MAC policy has no trusted snapshot provider and is not registered.
+4. The snapshot backend has no production pins. The MAC policy is unregistered.
 5. SHA-256 needs the corecrypto kext registered before `trust_cache_init`.
-   The runtime refuses modules otherwise. The boot order is untested.
+   The runtime refuses modules otherwise. The combined VM trace observed
+   the crypto table, SHA-256 descriptor and digest callbacks at entry.
+   It did not test actual digest operations inside the guest.
 6. This configuration enables `CONFIG_SECOND_STATIC_TRUST_CACHE`. XNU loads
    the second module as static, so it needs a static pin. With only one
    module, `static_trust_cache_capabilities` asserts on the empty second

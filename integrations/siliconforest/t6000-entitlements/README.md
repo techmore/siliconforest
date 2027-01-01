@@ -67,8 +67,9 @@ these callbacks alone cannot safely populate the global provider tables.
 
 The [bounded TrustCache runtime](runtime-cache/README.md) compiles in an
 isolated copy of kern_trustcache.c. It provides seven callback implementations
-for offline testing. No callback table is published. Linking still needs an
-authenticated module pin source and the Image4 load path. The preflight
+for offline testing. No callback table is published. The separate
+[module pin build](runtime-module-pins/README.md) resolves the pin source.
+Image4 verification and production signing credentials are still missing. The preflight
 continues to reject the unmodified runtime.
 
 The [snapshot object builds](runtime-snapshot/README.md) add the missing
