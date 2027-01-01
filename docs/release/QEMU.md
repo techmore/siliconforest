@@ -88,6 +88,9 @@ The writable run belongs to you. Delete it to start again; keep the Nix output i
 
 ## Known limits of the QEMU path
 
+- Everything above ran under TCG, the default. On an ARM64 Linux host the runner also accepts
+  `--accel kvm`, but no SiliconForest guest has been booted that way; see
+  [the runner's notes](../../integrations/siliconforest/qemu-dev/README.md#kvm-on-an-arm64-linux-host-opt-in).
 - QEMU's screen dump over QMP hung QEMU on the test machine while the desktop was drawing; the
   pictures therefore come through QEMU's VNC server (`release/image/qemu/vnc-shot.py`).
 - Under emulation the terminal needs about 27 s to start; the desktop's default deadline is

@@ -95,6 +95,8 @@ the host stretch every number here.
   root partition is copied out and back (`qd_image.py --fsck`).
 
 ## Not proven
+- SiliconForest under KVM on ARM64 Linux: `qd_run.py --accel kvm` exists (opt-in; TCG stays the
+  default), but only diskless firmware has booted with its machine options, on a 16 KiB-page M1 Pro.
 - Window mode on the owner's own screen (Wayland, GTK): not opened there. The Xvfb run used
   GTK's X11 backend.
 - The theme bug (theme switch from the menu sometimes not applied, window controls wrong): not

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Boot a run image in QEMU (arm64 `virt`, TCG), start the desktop session from the serial
-shell, and either leave a window up for a person or drive it unattended.
+"""Boot a run image in QEMU (arm64 `virt`; TCG, or KVM with --accel kvm), start the desktop
+session from the serial shell, and either leave a window up for a person or drive it unattended.
 
 Everything written goes to --out: serial.log (QEMU's own capture of the guest console),
 qemu.log, shots/*.png (QMP screendump of the guest framebuffer), result.json.
@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import socket
@@ -136,6 +137,35 @@ class Serial:
             time.sleep(0.1)
 
 
+# The CPU model of each accelerator. KVM runs the host's own CPU and cannot emulate another.
+DEFAULT_CPU = {'tcg': 'neoverse-n2', 'kvm': 'host'}   # TCG: `max` stalls in the firmware
+
+
+def kvm_problem(a, device='/dev/kvm'):
+    """Why --accel kvm cannot be used here, or None. There is no silent fallback to TCG: a
+    run that asked for KVM must not be recorded with another accelerator's result."""
+    if platform.system() != 'Linux' or platform.machine() not in ('aarch64', 'arm64'):
+        return 'it needs an ARM64 Linux host; this is %s %s' % (platform.system(), platform.machine())
+    if a.cpu != 'host':
+        return 'it needs --cpu host (the default with KVM), not --cpu %s' % a.cpu
+    try:
+        os.close(os.open(device, os.O_RDWR | os.O_CLOEXEC))
+    except FileNotFoundError:
+        return '%s does not exist: the host kernel has no usable KVM' % device
+    except PermissionError:
+        return 'no read/write access to %s: check its permissions (often the kvm group)' % device
+    except OSError as error:
+        return 'cannot open %s: %s' % (device, error.strerror)
+    try:
+        r = subprocess.run([a.qemu, '-accel', 'help'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 'cannot ask %s for its accelerators: %s' % (a.qemu, error)
+    if r.returncode or b'kvm' not in r.stdout.split():
+        return '%s does not list KVM in `-accel help`' % a.qemu
+    return None
+
+
 def qemu_command(a, out):
     # A flake image is immutable. Keep each run's guest writes in its own overlay
     # so the same built image can be used again without retaining guest state.
@@ -152,7 +182,9 @@ def qemu_command(a, out):
     if a.window:
         # No full screen, no grab on hover; with the tablet the pointer is never grabbed.
         display = ['-display', 'gtk,grab-on-hover=off,show-menubar=off,zoom-to-fit=off,window-close=on', '-name', 'SiliconForest (QEMU)']
-    return [a.qemu, '-machine', 'virt,gic-version=3', '-accel', 'tcg,thread=multi,tb-size=1024', '-cpu', a.cpu,
+    # cocoa_run.py shares this function and has no --accel: it stays on TCG.
+    accel = {'tcg': 'tcg,thread=multi,tb-size=1024', 'kvm': 'kvm'}[getattr(a, 'accel', 'tcg')]
+    return [a.qemu, '-machine', 'virt,gic-version=3', '-accel', accel, '-cpu', a.cpu,
             '-smp', str(a.smp), '-m', str(a.memory), '-boot', 'order=c,strict=on',
             '-drive', 'if=pflash,format=raw,unit=0,readonly=on,file=%s' % (AAVMF / 'AAVMF_CODE.fd'),
             '-drive', 'if=pflash,format=raw,unit=1,file=%s' % vars_fd,
@@ -198,26 +230,35 @@ def main():
     p.add_argument('--shot-every', type=float, default=10.0, help='seconds between live screenshots (0: disabled); final capture remains')
     p.add_argument('--live-shots', action='store_true', help='also capture while the desktop runs; may stall ramfb on some QEMU versions')
     p.add_argument('--qemu', default='qemu-system-aarch64')
-    p.add_argument('--cpu', default='neoverse-n2')   #  stalls in the firmware
+    p.add_argument('--accel', choices=('tcg', 'kvm'), default='tcg',
+                   help='tcg (default): emulation, any host; kvm: ARM64 Linux hosts only, never falls back to tcg')
+    p.add_argument('--cpu', help='QEMU CPU model (default: neoverse-n2 with tcg, host with kvm)')
     p.add_argument('--smp', type=int, default=2)
     p.add_argument('--memory', type=int, default=1024)   # kernel start-up time grows with memory under TCG
     p.add_argument('--pointer', choices=('tablet', 'mouse'), default='mouse')
     p.add_argument('--qemu-arg', action='append', default=[])
     a = p.parse_args()
+    a.cpu = a.cpu or DEFAULT_CPU[a.accel]
     out = a.out.resolve()
     (out / 'shots').mkdir(parents=True, exist_ok=True)
     for stale in ('serial.sock', 'qmp.sock', 'serial.log', 'result.json'):
         (out / stale).unlink(missing_ok=True)
+    result = dict(status='ERROR', accel=a.accel, cpu=a.cpu, times={}, shots=[], host_load=os.getloadavg()[0])
+    problem = kvm_problem(a) if a.accel == 'kvm' else None
+    if problem:
+        result['error'] = '--accel kvm is unavailable: %s. Use --accel tcg (the default) for emulation.' % problem
+        (out / 'result.json').write_text(json.dumps(result, indent=1) + '\n')
+        print('qemu-desktop: ' + result['error'], file=sys.stderr)
+        return 2
     t0 = time.time()
     end_by = t0 + a.timeout
-    times = {}
+    times = result['times']
     env = dict(os.environ)
     if not a.window:
         for k in ('DISPLAY', 'WAYLAND_DISPLAY'):
             env.pop(k, None)
     proc = subprocess.Popen(qemu_command(a, out), stdin=subprocess.DEVNULL, stdout=open(out / 'qemu.log', 'wb'),
                             stderr=subprocess.STDOUT, env=env, cwd=out)
-    result = dict(status='ERROR', times=times, shots=[], host_load=os.getloadavg()[0])
     shots = []
 
     def shot(name):
@@ -284,6 +325,9 @@ def main():
                       desktop_up=bool(up))
     except Exception as e:                                    # noqa: BLE001 - reported, then exit 2
         result['error'] = str(e)
+        if proc.poll() is not None:                           # e.g. KVM refused the machine: QEMU's own words
+            said = (out / 'qemu.log').read_bytes().decode(errors='replace').strip()[-600:]
+            result['error'] += '; QEMU exited with status %s: %s' % (proc.returncode, said or 'no message')
     finally:
         try:
             if proc.poll() is None:

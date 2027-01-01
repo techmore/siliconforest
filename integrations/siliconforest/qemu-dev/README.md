@@ -77,7 +77,7 @@ the state directory in one boot are read back in the next.
 
 - `qd_run.py --image IMG --out DIR [--command 'guest command'] --begin RE --up RE --end RE --passed RE
   [--input-seen RE] [--window] [--timeout S] [--shot-every S] [--smp N] [--memory MB] [--pointer tablet|mouse]
-  [--qemu-arg ARG]...` boots any image of this kind and exits 0 (pass marker seen before the end
+  [--accel tcg|kvm] [--cpu MODEL] [--qemu-arg ARG]...` boots any image of this kind and exits 0 (pass marker seen before the end
   marker), 1 (not), 2 (could not run). With `--command` it waits for the root shell prompt on the
   serial console and types the command; markers are regular expressions matched against the whole
   serial log, so a marker must not appear literally in the typed command (print it with
@@ -95,6 +95,26 @@ the state directory in one boot are read back in the next.
 - Guest facts: root shell without a password on the serial console (`/dev/console`, zsh);
   launchd runs the daemons in `/System/Library/LaunchDaemons`; our session job writes to
   `/dev/console`; state directory `/private/var/db/desktop-state` (`XDG_STATE_HOME`).
+
+### KVM on an ARM64 Linux host (opt-in)
+
+`qd_run.py --accel kvm` runs QEMU with `-machine virt,gic-version=3 -accel kvm -cpu host`.
+The default is `--accel tcg`, with the same QEMU arguments as before. KVM needs an ARM64 Linux
+host, read/write access to `/dev/kvm`, and a QEMU that lists `kvm` in `qemu-system-aarch64 -accel help`.
+
+- If one of these is missing, the run stops before QEMU starts, with exit status 2 and the reason on
+  stderr and in `result.json`. It never falls back to TCG. If QEMU itself refuses KVM, `result.json`
+  carries the end of `qemu.log`. `result.json` records `accel` and `cpu` for every run.
+- KVM presents the host's CPU, so any `--cpu` other than `host` is refused.
+- Do not add a second `-accel` through `--qemu-arg`: QEMU would treat it as a fallback.
+- Only `qd_run.py` takes the option. `tools/qemu_desktop.sh`, `tools/qemu_install.sh`,
+  `cocoa_run.py` and the other wrappers do not pass it on and stay on TCG.
+
+**What is known to work: firmware only.** On an M1 Pro running Linux with 16 KiB pages, QEMU with
+these three options booted diskless firmware. No SiliconForest image has been booted under KVM: the
+loader, kernel, desktop and any speed gain are untested. The guest sees the host's CPU identity and
+features instead of Neoverse-N2's, so a TCG pass does not carry over. Nor is KVM an M1 hardware
+test: the machine is still `virt`, and the "no" rows below still apply.
 
 ## What is in the guest
 
@@ -130,7 +150,7 @@ configd, ...). That base is a build of about a hundred derivations including an 
 (built here once; it is in the Nix store). The install carries the Homebrew stream's libSystem
 (`--libsystem homebrew`, issue 46); the throw-away loop keeps the M1 RAM root's unless asked.
 
-QEMU machine: `virt,gic-version=3`, `-cpu neoverse-n2` (`max` hangs in the firmware), 2 vCPUs,
+QEMU machine (default, TCG): `virt,gic-version=3`, `-cpu neoverse-n2` (`max` hangs in the firmware), 2 vCPUs,
 1 GiB (kernel start-up time grows with memory under TCG), virtio-blk disk, ramfb, virtio-net with
 QEMU's user network, xHCI with a USB keyboard and a USB mouse (headless) or tablet (window).
 
@@ -153,7 +173,7 @@ QEMU's user network, xHCI with a USB keyboard and a USB mouse (headless) or tabl
 | Wi-Fi hardware, Bluetooth | no | |
 | Eight Apple cores, P/E scheduling, cpufreq, thermal | no | two emulated Neoverse-N2 cores |
 | Kernel | upstream's RELEASE `virt` kernel | not the M1's T8103 collection; no M1 driver runs |
-| Speed | emulated | see timings in the status doc; frame rates say nothing about the M1 |
+| Speed | emulated (TCG; KVM is unmeasured) | see timings in the status doc; frame rates say nothing about the M1 |
 
 A change proven here still needs one M1 boot for anything in the "no" rows, and for the GL
 renderer's output of the same scene.
