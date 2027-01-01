@@ -407,3 +407,24 @@ pointers absent. The denial build must emit the missing-provider diagnostic
 and return LOAD_PROTECT (6) to the Mach-O caller. Both require a successful
 mount and a /sbin/launchd attempt. This checks an error path only. It
 does not exercise a registered AMFI runtime or prove a recoverable boot.
+
+### Snapshot kernel runtime check
+
+Using the same guarded extension and IOGraphicsFamily inputs as above:
+
+```bash
+lab=$(nix-build --no-out-link ../t6000-entitlements/runtime-snapshot/readonly.nix)
+k="$lab/System/Library/Kernels/kernel.development.t6000"
+kc=$(nix-build --no-out-link ../t6000-graphics/storage-kc.nix \
+  --arg drivers "$guarded" --arg kernel "$k" \
+  --arg graphics "$gfx/System/Library/Extensions/IOGraphicsFamily.kext")
+python3 -B runtime.py "$k" "$kc/kernel" "$results/compact.ext4" --require-enforcement
+```
+
+The test checks the standalone symbols against the matched collection, reads
+the system and process signing flags and the MAC process and vnode flags at
+Mach-O entry, then checks md0 and the mount reached through rootvnode. It
+checks the pinned ARM64 accessor instructions before using structure offsets.
+The expected **negative** outcome remains LOAD_PROTECT. No policy or trust
+provider is substituted. Omitting the option records these values for the
+older control kernels without requiring enforcement.

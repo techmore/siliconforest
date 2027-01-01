@@ -15,7 +15,7 @@ from vm_fixture import with_dram, with_memory_map, with_boot_seed
 from ram_root import describe, prepare
 
 
-def observer(symbols, slide, control):
+def observer(symbols, slide, control, require_enforcement, root_size):
     def trace(stream, pc):
         require(pc == slide + symbols['_arm_init'], 'Unexpected arm_init slide')
         seen = {}
@@ -47,6 +47,33 @@ def observer(symbols, slide, control):
             raise ValueError('No launchd attempt')
         hit('_exec_mach_imgact')
         original = hit('_parse_machfile')
+        # Confirm the exact pinned vfs_flags load before using the mount offset.
+        require(read(slide + symbols['_vfs_flags'], 4) == bytes.fromhex('087040b9'),
+                'Unknown vfs_flags layout')
+        require(read(slide + symbols['_vnode_mount'], 4) == bytes.fromhex('006c40f9'),
+                'Unknown vnode_mount layout')
+        vnode = unpack_from('<Q', read(slide + symbols['_rootvnode'], 8))[0]
+        require(vnode != 0, 'Missing root vnode')
+        root = unpack_from('<Q', read(vnode + 0xd8, 8))[0]
+        require(root != 0, 'Missing root mount')
+        flags = unpack_from('<I', read(root + 0x70, 4))[0]
+        # MNT_ROOTFS | MNT_RDONLY, excluding MNT_UNION. This observes the
+        # mount only, not vnode writer counts or future remounts.
+        readonly = (flags & 0x4021) == 0x4001
+        # Pinned bsd/dev/memdev.c, mdev[0]. Check the size against the
+        # supplied image before interpreting mdInited and mdRO.
+        pages, md_flags = unpack_from('<II', read(slide + symbols['_mdev'] + 8, 8))
+        require(pages * 4096 == root_size and md_flags & 1, 'Unexpected md0 layout')
+        enforcement = {}
+        for flag in ('cs_process_enforcement_enable', 'cs_system_enforcement_enable',
+                     'mac_proc_enforce', 'mac_vnode_enforce'):
+            value = read(slide + symbols['_' + flag], 4)
+            require(len(value) == 4, 'Missing enforcement state: ' + flag)
+            enforcement[flag] = int.from_bytes(value, 'little')
+        if require_enforcement:
+            require(md_flags & 2, 'md0 is writable')
+            require(readonly, f'Expected a read-only non-union root, flags {flags:#x}')
+            require(all(v == 1 for v in enforcement.values()), f'Enforcement off: {enforcement}')
         for name in ('_amfi', '_libCoreEntitlements'):
             require(read(slide + symbols[name], 8) == bytes(8), 'Unexpected provider ' + name)
         if control:
@@ -59,11 +86,13 @@ def observer(symbols, slide, control):
             returned = until('mach_loader_return', original[30])
             require(returned[0] & 0xffffffff == 6, 'Expected LOAD_PROTECT')
             stop = 'LAUNCHD_LOAD_PROTECT'
-        return dict(stop=stop, checkpoints=seen, mount_status=0, userspace_started=False)
+        return dict(stop=stop, checkpoints=seen, enforcement=enforcement,
+                    root_flags=hex(flags), readonly_root=readonly, md0_flags=hex(md_flags),
+                    mount_status=0, userspace_started=False)
     return trace
 
 
-def run(kernel, kc, root, control, quick):
+def run(kernel, kc, root, control, quick, require_enforcement=False):
     root = prepare(root)
     raw = collection.bounded_file(kc)
     pair = collection.inspect_pair(collection.bounded_file(kernel), raw)
@@ -72,8 +101,12 @@ def run(kernel, kc, root, control, quick):
     symbols = {}
     for row in subprocess.check_output(['llvm-nm', kernel], text=True).splitlines():
         fields = row.split()
-        if len(fields) == 3 and fields[1] in ('S', 's'):
+        if len(fields) == 3 and fields[1] in ('S', 's', 'D', 'd'):
             symbols[fields[2]] = int(fields[0], 16)
+    if require_enforcement:
+        for name in ('_sf_adjust_no_claims', '_sf_trusted_snapshot', '_sf_check_signature',
+                     '_sf_mac_receipt_begin', '_sf_mac_receipt_complete', '_sf_mac_receipt_end'):
+            require(name in symbols, 'Missing snapshot runtime symbol ' + name)
     Stage.setUpClass()
     try:
         test = Stage()
@@ -92,7 +125,8 @@ def run(kernel, kc, root, control, quick):
             for reset in RESET_VALUES[:1] if quick else RESET_VALUES:
                 runs.append(execute(image, base, lay, with_boot_seed(tree), entry-low, True, True,
                                     reset, corrected='launchd', pmu_site=site, root_file=root,
-                                    observer=observer(symbols, slide, control))['bootstrap'])
+                                    observer=observer(symbols, slide, control, require_enforcement,
+                                                      root.stat().st_size))['bootstrap'])
             return dict(kernel=pair['kernel_sha256'], collection=pair['collection_sha256'],
                         runs=runs, install_eligible=False, hardware_boot_observed=False)
     finally:
@@ -104,5 +138,7 @@ if __name__ == '__main__':
     for name in ('kernel', 'kc', 'root'):
         parser.add_argument(name, type=Path)
     parser.add_argument('--control', action='store_true')
+    parser.add_argument('--require-enforcement', action='store_true',
+                        help='require snapshot symbols, signing, MAC and read-only md0 at Mach-O entry')
     parser.add_argument('--quick', action='store_true')
     print(json.dumps(run(**vars(parser.parse_args())), indent=2))

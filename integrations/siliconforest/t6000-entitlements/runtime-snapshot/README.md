@@ -1,8 +1,8 @@
 # Trusted snapshot backend
 
 This directory defines `sf_trusted_snapshot` for the
-[signature policy](../runtime-policy/trust.h). It is an offline object and host
-test. Nothing here registers a policy, links a kernel or boots. The trust list
+[signature policy](../runtime-policy/trust.h). It supports offline object and host
+tests and separate full-kernel experiments. Nothing registers a policy. The trust list
 is empty by default, so every request is denied.
 
 ## What a non-NULL result means
@@ -57,7 +57,7 @@ The fake vnode does not reproduce XNU locking, caching or file systems.
 
 ## Gaps
 
-- **The T6000 lab kernel always gets a denial, even with a valid list.** Its
+- **The original T6000 lab kernel always gets a denial, even with a valid list.** Its
   configuration lacks `config_enforce_signed_code`, so
   `cs_process_global_enforcement()` is 0 and `cs_invalid_page` may allow a
   changed page in later. Accepting needs that option and its consequences
@@ -89,3 +89,22 @@ helper and parse_machfile rejects the main image without the flag. The
 current ad hoc dyld lacks an authenticated platform identity. A pin match
 alone cannot grant that identity. This is an additional blocker even after
 the missing AMFI and CoreEntitlements interfaces are implemented.
+
+## Full kernel experiments
+
+`kernel.nix` links the no-claims callback, policy, receipt and snapshot
+backend into an isolated DEVELOPMENT kernel with process enforcement enabled.
+It retains the empty pin set and the missing-provider denial. The original
+RAM disk advertises itself as writable, so ext4 clears MNT_RDONLY. This is a
+negative control for `runtime.py --require-enforcement`.
+
+`readonly.nix` adds a device-level overlay on md0 only. It sets mdRO before
+publishing the initialized device, reports write protection to DKIOCISWRITABLE
+and refuses both raw character writes and block strategy writes. The existing
+open path already denies FWRITE with mdRO. Use a clean filesystem requiring
+no journal replay. Do not use these kernels to boot physical storage.
+
+The [loader test](../../t6000-loader/README.md#snapshot-kernel-runtime-check)
+observes flags at the first process. It cannot establish that a registered
+policy ran or that a vnode will never change. The guard rejects launchd
+before reaching the callback because the providers are still absent.

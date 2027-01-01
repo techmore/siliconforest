@@ -1,0 +1,44 @@
+--- a/src/Kernel/xnu/bsd/dev/memdev.c
++++ b/src/Kernel/xnu/bsd/dev/memdev.c
+@@ -222,6 +222,9 @@
+ 	if (!(mdev[devid].mdFlags & mdInited)) {
+ 		return ENXIO;                                 /* Have we actually been defined yet? */
+ 	}
++	if ((mdev[devid].mdFlags & mdRO) && uio_rw(uio) != UIO_READ) {
++		return EROFS;
++	}
+ 	if (uio->uio_offset < 0) {
+ 		return EINVAL;  /* invalid offset */
+ 	}
+@@ -273,6 +276,11 @@
+ 
+ 	buf_setresid(bp, buf_count(bp));                                                /* Set byte count */
+ 
++	if ((mdev[devid].mdFlags & mdRO) && !(buf_flags(bp) & B_READ)) {
++		buf_seterror(bp, EROFS);
++		buf_biodone(bp);
++		return;
++	}
+ 	blkoff = buf_blkno(bp) * mdev[devid].mdSecsize;         /* Get offset into file */
+ 
+ /*
+@@ -427,7 +435,7 @@
+ 		break;
+ 
+ 	case DKIOCISWRITABLE:
+-		*f = 1;
++		*f = !(mdev[devid].mdFlags & mdRO);
+ 		break;
+ 
+ 	case DKIOCGETBLOCKCOUNT:
+@@ -701,6 +709,10 @@
+ 	if (phys) {
+ 		mdev[devid].mdFlags |= mdPhys;                          /* Show that we are in physical memory */
+ 	}
++	/* The lab boots only from the first memory disk. */
++	if (devid == 0) {
++		mdev[devid].mdFlags |= mdRO;
++	}
+ 	mdev[devid].mdFlags |= mdInited;                                        /* Show we are all set up */
+ 	printf("Added memory device md%x/rmd%x (%08X/%08X) at %016llX for %016llX\n",
+ 	    devid, devid, mdev[devid].mdBDev, mdev[devid].mdCDev, base << 12, (uint64_t)size << 12);
