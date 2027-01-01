@@ -80,3 +80,26 @@ EL2 acknowledgement before clearing a dispatch. The separate
 [shared CPU experiment](../t6000-smp/README.md) exercises the resident page,
 not real reset registers. The original T8103 gate is intact. This link test
 does not establish T6000 eligibility or provide installable boot files.
+
+### Offline Aura hold validation
+
+The adapter derives the acknowledgement address and tag independently of
+the recorded dispatch. It accepts only a 16 KiB aligned resident page in
+the loader's RVBAR address range, entry at offset 8, and the secondary's
+own slot. A matching pair of incorrect dispatch and caller arguments
+cannot redirect the acknowledgement read to a different secondary.
+
+```sh
+b=../m1-native-boot/b1/src
+tmp=$(mktemp -d)
+cc -std=c11 -O2 -DPDSF_HOST -I"$b" test_aura_hold.c "$b/pdsf.c" -o "$tmp/hold"
+"$tmp/hold"
+rm "$tmp/hold"
+rmdir "$tmp"
+```
+
+The host test uses synthetic memory and records reads. It checks all nine
+J314s secondary slots, the J293 boundary, malformed pages, stale and
+cross-CPU acknowledgements, and double retirement. It cannot verify CPU
+ordering or hardware state. The real loader still restricts startup to
+T8103 and its eight-slot plan.
