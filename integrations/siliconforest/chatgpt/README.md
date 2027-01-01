@@ -64,3 +64,14 @@ SB_CALL_SET_PROFILE request as that tree's sandbox.c. The kernel decides
 whether to accept the compiled profile. No fallback grants success.
 The format is local to SiliconForest. Built-in profile references and
 foreign serialized policies are unsupported.
+
+## Codex desktop coverage
+
+The [Codex Apple Silicon installer](https://persistent.oaistatic.com/codex-app-prod/Codex.dmg)
+inspected for this run contained ChatGPT.app 26.1218.102019, build 49173
+(`com.openai.codex`). Its main executable and Info.plist matched the
+tested ChatGPT distribution byte for byte. The loader result applies to
+both downloads. The bundled command-line tool is a separate executable.
+In the unmodified ARM64 guest, running
+`/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex --version`
+stopped at the missing Security.framework symbol `_kSecAttrKeyTypeAES`.

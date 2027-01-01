@@ -61,3 +61,13 @@ The startup experiment opts into the separate early console patch. Without
 it the previous test still checks that startup is rejected. Neither experiment
 validates the loader's entry level or supplies an EL2 handoff, cache helpers,
 the missing private backends, a platform boot path, or a kernel collection.
+
+## Full development build probe
+
+On aarch64-linux, run `nix-build --no-out-link integrations/siliconforest/t6000-kernel/full-probe.nix`
+from the repository root to reproduce the compiler failures. This selects
+the ARM64 host packages for the rebase recipe and changes the kernel machine
+to T6000. It deliberately leaves the protection backends enabled. The build
+reaches DEVELOPMENT_ARM64_T6000 but fails on incomplete `CEContext_t`
+fields in `pmap_cs.h` and a missing `memmap_types.h` in `amcc_rorgn.c`.
+It does not produce a bootable kernel or a kernel collection.
