@@ -64,3 +64,9 @@ UBC object. The only unresolved sf_ symbol must be sf_trusted_snapshot.
 The object is separate from the [denial boot test](../t6000-loader/README.md#rebuilt-kernel-process-1-comparison).
 The [registration preflight](runtime-registration/README.md) explains why
 these callbacks alone cannot safely populate the global provider tables.
+
+The [bounded TrustCache runtime](runtime-cache/README.md) compiles in an
+isolated copy of kern_trustcache.c. It provides seven callback implementations
+for offline testing. No callback table is published. Linking still needs an
+authenticated module pin source and the Image4 load path. The preflight
+continues to reject the unmodified runtime.

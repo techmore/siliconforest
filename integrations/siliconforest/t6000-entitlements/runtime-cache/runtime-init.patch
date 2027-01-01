@@ -1,0 +1,33 @@
+Lab overlay only. Use the bounded v1 runtime instead of the placeholder initialiser
+in the branch without a code signing monitor.
+
+--- a/src/Kernel/xnu/bsd/kern/kern_trustcache.c
++++ b/src/Kernel/xnu/bsd/kern/kern_trustcache.c
+@@ -47,6 +47,7 @@
+ #include <IOKit/IOBSD.h>
+ #include <img4/firmware.h>
+ #include <TrustCache/API.h>
++#include "sf_cache.h"
+ 
+ static bool boot_os_tc_loaded = false;
+ static bool boot_app_tc_loaded = false;
+@@ -588,13 +589,12 @@
+ 		panic("amfi interface is stale: %u", amfi->TrustCache.version);
+ 	}
+ 
+-	trustCacheInitializeRuntime(
+-		trust_cache_rt,
+-		trust_cache_mut_rt,
+-		allow_second_static_cache,
+-		allow_engineering_caches,
+-		allow_legacy_caches,
+-		IMG4_RUNTIME_DEFAULT);
++	/* Lab only. On failure every callback denies, and a supplied static cache panics. */
++	if (!sf_trust_cache_runtime_init(trust_cache_rt, trust_cache_mut_rt,
++	    allow_second_static_cache, allow_engineering_caches)) {
++		printf("trust cache: lab runtime unavailable\n");
++	}
++	(void)allow_legacy_caches;
+ 
+ 	/* Initialize the read-write lock */
+ 	lck_rw_init(&trust_cache_rt_lock, &trust_cache_lck_grp, 0);

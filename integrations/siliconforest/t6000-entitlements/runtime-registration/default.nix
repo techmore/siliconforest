@@ -20,7 +20,10 @@ in lab.overrideAttrs (old: {
     grep -q ' T _sf_registration_blocker$' "$out/symbols"
     grep -q ' U _amfi$' "$out/symbols"
     grep -q ' U _libCoreEntitlements$' "$out/symbols"
-    ! grep -q '_register$' "$out/symbols"
+    if grep -q "_register$" "$out/symbols"; then
+      echo "Unexpected registration reference in preflight" >&2
+      exit 1
+    fi
     grep -aq 'unverified CE V2' "$obj"
   '';
 })
