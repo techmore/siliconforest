@@ -81,3 +81,29 @@ The [no-claims query build](runtime-queries/README.md) adds the seven
 query, copy, invalidation and object access operations used alongside
 context adjustment. Its full kernel variant checks symbol linkage. The
 callbacks stay unregistered and cannot grant claims.
+
+## Offline dylinker policy
+
+The runtime-validation variant adds a veto to both the signature hook and
+the single-use context check. After verifying a pinned snapshot it reads
+the Mach-O header through the vnode and checks the first page hash again.
+An arm64 MH_DYLINKER must pass the independent dyld verifier, including
+membership in an authenticated static trust cache and validation of its
+entry point, mapped segments and install name. Ordinary MH_EXECUTE,
+MH_DYLIB and MH_BUNDLE images retain the existing snapshot requirements.
+Other file types fail. The independent verifier cannot issue a MAC receipt.
+
+From this directory, run
+
+```sh
+nix-build --no-out-link --option substitute false runtime-validation/objects.nix
+nix-build --no-out-link --option substitute false runtime-validation/test.nix
+```
+
+The host test also accepts `--argstr image /nix/store/.../usr/lib/dyld`.
+It generates test pins and a static cache locally, so it checks compatibility
+with the supplied bytes without establishing their origin. The object test
+checks for a call to the verifier in T6000 UBC. The separate
+`runtime-validation/kernel.nix` keeps the empty trust lists and missing-provider
+denial. No platform identity is granted. XNU's trusted-helper requirement,
+provider registration and boot trust remain unresolved.

@@ -176,6 +176,12 @@ sf_snapshot_verify(const struct cs_blob *b, uint8_t digest[32])
     return !memcmp(digest, again, 32);
 }
 
+#ifdef SF_VALIDATE_DYLINKER
+static bool sf_policy_snapshot(const struct cs_blob *, uint8_t digest[32]);
+#else
+#define sf_policy_snapshot sf_snapshot_verify
+#endif
+
 const struct sf_authenticated_list *
 sf_trusted_snapshot(const struct cs_blob *b, bool require_enforced_check)
 {
@@ -187,14 +193,14 @@ sf_trusted_snapshot(const struct cs_blob *b, bool require_enforced_check)
     if (!sf_enforcing() || (r && !sf_receipt_bound(r, b))) return NULL;
 
     if (require_enforced_check) {
-        if (state != SF_RECEIPT_COMPLETE || !sf_snapshot_verify(b, digest) ||
+        if (state != SF_RECEIPT_COMPLETE || !sf_policy_snapshot(b, digest) ||
             memcmp(digest, r->digest, 32) || !sf_enforcing())
             return NULL;
         return &sf_snapshot_pins;
     }
     /* Without a receipt this is a revalidation of an attached blob. It can be
      * checked, but it leaves nothing a context query could use. */
-    if ((r && state != SF_RECEIPT_OPEN) || !sf_snapshot_verify(b, digest))
+    if ((r && state != SF_RECEIPT_OPEN) || !sf_policy_snapshot(b, digest))
         return NULL;
     if (r) {
         memcpy(r->digest, digest, 32);

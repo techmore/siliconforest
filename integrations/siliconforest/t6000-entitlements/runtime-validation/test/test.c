@@ -4,6 +4,7 @@
 // TrustCache headers and query_trust_cache itself come from the pinned XNU.
 // Every pin and trust cache here is made by the test and proves no origin.
 #pragma GCC diagnostic ignored "-Wreturn-type" // its main, renamed
+#define SF_VALIDATE_DYLINKER 1
 #define main snapshot_main
 #include "../../runtime-snapshot/test/test.c"
 #undef main
@@ -408,6 +409,51 @@ static void entry_and_identity(void)
     TWICE(TEXT, 152);
 }
 
+static void remove_provider(struct image *m)
+{
+    (void)m;
+    amfi = NULL;
+}
+
+static void policy(void)
+{
+    start();
+    struct cs_blob original = im.blob;
+    CHECK(add_blob(&im, HOOK) == 0);
+    CHECK(!memcmp(&original, &im.blob, sizeof original));
+    CHECK(add_blob(&im, HOOK | OTHER_DENIES) == EACCES);
+    CHECK(add_blob(&im, 0) == EPERM);
+    between = remove_provider;
+    CHECK(add_blob(&im, HOOK) == EPERM);
+    between = NULL;
+    CHECK(add_blob(&im, HOOK) == EPERM);
+    list_it(&im, kTCTypeEngineering);
+    CHECK(add_blob(&im, HOOK) == EPERM);
+    drop(&im);
+    if (real_path) return;
+
+    construct();
+    REG(32) = PAGE;
+    finish(&im);
+    CHECK(add_blob(&im, HOOK) == EPERM);
+    drop(&im);
+
+    construct();
+    HDR(filetype) = MH_OBJECT;
+    finish(&im);
+    CHECK(add_blob(&im, HOOK) == EPERM);
+    drop(&im);
+
+    construct();
+    HDR(filetype) = MH_EXECUTE;
+    finish(&im);
+    amfi = NULL; // no dylinker check for ordinary executables
+    CHECK(add_blob(&im, HOOK) == 0);
+    pin_store[1][31] ^= 1;
+    CHECK(add_blob(&im, HOOK) == EPERM);
+    drop(&im);
+}
+
 static void receipts(void)
 {
     // Inside an open MAC check the receipt must survive untouched.
@@ -480,6 +526,7 @@ int main(int argc, char **argv)
     snapshot();
     races();
     receipts();
+    policy();
     if (!real_path) {
         long_commands();
         header();

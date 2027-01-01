@@ -21,4 +21,4 @@ enum sf_dylinker_reason {
  * This is evidence for a platform identity decision, not the decision. It sets
  * no flag and neither uses nor creates a MAC receipt. It reads the file, so the
  * caller must be able to block. `why` is optional. */
-bool sf_dylinker_identity_verified(const struct cs_blob *, enum sf_dylinker_reason *why);
+__attribute__((noinline)) bool sf_dylinker_identity_verified(const struct cs_blob *, enum sf_dylinker_reason *why);

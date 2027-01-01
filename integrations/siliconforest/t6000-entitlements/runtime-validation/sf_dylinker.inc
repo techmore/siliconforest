@@ -248,3 +248,37 @@ sf_dylinker_identity_verified(const struct cs_blob *b, enum sf_dylinker_reason *
     if (why) *why = result;
     return result == SF_DYLINKER_VERIFIED;
 }
+
+/* Extra veto before evaluating or redeeming a MAC receipt. Dispatch only on
+ * hash-checked bytes. The independent verifier uses the raw snapshot primitive,
+ * so it can neither consume the receipt nor recurse into this policy. */
+static bool
+sf_policy_snapshot(const struct cs_blob *b, uint8_t digest[32])
+{
+    struct mach_header_64 h;
+    const uint32_t vid = vnode_vid(b->csb_vnode);
+    if (!sf_snapshot_verify(b, digest)) return false;
+    const uint8_t *cd = (const uint8_t *)b->csb_cd;
+    const uint32_t limit = sf_cd_word(cd + 32);
+    if (limit < sizeof h) return false;
+    uint8_t *page = kalloc_data(SF_SNAPSHOT_PAGE, Z_WAITOK);
+    if (!page) return false;
+    bool ok = sf_dylinker_read(b, limit, page, 0, 1);
+    if (ok) memcpy(&h, page, sizeof h);
+    kfree_data(page, SF_SNAPSHOT_PAGE);
+    if (!ok || h.magic != MH_MAGIC_64 || h.cputype != CPU_TYPE_ARM64) return false;
+    switch (h.filetype) {
+    case MH_EXECUTE:
+    case MH_DYLIB:
+    case MH_BUNDLE:
+        break;
+    case MH_DYLINKER:
+        if (!sf_dylinker_identity_verified(b, NULL)) return false;
+        break;
+    default:
+        return false;
+    }
+    uint8_t current[32];
+    sf_hash_directory(cd, b->csb_mem_size - 20, current);
+    return !memcmp(current, digest, 32) && sf_vnode_frozen(b->csb_vnode, vid) && sf_enforcing();
+}

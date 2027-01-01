@@ -18,7 +18,8 @@ FLAGS = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Wno-deprecated-declara
 
 # Each edit removes one guard. The C test must notice every one.
 MUTATIONS = {
-    'magic': ('h.magic != MH_MAGIC_64 || ', ''),
+    'policy veto': ('if (!sf_dylinker_identity_verified(b, NULL)) return false;', ''),
+    'magic': ('if (h.magic != MH_MAGIC_64 || ', 'if ('),
     'cpu type': ('h.cputype != CPU_TYPE_ARM64 || ', ''),
     'cpu subtype': ('h.cpusubtype != 0 ||', ''),
     'file type': ('h.filetype != MH_DYLINKER || ', ''),
@@ -94,7 +95,7 @@ MUTATIONS = {
     'enforcement': ('if (!sf_enforcing()) return SF_DYLINKER_ENFORCEMENT;', ''),
     'runtime': ('if (!sf_dylinker_runtime()) return SF_DYLINKER_RUNTIME;', ''),
     'listed': ('if (!sf_dylinker_listed(b->csb_cdhash)) return SF_DYLINKER_UNLISTED;', ''),
-    'snapshot': ('if (!sf_snapshot_verify(b, digest)) return', 'if (sf_snapshot_verify(b, digest), 0) return'),
+    'snapshot': ('if (!sf_snapshot_verify(b, digest)) return SF_DYLINKER_SNAPSHOT;', 'if (sf_snapshot_verify(b, digest), 0) return SF_DYLINKER_SNAPSHOT;'),
     'macho': ('if (why != SF_DYLINKER_VERIFIED) return why;', '(void)why;'),
     'directory after reads': ('memcmp(digest, again, 32) || ', ''),
     'vnode after reads': ('!sf_vnode_frozen(b->csb_vnode, vid) || ', ''),
