@@ -106,7 +106,7 @@ host, read/write access to `/dev/kvm`, and a QEMU that lists `kvm` in `qemu-syst
   stderr and in `result.json`. It never falls back to TCG. If QEMU itself refuses KVM, `result.json`
   carries the end of `qemu.log`. `result.json` records `accel` and `cpu` for every run.
 - KVM presents the host's CPU, so any `--cpu` other than `host` is refused.
-- Do not add a second `-accel` through `--qemu-arg`: QEMU would treat it as a fallback.
+- The runner rejects additional `-accel` options and checks `query-kvm` at startup. Look for `kvm_enabled: true` in the result.
 - Only `qd_run.py` takes the option. `tools/qemu_desktop.sh`, `tools/qemu_install.sh`,
   `cocoa_run.py` and the other wrappers do not pass it on and stay on TCG.
 

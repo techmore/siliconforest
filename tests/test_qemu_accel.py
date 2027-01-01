@@ -59,6 +59,14 @@ class Accelerator(unittest.TestCase):
         _, (command,), _ = self.start('--cpu', 'cortex-a76')
         self.assertEqual(self.option(command, '-cpu'), 'cortex-a76')
 
+    def test_reject_accel_override_before_touching_outputs(self):
+        for arg in ('-accel', '--accel=tcg', '-enable-kvm'):
+            with self.subTest(arg=arg), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as exc:
+                    self.start('--accel', 'kvm', '--qemu-arg=' + arg)
+                self.assertEqual(exc.exception.code, 2)
+                self.assertFalse(list(self.out.iterdir()))
+
     def test_kvm_uses_the_host_cpu_and_gic_v3(self):
         _, (command,), result = self.start('--accel', 'kvm')
         self.assertTrue(self.checked)

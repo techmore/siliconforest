@@ -238,6 +238,9 @@ def main():
     p.add_argument('--pointer', choices=('tablet', 'mouse'), default='mouse')
     p.add_argument('--qemu-arg', action='append', default=[])
     a = p.parse_args()
+    if any(arg.split('=', 1)[0] in ('-accel', '--accel', '-enable-kvm', '--enable-kvm')
+           for arg in a.qemu_arg):
+        p.error('select the accelerator with --accel instead of --qemu-arg')
     a.cpu = a.cpu or DEFAULT_CPU[a.accel]
     out = a.out.resolve()
     (out / 'shots').mkdir(parents=True, exist_ok=True)
@@ -283,6 +286,10 @@ def main():
         print('qemu-desktop: %-8s %6.1f s  (QEMU cpu %.1f s)' % (name, times[name], times[name + '_qemu_cpu']), flush=True)
     try:
         qmp = Qmp(out / 'qmp.sock', t0 + 20)
+        if a.accel == 'kvm':
+            result['kvm_enabled'] = qmp.cmd('query-kvm').get('return', {}).get('enabled') is True
+            if not result['kvm_enabled']:
+                raise RuntimeError('QEMU did not confirm KVM acceleration')
         ser = Serial(out / 'serial.sock', out / 'serial.log', t0 + 20)
         if a.command:
             if not ser.wait(PROMPT, end_by, proc):
