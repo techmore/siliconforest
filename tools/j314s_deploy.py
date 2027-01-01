@@ -1,4 +1,5 @@
 """J314s trial deployment. Never modify the configured stage, boot policy or partition layout."""
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
@@ -8,9 +9,9 @@ import stat
 import tempfile
 
 if __package__:
-    from . import j314s_transaction as transaction, m1_host_inventory as inventory
+    from . import j314s_rotation as rotation, j314s_transaction as transaction, m1_host_inventory as inventory
 else:
-    import j314s_transaction as transaction, m1_host_inventory as inventory
+    import j314s_rotation as rotation, j314s_transaction as transaction, m1_host_inventory as inventory
 
 ESP = Path('/boot/efi')
 LOCK_OWNER = 0
@@ -95,13 +96,45 @@ def inspect_firmware(esp, action, loader):
     return firmware.inspect_firmware(esp, candidate_key_id=key_id)
 
 
-def live(files, action, approval):
+@contextmanager
+def aurora_lock():
     # Use the same lock as Aurora's installer, commit service and guard.
     with os.fdopen(os.open(LOCK, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as lock:
         info = os.fstat(lock.fileno())
         if info.st_uid != LOCK_OWNER or not stat.S_ISREG(info.st_mode):
             raise ValueError('unexpected Aurora lock')
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+def rotate_live(old, new, approval=None, *, restore=False):
+    """Both packages must already be verified against their signing keys."""
+    if old[PAYLOAD] != new[PAYLOAD]:
+        raise ValueError('kernel payload differs')
+    with aurora_lock():
+        checks = inspect_firmware(ESP, 'install', new[LOADER])
+        machine = inventory.target_check(inventory.load(inventory.LIVE_TREE))
+        if (not os.path.ismount(ESP) or checks['eligible'] is not True or machine['status'] != 'MATCH'
+                or os.path.lexists('/proc/device-tree/chosen/aurora,trial')):
+            raise ValueError('inactive mounted J314s destination required')
+        state = layout(ESP, {LOADER: contents(ESP / LOADER), PAYLOAD: old[PAYLOAD]}, 'install')
+        if state['reasons'] or state['missing'] or state['preserved_update']:
+            raise ValueError('occupied or inconsistent destination')
+        options = dict(boot_digest=state['configured_sha256'], kernel_digest=digest(old[PAYLOAD]),
+                       committed=state['committed_update'], deferred=state['deferred_update'], restore=restore)
+        plan = rotation.rotate(ESP, old[LOADER], new[LOADER], **options)
+        plan.update(committed=options['committed'], deferred=options['deferred'])
+        token = digest(json.dumps(plan, sort_keys=True).encode())
+        if approval is None:
+            return dict(plan, status='PLAN', plan_sha256=token)
+        if token != approval:
+            raise ValueError('rotation approval mismatch')
+        receipt = rotation.rotate(ESP, old[LOADER], new[LOADER], apply=True, **options)
+        return dict(receipt, status='RESTORED' if restore else 'ROTATED', plan_sha256=token)
+
+
+def live(files, action, approval):
+    with aurora_lock():
         checks = inspect_firmware(ESP, action, files[LOADER])
         machine = inventory.target_check(inventory.load(inventory.LIVE_TREE))
         plan = layout(ESP, files, action)

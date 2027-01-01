@@ -133,7 +133,7 @@ def readback(fat):
             for name in (LOADER, PAYLOAD)}
 
 
-def verified_files(work, sign):
+def verified_files(work, sign, *, image_key_sha256=None):
     manifest = json.loads((work / 'manifest.json').read_bytes())
     pub = (work / 'stage.pub').read_bytes()
     files = readback(work / 'trial.fat')
@@ -141,6 +141,8 @@ def verified_files(work, sign):
         require(data == (work / name).read_bytes() and sha(data) == manifest['files'][name],
                 'FAT readback mismatch: ' + name)
     outer = (work / 'image.pub').read_bytes() if 'image_key_sha256' in manifest else None
+    if image_key_sha256 is not None:
+        require(outer is not None and sha(outer) == image_key_sha256, 'wrong image signing key')
     expected = verify(sign, pub, files, outer_pub=outer)
     require(manifest == metadata(files, outer_pub=outer, **expected), 'installer manifest mismatch')
     return files
@@ -246,6 +248,12 @@ def main():
     commands.add_parser('verify').add_argument('out', type=Path)
     commands.add_parser('preflight').add_argument('esp', type=Path)
     commands.add_parser('rehearse', help='exercise the installer on an isolated layout').add_argument('out', type=Path)
+    rotate = commands.add_parser('rotate', help='replace only the inactive outer signature')
+    rotate.add_argument('source', type=Path)
+    rotate.add_argument('out', type=Path)
+    rotate.add_argument('--image-key-sha256', required=True)
+    rotate.add_argument('--reverse', action='store_true')
+    rotate.add_argument('--apply', metavar='REVIEWED_PLAN_SHA256')
     for action in ('install', 'arm', 'retire', 'defer', 'restore'):
         sub = commands.add_parser(action)
         sub.add_argument('out', type=Path)
@@ -271,8 +279,11 @@ def main():
             from . import j314s_deploy as deploy
         else:
             import j314s_deploy as deploy
-        files = verified_files(args.out, signer())
-        if args.action == 'rehearse':
+        sign = signer()
+        files = verified_files(args.out, sign, image_key_sha256=getattr(args, 'image_key_sha256', None))
+        if args.action == 'rotate':
+            result = deploy.rotate_live(verified_files(args.source, sign), files, args.apply, restore=args.reverse)
+        elif args.action == 'rehearse':
             result = deploy.rehearse(files)
         else:
             result = deploy.live(files, args.action, args.apply)

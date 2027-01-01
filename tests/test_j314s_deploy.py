@@ -37,6 +37,28 @@ class Deployment(unittest.TestCase):
         self.assertFalse(plan['changed'])
         return deploy.live(self.files, name, plan['plan_sha256'])
 
+    def test_inactive_rotation(self):
+        tail = (5).to_bytes(8, 'little') + b'AURSIGT1'
+        self.files[deploy.LOADER] = b'stage' + b'a' * 4096 + tail
+        new = self.files.copy()
+        new[deploy.LOADER] = b'stage' + b'b' * 4096 + tail
+        self.run_action('install')
+        rotate = deploy.rotate_live
+        plan = rotate(self.files, new)
+        with self.assertRaises(ValueError):
+            rotate(self.files, new, 'wrong')
+        with self.assertRaises(ValueError):
+            rotate(self.files, dict(new, **{deploy.PAYLOAD: b'other'}))
+        self.assertTrue(rotate(self.files, new, plan['plan_sha256'])['changed'])
+        self.assertEqual(rotate(self.files, new)['writes'], [])
+        reverse = rotate(self.files, new, restore=True)
+        rotate(self.files, new, reverse['plan_sha256'], restore=True)
+        self.assertEqual((self.esp / deploy.LOADER).read_bytes(), self.files[deploy.LOADER])
+        self.assertFalse(self.marker.exists())
+        self.marker.write_bytes(deploy.TRIAL)
+        with self.assertRaises(ValueError):
+            rotate(self.files, new)
+
     def test_full_trial_lifecycle(self):
         self.assertEqual(self.run_action('arm')['status'], 'BLOCKED')
         self.assertEqual(self.run_action('install')['status'], 'INSTALLED')

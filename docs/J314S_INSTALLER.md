@@ -164,3 +164,13 @@ mounting the Aurora EFI volume and run the check via its full path.
 The script reads the paired policy with bputil and inspects both objects
 with kmutil. It makes no policy changes and cannot enroll any image.
 A pass does not establish a successful watchdog reset or a native boot.
+
+## Replace the inactive diagnostic signature
+
+Use the Linux installer’s `rotate OLD_PACKAGE NEW_PACKAGE --image-key-sha256 HASH`
+with the SHA-256 digest of the independently retained raw Aura public key.
+Both packages need their FAT images. Review the plan before repeating with
+`--apply REVIEWED_PLAN_SHA256`. For rollback keep the same package order and
+add `--reverse` to both the planning and apply calls. The transaction retains
+a verified backup and refuses different kernel bytes, different loader code,
+an occupied trial slot or a running trial. It never arms a boot.
