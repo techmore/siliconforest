@@ -23,8 +23,9 @@ Omitting --stage1 skips only the size comparison.
 3. Observe the entry PC and x0 through a private Unix GDB socket. Break at
    the diagnostic's own WFE/back-branch pair, check SP is inside its private
    stack and read j314_log from guest RAM. Require the exact SF_STOPPED
-   message for an accepted layout, the wrong board, a truncated tree and
-   an out-of-range tree pointer. A timeout or unexpected result fails the run.
+   message for an accepted layout, the wrong board, a truncated tree,
+   an out-of-range tree pointer, missing DRAM properties and a DRAM range
+   too short for usable RAM. A timeout or unexpected result fails the run.
 
 The loader substitutes for stage 1. The test exercises the stop-only stage
 with synthetic boot arguments and ADTs. It does not test firmware, native

@@ -14,7 +14,7 @@ import time
 HERE = Path(__file__).resolve().parent
 STAGE = HERE.parent / 't6000-stage'
 sys.path.insert(0, str(STAGE))
-from test_stage import adt_build, sample
+from test_stage import adt_build, node, sample, words
 
 IMAGE = 0x41000000
 PHYS = 0x10000000000
@@ -133,9 +133,16 @@ def main():
     require(stack == len(raw) and stack in (0x30000, 0x70000), 'Unexpected diagnostic stack')
     loop = pack('<II', 0xd503205f, 0x17ffffff)
     stop = raw.index(loop, symbols['j314_stage'], symbols['memcpy'])
-    tree = adt_build(sample())
+    root = sample()
+    missing = adt_build(root)
+    chosen = node('chosen', **{'dram-base': words(PHYS), 'dram-size': words(16 << 30)})
+    root.children.append(chosen)
+    tree = adt_build(root)
+    chosen.set('dram-size', words(RAM - 0x4000))
+    short = adt_build(root)
     cases = [(tree, TREE, 'LAYOUT_MATCH'), (tree.replace(b'J314s', b'J314c'), TREE, 'TARGET'),
-             (tree[:-60], TREE, 'ADT_INVALID'), (tree, RAM - 1, 'BOOT_ARGS')]
+             (tree[:-60], TREE, 'ADT_INVALID'), (tree, RAM - 1, 'BOOT_ARGS'),
+             (missing, TREE, 'DRAM'), (short, TREE, 'DRAM')]
     with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
         subprocess.run(['clang', '--target=aarch64-none-elf', '-c', HERE / 'harness.S', '-o', 'entry.o'], check=True)
         subprocess.run(['llvm-objcopy', '-O', 'binary', '-j', '.text', 'entry.o', 'entry'], check=True)

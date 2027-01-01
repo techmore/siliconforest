@@ -81,4 +81,5 @@ not the firmware's own record and does not show that a native boot would work.
    lab limit and checks the range against the Apple tree.
 3. The release loader still has the T8103 restriction and eight-CPU limit.
    Payload transport also needs hardware validation. See the [stage notes](../t6000-stage/README.md).
-4. XNU's mapping of the framebuffer, and visible output, are untested.
+4. [Early XNU maps and draws on the framebuffer](../j314s-fbmap/README.md)
+   in synthetic layouts above usable RAM. Physical output remains untested.
