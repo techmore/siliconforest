@@ -45,6 +45,11 @@ def layout(esp, files, action):
     pending = transaction.pending_update(esp) if action == "install" else None
     if pending:
         conflicts = [name for name in conflicts if name not in pending]
+    committed = None
+    if 'm1n1/boot.bin.next.json' in conflicts and 'm1n1/boot.bin.next' not in conflicts:
+        committed = transaction.committed_update(esp)
+        if committed:
+            conflicts.remove('m1n1/boot.bin.next.json')
     reasons = ['Occupied: ' + name for name in conflicts]
     if action == 'retire':
         if MARKER in conflicts and contents(esp / MARKER) == transaction.SPENT:
@@ -67,7 +72,7 @@ def layout(esp, files, action):
         reasons.append('Insufficient free space')
     return dict(action=action, configured_sha256=boot, files={k: digest(v) for k,v in files.items()},
                 missing=sorted(missing), writes=sorted(missing) if action == 'install' else [MARKER],
-                preserved_update=pending, reasons=reasons)
+                preserved_update=pending, committed_update=committed, reasons=reasons)
 
 
 def inspect_firmware(esp, action, loader):
@@ -106,10 +111,12 @@ def live(files, action, approval):
             return result
         if token != approval:
             raise ValueError('deployment plan changed or approval does not match')
+        committed = plan['committed_update']
         if action == 'retire':
-            receipt = transaction.retire(ESP, files, plan['configured_sha256'])
+            receipt = transaction.retire(ESP, files, plan['configured_sha256'], committed=committed)
             return dict(result, status='RETIRED', changed=True, receipt=receipt)
-        receipt = transaction.publish(ESP, files, arm=action == 'arm', pending=plan['preserved_update'])
+        receipt = transaction.publish(ESP, files, arm=action == 'arm',
+                                      pending=plan['preserved_update'], committed=committed)
         return dict(result, status='ARMED' if action == 'arm' else 'INSTALLED',
                     changed=bool(receipt['created']), receipt=receipt)
 

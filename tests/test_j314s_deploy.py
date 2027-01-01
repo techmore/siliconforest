@@ -103,3 +103,29 @@ class Deployment(unittest.TestCase):
         self.assertEqual(self.run_action('install')['status'], 'BLOCKED')
         with self.assertRaises(ValueError):
             deploy.transaction.publish(self.esp, self.files, arm=False, pending=pending)
+
+    def test_commit_retains_receipt_but_releases_slot(self):
+        import json
+        attempts = self.esp / 'attempts'
+        attempts.mkdir()
+        digest = deploy.digest(self.boot.read_bytes())
+        entry = dict(path='m1n1/boot.bin.next', sha256=digest)
+        receipt = self.esp / 'm1n1/boot.bin.next.json'
+        receipt.write_text(json.dumps(entry))
+        previous = self.esp / 'm1n1/boot.bin.prev'
+        previous.write_bytes(b'previous')
+        with patch.object(deploy.transaction, 'ATTEMPTS', attempts):
+            record = attempts / digest
+            record.write_text(json.dumps(entry))
+            self.assertEqual(self.run_action('install')['status'], 'BLOCKED')
+            record.write_text(json.dumps(dict(entry, result='committed')))
+            self.assertEqual(self.run_action('install')['status'], 'INSTALLED')
+            plan = deploy.live(self.files, 'arm', None)
+            previous.write_bytes(b'different')
+            with self.assertRaises(ValueError):
+                deploy.live(self.files, 'arm', plan['plan_sha256'])
+            self.assertFalse(self.marker.exists())
+            self.assertEqual(self.run_action('arm')['status'], 'ARMED')
+            self.marker.write_bytes(deploy.transaction.SPENT)
+            self.assertEqual(self.run_action('retire')['status'], 'RETIRED')
+            self.assertEqual(json.loads(receipt.read_text()), entry)

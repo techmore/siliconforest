@@ -34,19 +34,50 @@ def _directory(path):
         os.close(fd)
 
 
+ATTEMPTS = Path('/var/lib/aurora-stage2/attempts')
+
+
+def _record(directory, name):
+    digest = _digest(directory, name, 65536)
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    with os.fdopen(fd, 'rb') as stream:
+        data = stream.read(65537)
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError('changed Aurora record')
+    return digest, json.loads(data)
+
+
+def _committed(stage):
+    # Aurora renames the candidate to boot.bin but keeps its .next.json.
+    # Require the independent successful attempt record as well as readback.
+    try:
+        receipt, entry = _record(stage, 'boot.bin.next.json')
+        if not isinstance(entry, dict) or entry.get('path') != 'm1n1/boot.bin.next' or 'result' in entry:
+            return None
+        current = _digest(stage, 'boot.bin', 256 << 20)
+        if entry.get('sha256') != current:
+            return None
+        previous = _digest(stage, 'boot.bin.prev', 256 << 20)
+        with _directory(ATTEMPTS) as attempts:
+            attempt, recorded = _record(attempts, current)
+        if recorded != dict(entry, result='committed'):
+            return None
+        return dict(receipt=receipt, attempt=attempt, previous=previous)
+    except (FileNotFoundError, ValueError):
+        return None
+
+
+def committed_update(esp):
+    with _directory(esp / 'm1n1') as stage:
+        return _committed(stage)
+
+
 def _pending(root, stage):
     try:
         marker = _digest(root, 'aura-try', 4096)
         if marker != hashlib.sha256(b'armed\nm1n1/boot.bin.next\n').hexdigest():
             return None
-        name = 'boot.bin.next.json'
-        receipt = _digest(stage, name, 65536)
-        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=stage)
-        with os.fdopen(fd, 'rb') as stream:
-            data = stream.read(65537)
-        if hashlib.sha256(data).hexdigest() != receipt:
-            return None
-        entry = json.loads(data)
+        receipt, entry = _record(stage, 'boot.bin.next.json')
         if not isinstance(entry, dict) or entry.get('path') != 'm1n1/boot.bin.next':
             return None
         image = _digest(stage, 'boot.bin.next', 256 << 20)
@@ -62,13 +93,17 @@ def pending_update(esp):
         return _pending(root, stage)
 
 
-def _guard(root, stage, *, spent=False, pending=None):
+def _guard(root, stage, *, spent=False, pending=None, committed=None):
+    if committed is not None and _committed(stage) != committed:
+        raise ValueError("Aurora commit evidence changed")
     if pending is not None and _pending(root, stage) != pending:
         raise ValueError('Aurora update changed')
     for directory, names in ((root, ('aura-try', 'aura-proxy')),
                              (stage, ('boot.bin.next', 'boot.bin.next.json'))):
         for name in names:
             if pending is not None and name in ("aura-try", "boot.bin.next", "boot.bin.next.json"):
+                continue
+            if committed is not None and name == "boot.bin.next.json":
                 continue
             if spent and name == "aura-try":
                 continue
@@ -133,7 +168,7 @@ def _create(directory, name, data, before_publish=None):
     os.fsync(directory)
 
 
-def publish(esp: Path, files: dict[str, bytes], *, arm: bool, pending=None) -> dict:
+def publish(esp: Path, files: dict[str, bytes], *, arm: bool, pending=None, committed=None) -> dict:
     """Never replace a file. After any error inspect the ESP before retrying,
     especially if the final marker rename succeeded but its fsync failed.
     """
@@ -156,7 +191,7 @@ def publish(esp: Path, files: dict[str, bytes], *, arm: bool, pending=None) -> d
             return fd
 
         stage = child('m1n1')
-        _guard(root, stage, pending=pending)
+        _guard(root, stage, pending=pending, committed=committed)
         boot = _digest(stage, 'boot.bin', 256 << 20)
         try:
             sf = child('sf')
@@ -196,7 +231,7 @@ def publish(esp: Path, files: dict[str, bytes], *, arm: bool, pending=None) -> d
                 check(path)
             if _digest(stage, 'boot.bin', 256 << 20) != boot:
                 raise ValueError('configured boot changed')
-            _guard(root, stage, pending=pending)
+            _guard(root, stage, pending=pending, committed=committed)
 
         if arm:
             _create(root, 'aura-try', MARKER, ready)
@@ -209,13 +244,13 @@ def publish(esp: Path, files: dict[str, bytes], *, arm: bool, pending=None) -> d
             'files': expected}
 
 
-def retire(esp, files, boot_digest):
+def retire(esp, files, boot_digest, *, committed=None):
     """Release a spent SF slot after an attended return. Keep both images."""
     if set(files) != {LOADER, PAYLOAD}:
         raise ValueError('incomplete trial')
     with _directory(esp) as root, _directory(esp / 'm1n1') as stage, _directory(esp / 'sf') as sf:
         fcntl.flock(root, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        _guard(root, stage, spent=True)
+        _guard(root, stage, spent=True, committed=committed)
         for directory, path in ((stage, LOADER), (sf, PAYLOAD)):
             if _digest(directory, Path(path).name, len(files[path])) != hashlib.sha256(files[path]).hexdigest():
                 raise ValueError('trial files changed')
