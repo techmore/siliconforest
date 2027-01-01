@@ -64,3 +64,29 @@ class Installer(unittest.TestCase):
             subprocess.run(['mcopy', '-i', str(fat), str(path / install.LOADER), '::aura-try'], check=True)
             with self.assertRaisesRegex(ValueError, 'unexpected installer contents'):
                 install.readback(fat)
+
+    def test_external_image_key_is_separate_from_payload_key(self):
+        try:
+            sign = install.signer()
+        except FileNotFoundError:
+            self.skipTest('local Aura signer unavailable')
+        seed, authority = os.urandom(32), os.urandom(32)
+        pub, outer = sign.pubkey(seed), sign.pubkey(authority)
+        raw = bytearray(0x4000)
+        struct.pack_into('<8sIIQ', raw, 0x808, b'AURALOAD', 1, 7, len(raw))
+        raw[100:132], raw[-8:] = pub, b'STACKBOT'
+        files = install.assemble(sign, seed, bytes(raw), b'kernel', b'root')
+        body = install.signing_image(files, sign)
+        for version in (6, 7):
+            record = sign.make_record(authority, body, version, sign.FORM_IMAGE)[0]
+            candidate = files | {install.LOADER: body + record + files[install.LOADER][-16:]}
+            with self.assertRaises(ValueError):
+                install.verify(sign, pub, candidate)
+            if version == 6:
+                with self.assertRaises(ValueError):
+                    install.verify(sign, pub, candidate, outer_pub=outer)
+            else:
+                self.assertEqual(install.verify(sign, pub, candidate, outer_pub=outer),
+                                 install.verify(sign, pub, files))
+                with self.assertRaises(ValueError):
+                    install.verify(sign, outer, candidate, outer_pub=outer)

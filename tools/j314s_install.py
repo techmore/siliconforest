@@ -71,17 +71,20 @@ def assemble(sign, seed, raw, kc, ram):
     return {LOADER: loader, PAYLOAD: payload}
 
 
-def verify(sign, pub, files):
+def verify(sign, pub, files, *, outer_pub=None):
     loader = files[LOADER]
     n = sign.RECORD_SIZE
     require(len(pub) == 32 and loader.endswith(sign.FOOTER), 'bad key or stage footer')
     image, trailer = loader[:-n-16], loader[-n-16:-16]
     require(struct.unpack('<Q', loader[-16:-8])[0] == len(image), 'bad stage length')
-    def check(record, data, form):
+    def check(record, data, form, key=pub):
         require(len(record) == n and record[:8] == sign.TAG and record[8:12] == struct.pack('<I', n)
-                and not any(record[116:]) and sign.check_record(pub, record, data, form)[:2] == ('verified', 7),
+                and not any(record[116:]) and sign.check_record(key, record, data, form)[:2] == ('verified', 7),
                 'signature or security version mismatch')
-    check(trailer, image, sign.FORM_IMAGE)
+    if outer_pub is not None:
+        require(len(outer_pub) == 32 and sign.key_id(outer_pub) != sign.TEST_KEY_ID,
+                'invalid or published test image key')
+    check(trailer, image, sign.FORM_IMAGE, pub if outer_pub is None else outer_pub)
     region = sign.payload_region(image)
     require(pub in image[:-len(region)] and region[n:] == CONFIG, 'stage key or config mismatch')
     check(region[:n], CONFIG, sign.FORM_PAYLOADS)
@@ -137,8 +140,9 @@ def verified_files(work, sign):
     for name, data in files.items():
         require(data == (work / name).read_bytes() and sha(data) == manifest['files'][name],
                 'FAT readback mismatch: ' + name)
-    expected = verify(sign, pub, files)
-    require(manifest == metadata(files, **expected), 'installer manifest mismatch')
+    outer = (work / 'image.pub').read_bytes() if 'image_key_sha256' in manifest else None
+    expected = verify(sign, pub, files, outer_pub=outer)
+    require(manifest == metadata(files, outer_pub=outer, **expected), 'installer manifest mismatch')
     return files
 
 
@@ -147,18 +151,58 @@ def verify_dir(work, sign):
     return {'status': 'VERIFIED_LAB_IMAGE', 'execution_permitted': False, 'marker_armed': False}
 
 
-def metadata(files, collection, root):
+def metadata(files, collection, root, *, outer_pub=None):
+    signing = dict(signing='disposable lab key')
+    if outer_pub is not None:
+        signing = dict(signing='external image signature, disposable payload key',
+                       image_key_sha256=sha(outer_pub))
     return dict(board='J314sAP', chip='T6000', security_version=7, watchdog_seconds=178,
                 collection=collection, root=root, files={k: sha(v) for k,v in files.items()},
-                signing='disposable lab key', install_eligible=False, marker_armed=False)
+                **signing, install_eligible=False, marker_armed=False)
 
 
-def stage(pair, root, out):
+def staging_parent(out):
     require(not out.exists() and not out.is_symlink(), 'choose a new staging directory')
     parent = out.parent.resolve(strict=True)
     require(parent.stat().st_dev == ROOT.stat().st_dev, 'use the local workspace filesystem for staging')
     require(not parent.is_relative_to(ROOT) and not parent.is_relative_to(Path('/boot')),
             'stage outside the repository and /boot')
+    return parent
+
+
+def signing_image(files, sign):
+    # Only the outer FORM_IMAGE record and footer are replaced.
+    return files[LOADER][:-(sign.RECORD_SIZE + 16)]
+
+
+def import_image(source, signed, public, out):
+    parent = staging_parent(out)
+    sign = signer()
+    files = verified_files(source, sign)
+    pub = (source / 'stage.pub').read_bytes()
+    outer = public.read_bytes()
+    require(signed.stat().st_size == len(files[LOADER]), 'signed image size changed')
+    replacement = {**files, LOADER: signed.read_bytes()}
+    require(signing_image(replacement, sign) == signing_image(files, sign),
+            'external signer changed loader contents')
+    hashes = verify(sign, pub, replacement, outer_pub=outer)
+    with tempfile.TemporaryDirectory(dir=parent, prefix='.sf-import-') as tmp:
+        work = Path(tmp)
+        (work / 'stage.pub').write_bytes(pub)
+        (work / 'image.pub').write_bytes(outer)
+        for name, data in replacement.items():
+            (work / name).parent.mkdir()
+            (work / name).write_bytes(data)
+        disk(work, replacement)
+        manifest = metadata(replacement, outer_pub=outer, **hashes)
+        (work / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+        result = verify_dir(work, sign)
+        work.rename(out)
+    return result
+
+
+def stage(pair, root, out):
+    parent = staging_parent(out)
     kc = collection.bounded_file(pair / 'collection/kernel')
     info = collection.inspect_pair(collection.bounded_file(pair / 'kernel-tree/System/Library/Kernels/kernel.development.t6000'), kc)
     report = json.loads((pair / 'boot.json').read_bytes())
@@ -193,6 +237,12 @@ def main():
     sub = commands.add_parser('stage')
     for arg in ('pair', 'root', 'out'):
         sub.add_argument(arg, type=Path)
+    export = commands.add_parser('export-image')
+    export.add_argument('source', type=Path)
+    export.add_argument('out', type=Path)
+    incoming = commands.add_parser('import-image')
+    for arg in ('source', 'signed', 'public', 'out'):
+        incoming.add_argument(arg, type=Path)
     commands.add_parser('verify').add_argument('out', type=Path)
     commands.add_parser('preflight').add_argument('esp', type=Path)
     commands.add_parser('rehearse', help='exercise the installer on an isolated layout').add_argument('out', type=Path)
@@ -203,6 +253,15 @@ def main():
     args = parser.parse_args()
     if args.action == 'stage':
         result = stage(args.pair, args.root, args.out)
+    elif args.action == 'export-image':
+        staging_parent(args.out)
+        sign = signer()
+        image = signing_image(verified_files(args.source, sign), sign)
+        with args.out.open('xb') as stream:
+            stream.write(image)
+        result = dict(status='EXPORTED_FOR_SIGNING', sha256=sha(image), security_version=7)
+    elif args.action == 'import-image':
+        result = import_image(args.source, args.signed, args.public, args.out)
     elif args.action == 'verify':
         result = verify_dir(args.out, signer())
     elif args.action == 'preflight':

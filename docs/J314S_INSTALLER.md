@@ -67,3 +67,36 @@ SiliconForest marker after checking the installed files. No operation reboots.
 
 The development guest reaches a launchd protection denial. A successful
 file installation provides no evidence of native boot or a working desktop.
+
+## Separate stage-one signing
+
+The default package uses a disposable development key. To prepare a package
+for an independent image signer, export only the covered stage-two bytes.
+Use new paths on the workspace filesystem outside the checkout.
+
+```sh
+python3 -B tools/j314s_install.py export-image "$OUTPUT" "$BODY"
+# After independent review and Aura sign-image signing at security version 7
+python3 -B tools/j314s_install.py import-image "$OUTPUT" "$SIGNED" "$IMAGE_PUB" "$NEW_OUTPUT"
+python3 -B tools/j314s_install.py verify "$NEW_OUTPUT"
+python3 -B tools/j314s_install.py rehearse "$NEW_OUTPUT"
+```
+
+The signer returns the complete signed image and its raw 32-byte public key.
+Authenticate that key independently. The importer compares every covered byte,
+checks the outer signature, retains the inner configuration and kernel signatures,
+then builds and reads back a new FAT image. It never needs an authority's private
+key. A successful import establishes package consistency only. It cannot enroll
+a key, establish firmware trust, replace an installed loader, or select a trial.
+
+## J314s hardware checkpoint
+
+The inactive copy on the M1 Pro matched the package byte for byte. A second
+install plan listed zero missing files and zero writes. The configured loader,
+Aurora update, receipt and trial marker retained their original hashes.
+The read-only activation check exited 77. Aurora had an armed update targeting
+`m1n1/boot.bin.next`. The running firmware reported policy `off` and state
+`unverified`. The installer requires verified measurements and attended
+recovery. No SiliconForest boot was attempted. Resolve the Aurora update
+through its own lifecycle before planning a trial. Recheck the actual device
+state each time. These observations are specific to that run.
