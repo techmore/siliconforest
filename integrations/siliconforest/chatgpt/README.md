@@ -122,3 +122,13 @@ The private [CoreFoundation prefix](cf/README.md) then passed its guest
 probe, including quarantine key equality. The next launch reached
 responsibility_get_pid_responsible_for_pid in libSystem. The application
 still exited 134 during dynamic loading.
+
+### Combined private guest run
+
+Use the [libSystem probe](responsibility/README.md) and both matched
+[speech frameworks](avfaudio/README.md) in the private runtime. In the
+ARM64 desktop guest the combined sandbox negative control denied the fixture
+as expected. The unmodified Codex Framework then stopped in dyld at
+`_OBJC_CLASS_$_VNDetectBarcodesRequest` in Vision. No window appeared.
+The speech provider reports unavailable voices. Five strong libSystem
+imports related to sandbox extensions are still outstanding.

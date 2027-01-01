@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Run the current launcher on older guest images without replacing the app.
+set -eu
+runtime="$HOME/Library/SiliconForest/Firefox"
+if [ ! -r "$runtime/daily-launch.py" ] || [ ! -r "$runtime/system-runtime.json" ]; then
+    echo "Missing Firefox launcher or installed runtime configuration in $runtime" >&2
+    exit 1
+fi
+export SFFX_DESKTOP=qemu
+if command -v python3 >/dev/null 2>&1; then
+    exec python3 "$runtime/daily-launch.py" "$@"
+fi
+# The QEMU Homebrew image ships the versioned executable only.
+if [ -x /opt/homebrew/bin/python3.14 ]; then
+    exec /opt/homebrew/bin/python3.14 "$runtime/daily-launch.py" "$@"
+fi
+echo "Firefox requires python3 or /opt/homebrew/bin/python3.14" >&2
+exit 127

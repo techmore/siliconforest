@@ -171,12 +171,34 @@ The sandbox is the same on both: the same inserted libraries, and any
 allows from `XDG_RUNTIME_DIR`, so it follows the selected socket.
 
 `firefox-sf --sf-plan` prints the plan without starting Firefox; for QEMU it
-shows `SFFX_DESKTOP=qemu` and no GPU switches. Host checks:
-`python3 integrations/siliconforest/firefox/test_daily_launch.py -v`. They use
-temporary Unix sockets and stop before `execve`. They do not prove a painted
-window: this launcher path has not yet been run in a QEMU guest. Mozilla's
-bundle is also not in the public image (`docs/release/QEMU.md`); the next
-section puts it on a disposable copy.
+shows `SFFX_DESKTOP=qemu` and no GPU switches. Run the host tests from this
+directory with `python3 -m unittest test_daily_launch test_firefox_qemu`.
+They check socket selection, the launch environment and argument forwarding.
+
+### Running on an older QEMU image
+
+The public image omits Mozilla's bundle. Use the staging procedure below for
+a fresh image. For an existing guest with its private Firefox runtime and
+Mozilla bundle already staged, copy `daily-launch.py` and `firefox-qemu`
+from this directory into a guest working directory. From there, run
+
+```sh
+runtime="$HOME/Library/SiliconForest/Firefox"
+mkdir -p "$runtime" "$HOME/bin"
+cp daily-launch.py "$runtime/"
+cp /Applications/Firefox.app/Contents/MacOS/system-runtime.json "$runtime/"
+cp firefox-qemu "$HOME/bin/"
+chmod 755 "$HOME/bin/firefox-qemu"
+~/bin/firefox-qemu --sf-plan
+~/bin/firefox-qemu about:blank
+```
+
+The helper selects the QEMU desktop and uses `python3` or the guest's versioned
+Homebrew Python 3.14. It leaves the system launcher and Mozilla bundle intact.
+Refresh the configuration copy if the installed runtime path changes.
+The ARM64 guest displayed changing frames from a local, silent 640×360 VP9
+clip with this tree's launcher and a fresh profile. This check covered
+software playback only. It did not test sound, hardware decoding or YouTube.
 
 ## Checking a painted window in QEMU
 
@@ -225,3 +247,10 @@ but the VM still has QEMU's user network. A pass says nothing about web sites,
 input, video or sound. Host checks, with fixtures and no guest:
 `python3 integrations/siliconforest/firefox/test_qemu_firefox.py -v`.
 No guest run has been made with this tool yet.
+
+A second test used a 24-second silent VP9 transcode of a NAS video copied
+into the guest. A guest loopback server supplied the clip to Firefox.
+Video frame callbacks reached frame 389 with changing pixel checksums in
+the same desktop session as MenuBar, Stickies and Filer. Playback stalled
+intermittently. Opening the same file with unmodified IINA 1.5.1 exited
+134 before file access because dyld could not load PIP.framework.
