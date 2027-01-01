@@ -3,7 +3,7 @@
 # Copyright (c) 2026 Chris Kearney and the SiliconForest contributors
 """Compare an XNU machine configuration with the facts of an Apple SoC. Host-only, opt-in.
 
-  check --xnu DIR [--config T6000] [--facts fixtures/apple-platform/t6000-j314s.json]
+  check --xnu DIR [--config T6000] [--diagnostic] [--facts fixtures/apple-platform/t6000-j314s.json]
 
 DIR is src/Kernel/xnu of an existing local copy of the base tree pinned in sources.lock;
 nothing is downloaded and DIR is not written. The lab patches of rebase/kernel.nix that touch
@@ -13,6 +13,11 @@ linked, built or booted, and only JSON fixtures are read, never /proc/device-tre
 
 If the tree has no compiler flags for the configuration, T8103's are borrowed with the board
 macro replaced. That shows what the headers say; it does not make the configuration selectable.
+
+--diagnostic also applies DIAGNOSTIC_PATCH to the temporary copy. It makes T6000 selectable, so the
+check uses T6000's own flags. XNU's doconf then reads the MASTER files, cmake runs the kernel
+configuration guards of CMakeLists.txt, and both are compared with T8103 as the control. This needs
+tcsh, unifdef and cmake. No kernel recipe applies that patch.
 
 Exit 0: every check matches. 77: BLOCKED. 1: wrong source, missing tool or unreadable input.
 Exit 0 would not be a build or clearance to boot: no hardware gate reads this result.
@@ -51,6 +56,10 @@ PINS = {
         'fa7a23da07b1474c7be32cb498af6584b928f6b16bb7065bf3dd6cb870c3455e',
     'cmake/MakeInc.def.in':
         'd9b5eb2fae2a26026f782fd3eccc62be2e1c099ff6b2a08647cfb45e68f807c0',
+    'SETUP/config/doconf':
+        'e56adddb1011213afd1328a782a5df517f1a42a2e9bc8aadd8ffa7220b3550e6',
+    'config/MASTER':
+        '9767dc4e435b254eb4632f47ba83b9aeb14f216b6db1636b0e8fcae7c8b7f337',
     'config/MASTER.arm64.t8103':
         '0c9a8b9e36167b93d768d1f96ca41c1dbe1ccdae1a26c8616c2c5f2a2f5c4ec0',
     'pexpert/pexpert/arm64/board_config.h':
@@ -79,8 +88,18 @@ LAB_PATCHES = tuple('integrations/siliconforest/' + name for name in (
     'm1-dcp/kernel-patches/0004-xnu-t8103-may-be-built-as-development.patch',
     'm1-smp/kernel-patches-tip/0003-xnu-park-offline-cores-idle-accounting-deep-idle.patch',
 ))
+# Opt-in: applied only for --diagnostic, after LAB_PATCHES. A test keeps it out of every recipe.
+DIAGNOSTIC_PATCH = ('integrations/siliconforest/t6000-config/kernel-patches/'
+                    '0001-xnu-t6000-diagnostic-configuration.patch')
+DIAGNOSTIC_TOOLS = ('tcsh', 'unifdef', 'cmake', 'awk', 'sed')
 CONFIGS = ('T6000', 'T8103')
-VARIABLES = ('SUPPORTED_ARM64_MACHINE_CONFIGS', 'MACHINE_FLAGS', 'LARGE_MEMORY_DEFINE', 'CFLAGS_ARM64')
+CONTROL = 'T8103'
+LAYOUT = ('ARM64_LINK_ADDR', 'ARM64_KC_BASE', 'ARM64_PLKSEG_ADDR')
+VARIABLES = ('SUPPORTED_ARM64_MACHINE_CONFIGS', 'MACHINE_FLAGS', 'LARGE_MEMORY_DEFINE', 'CFLAGS_ARM64', *LAYOUT)
+KERNEL_CONFIGS = ('RELEASE', 'DEVELOPMENT', 'DEBUG', 'KASAN')
+# The kernel configurations the lab builds, and so the ones T6000 may have.
+LAB_KERNELS = ('DEVELOPMENT', 'DEBUG')
+CMAKE_GUARD = re.compile(r'^if\(SILICONFOREST_ARM64_MACHINE_CONFIG STREQUAL .*?^endif\(\)$', re.M | re.S)
 NUMBERS = ('MAX_CPUS', 'MAX_CPU_CLUSTERS', 'MAX_CPU_CLUSTER_PHY_ID')
 # TCR_ELx.IPS encodings (Arm ARM). proc_reg.h's TCR_IPS_VALUE puts one at TCR_IPS_SHIFT.
 IPS_BITS = {0: 32, 1: 36, 2: 40, 3: 42, 4: 44, 5: 48}
@@ -137,6 +156,12 @@ def borrowed(flags: list[str], donor: str, config: str) -> list[str]:
     return [names.get(flag, flag) for flag in flags]
 
 
+def apply(patch: str, work: Path, env: dict[str, str], *options: str) -> None:
+    # git apply skips every path without an error inside a repository's subdirectory.
+    checked(['git', 'apply', *options, str(ROOT / patch)], work,
+            {**env, 'GIT_CEILING_DIRECTORIES': str(work.parent)})
+
+
 def prepare(xnu: Path, work: Path, env: dict[str, str]) -> Path:
     """Copy the pinned files and apply the lab patches to the copy."""
     for name, digest in PINS.items():
@@ -146,11 +171,8 @@ def prepare(xnu: Path, work: Path, env: dict[str, str]) -> Path:
         target = work / PREFIX / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    # git apply skips every path without an error inside a repository's subdirectory.
-    env = {**env, 'GIT_CEILING_DIRECTORIES': str(work.parent)}
     for patch in LAB_PATCHES:
-        checked(['git', 'apply', *(f'--include={PREFIX}{name}' for name in (*PINS, *ADDED)), str(ROOT / patch)],
-                work, env)
+        apply(patch, work, env, *(f'--include={PREFIX}{name}' for name in (*PINS, *ADDED)))
     tree = work / PREFIX
     if 'DARWIN_LAB_M1_BRINGUP' not in (tree / BOARD).read_text() or not all((tree / n).is_file() for n in ADDED):
         raise ValidationError('The lab patches were not applied')
@@ -172,16 +194,83 @@ def make_variables(make: str, tree: Path, config: str, work: Path, env: dict[str
     return {name: value.split() for name, value in found.items()}
 
 
-def collect(xnu: Path, config: str, clang: str, make: str) -> dict:
+def master_options(tree: Path, config: str, kernel: str, work: Path, env: dict[str, str]) -> list[str]:
+    """The option lines XNU's own doconf selects from MASTER and the machine's MASTER file."""
+    master = tree / f'config/MASTER.arm64.{config.lower()}'
+    with tempfile.TemporaryDirectory(dir=work) as out:
+        # As osfmk/conf/Makefile runs it, without -c: that would run the config program.
+        result = run(['tcsh', '-f', str(tree / 'SETUP/config/doconf'), '-verbose', '-cpu', 'arm64',
+                      '-soc', config.lower(), '-platform', 'MacOSX', '-d', out, '-m', str(master.parent), kernel],
+                     work, {**env, 'OBJROOT': out, 'SRCROOT': str(tree), 'SOURCE': str(tree / 'osfmk/conf')})
+        # doconf falls back to another MASTER file, and hides a failed pipeline from its exit code.
+        if result.returncode or result.stderr or f'MASTER_CPU={master}' not in result.stdout.splitlines():
+            raise ValidationError(f'doconf did not use {master.name}: {(result.stderr or result.stdout)[-500:]}')
+        lines = (Path(out) / f'config.{kernel}_ARM64').read_text().splitlines()
+    paths = ('builddir', 'objectdir', 'sourcedir')
+    options = sorted(' '.join(line.split()) for line in lines if line.strip() and line.split()[0] not in paths)
+    if 'machine "arm64"' not in options:
+        raise ValidationError(f'doconf selected no configuration from {master.name}')
+    return options
+
+
+def refused_kernels(tree: Path, config: str, work: Path, env: dict[str, str]) -> list[str]:
+    """The kernel configurations that the machine guards of CMakeLists.txt refuse."""
+    guards = CMAKE_GUARD.findall((tree / 'CMakeLists.txt').read_text())
+    if not guards:
+        raise ValidationError('CMakeLists.txt has no machine guards')
+    script = work / 'guards.cmake'
+    script.write_text('\n'.join(guards) + '\nmessage(STATUS "accepted")\n')
+    refused = []
+    for kernel in KERNEL_CONFIGS:
+        result = run(['cmake', f'-DSILICONFOREST_ARM64_MACHINE_CONFIG={config}',
+                      f'-DSILICONFOREST_XNU_KERNEL_CONFIG={kernel}', '-P', str(script)], work, env)
+        if result.returncode and f'{config} ' in result.stderr:
+            refused.append(kernel)
+        elif result.returncode or 'accepted' not in result.stdout:
+            raise ValidationError(f'cmake failed on the machine guards: {result.stderr[-500:]}')
+    return refused
+
+
+def settings(make: str, tree: Path, config: str, work: Path, env: dict[str, str]) -> dict:
+    """Everything the diagnostic patch may change for one machine."""
+    variables = make_variables(make, tree, config, work, env)
+    return {**{name: variables[name] for name in VARIABLES if name != 'SUPPORTED_ARM64_MACHINE_CONFIGS'},
+            'refused': refused_kernels(tree, config, work, env),
+            'options': {kernel: master_options(tree, config, kernel, work, env) for kernel in LAB_KERNELS}}
+
+
+def compare(own: dict, control: dict, before: dict, config: str) -> dict:
+    """The selected machine against the control, and the control against itself without the patch."""
+    return {
+        'layout': {name: own[name] for name in LAYOUT},
+        'control_layout': {name: control[name] for name in LAYOUT},
+        'flags_differ': sorted(set(own['MACHINE_FLAGS'] + own['CFLAGS_ARM64'])
+                               ^ set(borrowed(control['MACHINE_FLAGS'], CONTROL, config) + control['CFLAGS_ARM64'])),
+        'options': {kernel: len(own['options'][kernel]) for kernel in LAB_KERNELS},
+        'options_differ': {kernel: sorted(set(own['options'][kernel]) ^ set(control['options'][kernel]))
+                           for kernel in LAB_KERNELS},
+        'refused': own['refused'],
+        'control_changed': sorted(name for name in control if control[name] != before[name]),
+    }
+
+
+def collect(xnu: Path, config: str, clang: str, make: str, diagnostic: bool = False) -> dict:
     """What the real makefile and preprocessor say about one machine configuration."""
     env = {'PATH': os.environ.get('PATH', ''), 'LC_ALL': 'C'}
     with tempfile.TemporaryDirectory(prefix='t6000-config-') as name:
         work = Path(name).resolve()
         tree = prepare(xnu, work, env)
+        selection = None
+        if diagnostic:
+            before = settings(make, tree, CONTROL, work, env)
+            # No --include: the patch may touch only files that are inspected here.
+            apply(DIAGNOSTIC_PATCH, work, env)
+            control = settings(make, tree, CONTROL, work, env)
+            selection = compare(settings(make, tree, config, work, env), control, before, config)
         own = make_variables(make, tree, config, work, env)
-        donor = make_variables(make, tree, 'T8103', work, env)
+        donor = make_variables(make, tree, CONTROL, work, env)
         source = own if own['MACHINE_FLAGS'] else donor
-        machine = own['MACHINE_FLAGS'] or borrowed(donor['MACHINE_FLAGS'], 'T8103', config)
+        machine = own['MACHINE_FLAGS'] or borrowed(donor['MACHINE_FLAGS'], CONTROL, config)
         flags = [f for f in source['CFLAGS_ARM64'] + machine if f.startswith(('-D', '-U', '-mcpu='))]
         (work / 'assym.s').touch()  # generated structure offsets; no condition depends on them
         builtin = checked([clang, '-print-resource-dir'], work, env).strip() + '/include'
@@ -210,12 +299,13 @@ def collect(xnu: Path, config: str, clang: str, make: str) -> dict:
         depends = run([*base, '-M', '-MG', str(tree / INTEGRITY)], work, env).stdout.split()
         if depends[:1] != ['amcc_rorgn.o:']:
             raise ValidationError(f'clang listed no includes of {INTEGRITY}')
+        master = any((top / f'config/MASTER.arm64.{config.lower()}').is_file() for top in (tree, xnu))
     return {
         'supported': config in own['SUPPORTED_ARM64_MACHINE_CONFIGS'],
         'own_boards': board_macros(own['MACHINE_FLAGS']),
         'large_memory': '-DARM_LARGE_MEMORY=1' in own['LARGE_MEMORY_DEFINE'],
-        'master': (xnu / f'config/MASTER.arm64.{config.lower()}').is_file(),
-        'flags_from': config if own['MACHINE_FLAGS'] else 'T8103, board macro replaced',
+        'master': master,
+        'flags_from': config if own['MACHINE_FLAGS'] else f'{CONTROL}, board macro replaced',
         'flags': machine,
         'boards': sorted(m for m in defined if BOARD_MACRO.fullmatch(m)),
         'ips': values['TCR_IPS_VALUE'] >> values['TCR_IPS_SHIFT'],
@@ -224,6 +314,7 @@ def collect(xnu: Path, config: str, clang: str, make: str) -> dict:
         'errors': errors,
         'private_header': PRIVATE_HEADER in depends,
         'el2_entry': bool(re.search(r'\bmsr\s+HCR_EL2\b', entry)),
+        **({'selection': selection} if selection else {}),
     }
 
 
@@ -249,6 +340,18 @@ def evaluate(evidence: dict, facts: dict, config: str) -> dict:
     add('target.geometry', evidence['large_memory'], evidence['large_memory'],
         f'{config} in the ARM_LARGE_MEMORY list, which also sets the link and collection addresses')
     add('target.master', evidence['master'], evidence['master'], f'config/MASTER.arm64.{config.lower()}')
+    if selection := evidence.get('selection'):
+        add('selection.layout', selection['layout'] == selection['control_layout'], selection['layout'],
+            f'The link, collection and prelink addresses of {CONTROL}')
+        add('selection.flags', not selection['flags_differ'], selection['flags_differ'],
+            f'No compiler flag unlike {CONTROL} except the two that name the machine')
+        add('selection.master-options', not any(selection['options_differ'].values()),
+            {'count': selection['options'], 'differ': selection['options_differ']},
+            f'The options doconf selects for {CONTROL}')
+        add('selection.kernel-configs', not set(KERNEL_CONFIGS) - set(LAB_KERNELS) - set(selection['refused']),
+            selection['refused'], 'CMakeLists.txt to refuse RELEASE and KASAN')
+        add('selection.control', not selection['control_changed'], selection['control_changed'],
+            f'{CONTROL} to be the same with and without the patch')
     add('board.section', evidence['boards'] == [macro], evidence['boards'], f'Only {macro}')
     add('board.physical-address', bits is not None and end <= 1 << bits, bits,
         f'TCR_IPS_VALUE wide enough for memory up to {end:#x}')
@@ -268,9 +371,11 @@ def evaluate(evidence: dict, facts: dict, config: str) -> dict:
         'The EL2 entry code of start.s, if the loader enters there', bad='UNPROVEN')
     open_ = [c['id'] for c in checks if c['status'] != 'MATCH']
     return {'schema_version': 1, 'status': 'BLOCKED' if open_ else 'CONFIGURATION_MATCHES',
-            'scope': 'Makefile evaluation and preprocessing only; no kernel was built or booted',
+            'scope': 'Configuration files and preprocessing only; no kernel was built or booted',
             'config': config, 'board': facts['board'], 'flags': evidence['flags'],
-            'flags_from': evidence['flags_from'], 'open': open_, 'checks': checks}
+            'flags_from': evidence['flags_from'],
+            'diagnostic_patch': DIAGNOSTIC_PATCH if 'selection' in evidence else None,
+            'open': open_, 'checks': checks}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -278,16 +383,19 @@ def main(argv: list[str] | None = None) -> int:
     command = parser.add_subparsers(dest='command', required=True).add_parser('check')
     command.add_argument('--xnu', type=Path, required=True)
     command.add_argument('--config', choices=CONFIGS, default='T6000')
+    command.add_argument('--diagnostic', action='store_true',
+                         help='apply the opt-in T6000 selection patch to the temporary copy')
     command.add_argument('--facts', type=Path, default=FACTS)
     command.add_argument('--clang', default='clang')
     command.add_argument('--make', default='make')
     args = parser.parse_args(argv)
     try:
         facts = inventory.load(regular_file(args.facts))
-        for tool in (args.clang, args.make, 'git'):
+        for tool in (args.clang, args.make, 'git', *(DIAGNOSTIC_TOOLS if args.diagnostic else ())):
             if not shutil.which(tool):
                 raise ValidationError(f'{tool} not found')
-        result = evaluate(collect(args.xnu.resolve(), args.config, args.clang, args.make), facts, args.config)
+        result = evaluate(collect(args.xnu.resolve(), args.config, args.clang, args.make, args.diagnostic),
+                          facts, args.config)
     except (ValidationError, OSError, ValueError) as exc:
         print(json.dumps({'status': 'REJECTED', 'error': str(exc)}))
         return 1

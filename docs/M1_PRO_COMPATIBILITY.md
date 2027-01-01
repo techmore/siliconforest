@@ -63,6 +63,7 @@ initial target writes at `0x3000` would land in the per-interrupt configuration 
 - AIC driver and kernel limits: PureDarwin `c713d8fb9b048a38e2242d67e29b9957ced8c495`,
   [PDAppleAIC.cpp](https://github.com/PureDarwin/PureDarwin/blob/c713d8fb9b048a38e2242d67e29b9957ced8c495/src/Kernel/Extensions/PDArmPlatformExpert/PDAppleAIC.cpp) `5b49f84b2ae86c5f64f54b267f535cea551b9d43475bb71d66f5f6ad9821797a` and
   `board_config.h` `7d380bbfa94a59f041bef924bf77a9f18a2d5a19aca1b9237b0bb0b87dc4674d`. That
-  `board_config.h` has a T6000 section (20 CPUs, 6 clusters, 42-bit physical addresses); nothing in
-  this repository selects or builds it.
+  `board_config.h` has a T6000 section (20 CPUs, 6 clusters, 42-bit physical addresses); no
+  kernel recipe selects or builds it. [T6000_KERNEL_CONFIG.md](T6000_KERNEL_CONFIG.md) has an opt-in
+  patch that selects it for a configuration check only.
 - A J314s running Linux gave the same answer for every check as the T6000 fixture.
