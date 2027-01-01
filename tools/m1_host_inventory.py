@@ -262,9 +262,10 @@ def inventory(tree, midr_parts: list[str] | None = None) -> dict:
 
 PREFLIGHT = 'tools/m1_proxy_preflight.py'
 SF = 'integrations/siliconforest/'
-AIC_DRIVER = ('SFAppleAIC.cpp is PureDarwin e7aa00a60f0b56ef35aa24252e81467787bf71ea '
-              'src/Kernel/Extensions/PDArmPlatformExpert/PDAppleAIC.cpp, patched here; its register map is not')
-BOARD_CONFIG = ('PureDarwin e7aa00a60f0b56ef35aa24252e81467787bf71ea '
+# Original upstream paths and hashes are documented in docs/M1_PRO_COMPATIBILITY.md.
+AIC_DRIVER = ('SFAppleAIC.cpp, sources.lock upstream-base c713d8fb, patched locally '
+              'with the original register map')
+BOARD_CONFIG = ('sources.lock upstream-base c713d8fb '
                 'src/Kernel/xnu/pexpert/pexpert/arm64/board_config.h')
 
 

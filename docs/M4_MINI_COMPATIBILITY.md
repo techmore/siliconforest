@@ -89,7 +89,7 @@ support but is not enough:
    deprecated."`
 3. An SPTM build includes `<sptm/sptm_xnu.h>` and links `-lsptm_xnu` and
    `-lTrustedExecutionMonitor_Kernel`. The header is not in the tag, and no library source was found.
-4. SiliconForest's base (PureDarwin `e7aa00a6`) has a byte-identical `H16.h`. PureDarwin `main` on 31
+4. SiliconForest's base (PureDarwin `c713d8fb`) has a byte-identical `H16.h`. PureDarwin `main` on 31
    December (`d475298d`) has the same `#error`.
 
 The M1 Pro is different. Its `T6000` section keeps a non-SPTM path, the same kind SiliconForest uses on
@@ -198,7 +198,7 @@ All read on 31 December 2026. Dates are commit or publication dates.
   [`board_config.h`](https://github.com/apple-oss-distributions/xnu/blob/ac9718fb1af618d5ce8678d0dc6e8a58f252216f/pexpert/pexpert/arm64/board_config.h),
   [`MakeInc.def`](https://github.com/apple-oss-distributions/xnu/blob/ac9718fb1af618d5ce8678d0dc6e8a58f252216f/makedefs/MakeInc.def),
   [model list in `README.md`](https://github.com/apple-oss-distributions/xnu/blob/ac9718fb1af618d5ce8678d0dc6e8a58f252216f/README.md).
-  PureDarwin base `e7aa00a60f0b56ef35aa24252e81467787bf71ea`, 6 November 2026; `H16.h` is git blob
+  PureDarwin base `c713d8fb9b048a38e2242d67e29b9957ced8c495`, as pinned by `sources.lock` for the kernel. Its `H16.h` is git blob
   `5605b3081735137cbcac4fd64684153dac2fd6a8` in both.
 - **[S2]** Apple [Mac mini (2024) specifications](https://support.apple.com/en-us/121555). Aurora
   hardware-validation `c35d3f73`, 1 January 2027 UTC:

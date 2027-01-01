@@ -60,9 +60,9 @@ initial target writes at `0x3000` would land in the per-interrupt configuration 
 - Fixtures: Linux v6.16 device trees; file hashes are in each fixture.
 - AIC register layouts: Linux v6.16 `drivers/irqchip/irq-apple-aic.c`, SHA-256
   `3adaa8053c14ac2cbdba011e2707aff80d4a857d9df363c47e6efb2292c8f062`.
-- AIC driver and kernel limits: PureDarwin `e7aa00a60f0b56ef35aa24252e81467787bf71ea`,
-  `PDAppleAIC.cpp` `5b49f84b2ae86c5f64f54b267f535cea551b9d43475bb71d66f5f6ad9821797a` and
-  `board_config.h` `2fdd343536ffa2d172f66b16893e9d96b843b10c2e8904537724d72f3bd814d8`. That
+- AIC driver and kernel limits: PureDarwin `c713d8fb9b048a38e2242d67e29b9957ced8c495`,
+  [PDAppleAIC.cpp](https://github.com/PureDarwin/PureDarwin/blob/c713d8fb9b048a38e2242d67e29b9957ced8c495/src/Kernel/Extensions/PDArmPlatformExpert/PDAppleAIC.cpp) `5b49f84b2ae86c5f64f54b267f535cea551b9d43475bb71d66f5f6ad9821797a` and
+  `board_config.h` `7d380bbfa94a59f041bef924bf77a9f18a2d5a19aca1b9237b0bb0b87dc4674d`. That
   `board_config.h` has a T6000 section (20 CPUs, 6 clusters, 42-bit physical addresses); nothing in
   this repository selects or builds it.
 - A J314s running Linux gave the same answer for every check as the T6000 fixture.
