@@ -78,3 +78,12 @@ probe also tested the SleepToken guard included here.
 The [partial link](ce-fix/partial-link.nix) combines two ARM64 objects and
 checks their symbol sets and relocations. It leaves 186 external names to
 resolve in other objects. No bootable kernel or kernel collection was produced.
+
+The full retry with the opaque and AMCC patches reported errors in
+`amcc_rorgn.c`, `pmap_cs.h` and `bsd/kern/code_signing/ppl.c`. The latter
+still reported missing members including `ce_ctx` and `trust` after the
+incomplete context diagnostics. Recheck those accesses when a verified
+CoreEntitlements provider is available. The SleepToken guard was tested
+separately on the startup object after this retry. The
+[offline link checker](../t6000-link/check_link.py) is for a future
+kernel and its matching link files. A VIRT image cannot qualify.
