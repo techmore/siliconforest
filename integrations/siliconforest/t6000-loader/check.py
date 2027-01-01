@@ -127,14 +127,14 @@ def model_startup(stream, initial, reset, result, vector, corrected):
         result['stop'] = result['arm_init_trace']['stop']
 
 
-def exception_registers(stream):
+def exception_registers(stream, names=('VBAR_EL1', 'ESR_EL1', 'ELR_EL1', 'FAR_EL1')):
     # QEMU assigns GDB register numbers dynamically. Read the live XML
     # description instead of assuming a particular set of CPU features.
     xml = packet(stream, 'qXfer:features:read:system-registers.xml:0,efff')
     require(xml.startswith('l'), 'Incomplete QEMU system register description')
     numbers = {r.get('name'): int(r.get('regnum')) for r in ET.fromstring(xml[1:]).iter('reg')}
     syndrome = {}
-    for name in ('VBAR_EL1', 'ESR_EL1', 'ELR_EL1', 'FAR_EL1'):
+    for name in names:
         require(name in numbers, f'Missing {name}')
         value = packet(stream, f'p{numbers[name]:x}')
         require(len(value) == 16, f'Cannot read {name}')
@@ -146,7 +146,7 @@ def trace_arm_init(stream, start, boot_args, vector, corrected):
     """Follow the pinned development kernel to the expected abort or platform return."""
     # Linked PCs from llvm-objdump on the matched lab kernel. QEMU TCG
     # breakpoints stop before execution and never patch the guest image.
-    pmu = corrected in ('pmu', 'bp', 'seed', 'map')
+    pmu = corrected in ('pmu', 'bp', 'seed', 'map', 'uart')
     topology = pmu or corrected == 'topology'
     expected = J314S_DEVICE_TYPE if topology else RESTORE_DEVICE_TYPE
     slide = start - 0xfffffe0007beb2c8
@@ -385,16 +385,16 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
         translation = bytearray(3 * 4096)
         pack_into('<Q', translation, 16, 0x40401003)
         pack_into('<Q', translation, 4096, 0x40402003)
-        for i in range(512 if corrected in ('seed', 'map') else 256):
+        for i in range(512 if corrected in ('seed', 'map', 'uart') else 256):
             pack_into('<Q', translation, 8192 + i*8, (0x40000000 + (i << 21)) | 0x7fd)
     subprocess.run(['clang', '--target=aarch64-none-elf', '-c', HERE / assembly, '-o', 'entry.o',
                     *([] if reset is None else [f'-DCPU_OVRD_RESET={reset:#x}']),
                     *([] if pmu_site is None else [f'-DPMU_SITE={pmu_site:#x}']),
-                    *(['-DBP_RET'] if corrected in ('bp', 'seed', 'map') else []),
+                    *(['-DBP_RET'] if corrected in ('bp', 'seed', 'map', 'uart') else []),
                     f'-DBOOT_ARGS={ba:#x}', f'-DKERNEL_ENTRY={pc:#x}'], check=True)
     subprocess.run(['llvm-objcopy', '-O', 'binary', '-j', '.text', 'entry.o', 'entry'], check=True)
     qemu = ['qemu-system-aarch64', '-machine', machine, '-accel', 'tcg', '-cpu', 'max',
-            '-m', '1G' if corrected in ('seed', 'map') else '512M', '-smp', '1', '-nodefaults', '-display', 'none', '-nic', 'none',
+            '-m', '1G' if corrected in ('seed', 'map', 'uart') else '512M', '-smp', '1', '-nodefaults', '-display', 'none', '-nic', 'none',
             '-S', '-gdb', 'unix:debug.sock,server=on,wait=off',
             '-device', 'loader,file=entry,addr=0x40200000,force-raw=on,cpu-num=0']
     for name, data, addr in [('tables', translation, base + 0x400000), ('image', image, lay['guest_base']),
@@ -424,7 +424,12 @@ def main():
     parser.add_argument('--j314s-topology', action='store_true', help='trace the ten-core J314s boot fixture')
     parser.add_argument('--pmu-init', action='store_true', help='also model one cold counter resync')
     parser.add_argument('--bp-ret', action='store_true', help='model one cold set_bp_ret register pair')
+    parser.add_argument('--quick', action='store_true', help='development only: exercise one CPU_OVRD reset')
+    parser.add_argument('--uart', action='store_true', help='trace UART selection to its first MMIO access')
     args = parser.parse_args()
+    require(not args.uart or args.bp_ret, '--uart requires --bp-ret')
+    require(not args.quick or args.cpu_ovrd, '--quick requires --cpu-ovrd')
+    resets = RESET_VALUES[:1] if args.quick else RESET_VALUES
     require(not args.bp_ret or args.pmu_init, '--bp-ret requires --pmu-init')
     require(not args.pmu_init or args.j314s_topology, '--pmu-init requires --j314s-topology')
     require(not args.j314s_topology or args.trace_arm_init, '--j314s-topology requires --trace-arm-init')
@@ -466,7 +471,7 @@ def main():
                 vector = int(observed['bootstrap']['vector'], 16) if args.trace_arm_init else None
                 observed['cpu_ovrd_model'] = [
                     execute(image, base, lay, tree, entry - low, True, True, reset, vector)['bootstrap']
-                    for reset in RESET_VALUES]
+                    for reset in resets]
             if args.restore_device_type:
                 root = sample()
                 root.find('/arm-io').set('device_type', RESTORE_DEVICE_TYPE)
@@ -474,36 +479,42 @@ def main():
                 require(len(restored) == len(tree), 'Restore fixture exceeds ADT reservation')
                 observed['restore_device_type'] = [
                     execute(image, base, lay, restored, entry - low, True, True, reset, vector, corrected=True)['bootstrap']
-                    for reset in RESET_VALUES]
+                    for reset in resets]
             if args.j314s_topology:
                 topo = topology_tree().ljust(len(tree), b'\0')
                 require(len(topo) == len(tree), 'Topology fixture exceeds ADT reservation')
                 observed['j314s_topology'] = [
                     execute(image, base, lay, topo, entry - low, True, True, reset, vector,
-                            corrected='topology')['bootstrap'] for reset in RESET_VALUES]
+                            corrected='topology')['bootstrap'] for reset in resets]
             if args.pmu_init:
                 site = int(observed['j314s_topology'][0]['arm_init_trace']['elr'], 16)
                 observed['pmu_init'] = [
                     execute(image, base, lay, topo, entry - low, True, True, reset, vector,
-                            corrected='pmu', pmu_site=site)['bootstrap'] for reset in RESET_VALUES]
+                            corrected='pmu', pmu_site=site)['bootstrap'] for reset in resets]
                 if args.bp_ret:
                     from vm_fixture import with_dram, with_boot_seed, with_memory_map
                     dram = with_dram(topo, base, 8 << 30)
                     observed['bp_ret'] = [
                         execute(image, base, lay, dram, entry - low, True, True, reset, vector,
-                                corrected='bp', pmu_site=site)['bootstrap'] for reset in RESET_VALUES]
+                                corrected='bp', pmu_site=site)['bootstrap'] for reset in resets]
                     observed['vm_seed'] = [
                         execute(image, base, lay, with_boot_seed(dram), entry - low, True, True, reset, vector,
-                                corrected='seed', pmu_site=site)['bootstrap'] for reset in RESET_VALUES]
+                                corrected='seed', pmu_site=site)['bootstrap'] for reset in resets]
                     full = topology_tree(defaults=True).ljust(len(tree), b"\0")
                     require(len(full) == len(tree), "Defaults exceed ADT reservation")
                     mapped = with_memory_map(with_dram(full, base, 8 << 30), lay)
                     observed['vm_map'] = [
                         execute(image, base, lay, with_boot_seed(mapped), entry - low, True, True, reset, vector,
-                                corrected='map', pmu_site=site)['bootstrap'] for reset in RESET_VALUES]
+                                corrected='map', pmu_site=site)['bootstrap'] for reset in resets]
+                    if args.uart:
+                        from serial_fixture import with_uart0
+                        uart = with_uart0(mapped)
+                        observed['uart'] = [
+                            execute(image, base, lay, with_boot_seed(uart), entry - low, True, True, reset, vector,
+                                    corrected='uart', pmu_site=site)['bootstrap'] for reset in resets]
             print(json.dumps(dict(control=identity, verified_pair=pair, collection_sha256=hashlib.sha256(raw).hexdigest(),
                                   linked_entry=hex(entry), segments=count, geometry='J314s 8 GiB fixture',
-                                  layout={k: hex(v) for k, v in lay.items()}, qemu_tcg=observed,
+                                  layout={k: hex(v) for k, v in lay.items()}, qemu_tcg=observed, quick=args.quick,
                                   install_eligible=False, hardware_boot_observed=False), indent=2))
     finally:
         Stage.tearDownClass()

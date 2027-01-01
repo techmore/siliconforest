@@ -209,3 +209,24 @@ No entropy is committed or included in the JSON. The transient guest tree
 lives in the run's temporary directory. The modeled DRAM span is larger
 than the backed window. The harness stops before normal startup and
 cannot establish a usable root filesystem, display or hardware handoff.
+
+For a shorter development cycle add `--quick` to the command with
+`--bp-ret`. This runs every selected fixture at CPU_OVRD reset zero only
+and marks the report with `quick: true`. Omit it for all three resets.
+
+### Kernel bootstrap and selected UART
+
+The unselected serial path now continues beyond the return above. In
+`vm_map`, XNU returns from early startup and its second platform call,
+enters cpu_timebase_init, machine_startup and kernel_bootstrap, then
+reads active PMC0 in cpc_cycles_instrs_spec. The harness checks the
+instruction, syndrome 0x6230be61 and slid ELR before reporting
+`ACTIVE_PMC0_TRAP`. The monitor only holds cold register state. It does
+not supply cycle or instruction counts to the kernel's accounting code.
+
+Add `--uart` to also test the selected Samsung-compatible UART independently.
+The synthetic /defaults/serial-device selects uart0 by phandle. EL2
+stops on the first unmapped write in ml_io_write. The test reconstructs
+the guest physical address from HPFAR_EL2 and FAR_EL2 and checks the
+32-bit store of 0x405 to UCON at 0x39b200004. No write reaches hardware
+or an emulated UART. Run `python3 -B serial_fixture.py` for tree checks.

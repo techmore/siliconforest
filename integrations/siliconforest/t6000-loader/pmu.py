@@ -68,11 +68,36 @@ def trace_pmu(stream, trace, slide, counters, memory, monitor, blocked, deadline
                     fault['ESR_EL1'] == 0xf200bffc and fault['ELR_EL1'] == slide + 0xfffffe000759f648,
                     'Expected missing memory-map BRK')
             return dict(trace, stop='MISSING_MEMORY_MAP', elr=hex(fault['ELR_EL1']))
-        require(mode == 'map', 'Unknown VM fixture')
+        require(mode in ('map', 'uart'), 'Unknown VM fixture')
         reach('arm_vm_init_return', 0xfffffe0007bebb3c)
         reach('serial_init', 0xfffffe0007bb9010)
+        if mode == 'uart':
+            from serial_fixture import UART_PHYS
+            require(packet(stream, 'c').startswith(('T05', 'S05')), 'Expected UART trap')
+            regs = unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
+            require(regs[32] == blocked and regs[10:12] == (0x93930044, slide + 0xfffffe00073bf1fc),
+                    'Unexpected UART store')
+            fault = exception_registers(stream, ('HPFAR_EL2', 'FAR_EL2'))
+            ipa = ((fault['HPFAR_EL2'] & 0xfffffffff0) << 8) | (fault['FAR_EL2'] & 0xfff)
+            require(ipa == UART_PHYS + 4 and regs[21] == fault['FAR_EL2'], f'Bad UART address {ipa:#x}')
+            require(regs[19] & 0xffffffff == 0x405, 'Unexpected UCON value')
+            return dict(trace, stop='UART_UCON_STORE', ipa=hex(ipa), value=hex(regs[19] & 0xffffffff))
         result = reach('serial_init_return', 0xfffffe0007bebb60)
-        return dict(trace, stop='SERIAL_INIT_RETURN', serial_x0=hex(result[0]))
+        require(result[0] == 0, 'Unexpected serial selection without UART')
+        reach('startup_initialize_return', 0xfffffe0007bebb6c)
+        reach('platform_second_return', 0xfffffe0007bebcd0)
+        reach('cpu_timebase_init', 0xfffffe000759b4c0)
+        reach('machine_startup', 0xfffffe00075af584)
+        reach('kernel_bootstrap', 0xfffffe00073eb990)
+        counter = slide + 0xfffffe00075bc9d4
+        reach('active_cycle_read', 0xfffffe00075bc9d4)
+        require(memory(counter, 4) == bytes.fromhex('13f03ad5'), 'Expected PMC0 read')
+        require(packet(stream, 'c').startswith(('T05', 'S05')), 'Expected live counter trap')
+        regs = unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
+        require(regs[32] == blocked and regs[10:12] == (0x6230be61, counter),
+                'Unexpected trap during kernel bootstrap')
+        return dict(trace, stop='ACTIVE_PMC0_TRAP', serial_x0=hex(result[0]),
+                    elr=hex(counter), syndrome=hex(regs[10]))
     require(packet(stream, 'c').startswith(('T05', 'S05')), 'Expected set_bp_ret trap')
     trapped = unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
     require(trapped[32] == blocked and trapped[10:12] == (0x62317da9, site),
