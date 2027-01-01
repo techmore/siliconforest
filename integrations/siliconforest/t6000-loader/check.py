@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 't6000-emulation'))
@@ -19,6 +20,12 @@ from test_b1 import Stage, align, PAGE, macho_model
 from test_stage import adt_build, sample
 sys.path.insert(0, str(HERE.parent / 't6000-collection'))
 import check_collection as collection
+
+
+# Published representation in Aurora extracted/*/t6000-j314s.txt.
+# The exporter can zero-fill private or unrecognized values.
+RESTORE_DEVICE_TYPE = bytes(6)
+RESET_VALUES = (0, 0xf00000, 0x2a00000)
 
 
 def layout(test, size, tree):
@@ -42,7 +49,175 @@ def layout(test, size, tree):
     return base, result
 
 
-def observe(vm, pc, target, ba, args, code, barrier, stage2):
+def model_startup(stream, initial, reset, result, vector, corrected):
+    """Observe both EL2 traps and XNU's actual cold return, without writing registers."""
+    ip = initial[32]
+    expected = reset & ~0xf00000
+    require(packet(stream, f'm{ip:x},c') == '09f53dd529ed689209f51dd5',
+            'Unexpected CPU_OVRD read/modify/write sequence')
+    require(initial[21] == 0, 'Warm restart is outside the model')
+
+    def step():
+        require(packet(stream, 's').startswith(('T05', 'S05')), 'Unexpected CPU_OVRD stop')
+        return unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
+
+    for site, syndrome, value in ((ip, 0x62317d2b, reset), (ip + 8, 0x62317d2a, expected)):
+        current = step()
+        require(current[32] == 0x40200c00, f'Expected EL2 sync, got {current[32]:#x}')
+        observed = False
+        for _ in range(48):
+            pc = current[32]
+            require(0x40200000 <= pc < 0x40202000, 'Unexpected exit from EL2')
+            opcode = packet(stream, f'm{pc:x},4')
+            if opcode == '00000014':
+                raise ValueError(f'Unhandled EL2 trap ESR={current[10]:#x} ELR={current[11]:#x}')
+            if opcode == '2b401cd5':  # msr ELR_EL2, x11
+                require(current[10] == syndrome and current[11] == site + 4, 'Wrong emulated access')
+                saved, = unpack_from('<Q', bytes.fromhex(packet(stream, f'm{current[12]:x},8')))
+                require(saved == value, 'CPU_OVRD storage mismatch')
+                observed = True
+            current = step()
+            if current[32] == site + 4:
+                break
+        require(observed and current[32] == site + 4 and current[9] == value, 'Trap did not complete')
+        require(current[:9] + current[10:32] == initial[:9] + initial[10:32],
+                'Unexpected GPR or stack change')
+        if site == ip:
+            current = step()  # XNU executes its own AND
+            require(current[32] == ip + 8 and current[9] == expected, 'Unexpected CPU_OVRD mask')
+    for _ in range(4):
+        current = step()
+    require(current[32] == initial[30] and current[32] >> 48 == 0xffff,
+            f'Expected high kernel return, got {current[32]:#x} LR={initial[30]:#x}')
+    require(current[0] == initial[20] + initial[22] - initial[23], 'Wrong virtual boot args')
+    # Verify that the high mapping is executable, not just a computed LR.
+    opcode, = unpack_from('<I', bytes.fromhex(packet(stream, f'm{current[32]:x},4')))
+    require(opcode & 0xffc003ff == 0xd10003ff, 'Expected SUB SP, SP, #imm at arm_init')
+    frame_size = (opcode >> 10) & 0xfff
+    entered = step()
+    require(frame_size > 0 and entered[32] == current[32] + 4 and
+            entered[31] == current[31] - frame_size and entered[0] == current[0],
+            'High kernel prologue did not execute')
+    result.update(mmu_enabled=True, register='CPU_OVRD', read_pc=hex(ip), read=hex(reset),
+                  write=hex(expected), high_return=hex(current[32]), virtual_boot_args=hex(current[0]),
+                  frame_size=frame_size, prologue_pc=hex(entered[32]), stop='ARM_INIT_PROLOGUE')
+
+    if vector is not None:
+        result['arm_init_trace'] = trace_arm_init(stream, current[32], current[0], vector, corrected)
+        result['stop'] = result['arm_init_trace']['stop']
+
+
+def trace_arm_init(stream, start, boot_args, vector, corrected):
+    """Follow the pinned development kernel to the expected abort or platform return."""
+    # Linked PCs from llvm-objdump on the matched lab kernel. QEMU TCG
+    # breakpoints stop before execution and never patch the guest image.
+    slide = start - 0xfffffe0007beb2c8
+    stops = [
+        ('static_if_init_return', start + 0x58c),
+        ('memmove', slide + 0xfffffe0007bf2690),
+        ('memmove_return', start + 0x5a4),
+        ('cpu_data_init_return', start + 0x5bc),
+        ('PE_init_platform', slide + 0xfffffe0007bb80a8),
+        ('pe_arm_get_soc_base_phys', slide + 0xfffffe0007bb7814),
+        ('property_call', slide + 0xfffffe0007bb7884),
+        ('property_return', slide + 0xfffffe0007bb7888),
+        ('strlcpy', slide + 0xfffffe00075633e8),
+    ]
+    if corrected:
+        stops.extend([
+            ('strlcpy_return', slide + 0xfffffe0007bb78a0),
+            ('soc_base_return', slide + 0xfffffe0007bb74c4),
+            ('identify_return', slide + 0xfffffe0007bb8194),
+            ('platform_return', start + 0x5c8),
+        ])
+    else:
+        stops.extend([
+            ('strlen_load', slide + 0xfffffe00075b334c),
+            ('EL1_sync', vector),
+        ])
+    deadline = time.monotonic() + 15
+
+    def memory(addr, size):
+        data = packet(stream, f'm{addr:x},{size:x}')
+        require(len(data) == size * 2, f'Cannot read {size} bytes at {addr:#x}')
+        return bytes.fromhex(data)
+
+    # Keep the exception breakpoint armed throughout. Helpers such as
+    # strlcpy can also run earlier, so arm only the next expected site.
+    require(packet(stream, f'Z0,{vector:x},4') == 'OK', 'Vector breakpoint failed')
+    for name, addr in stops:
+        if addr != vector:
+            require(packet(stream, f'Z0,{addr:x},4') == 'OK', 'Trace breakpoint failed')
+        require(time.monotonic() < deadline, f'Trace deadline before {name}')
+        require(packet(stream, 'c').startswith(('T05', 'S05')), f'Unexpected stop before {name}')
+        regs = unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
+        require(regs[32] == addr, f'Expected {name} at {addr:#x}, stopped at {regs[32]:#x}')
+        require(packet(stream, f'z0,{addr:x},4') == 'OK', 'Trace breakpoint removal failed')
+        if name == 'memmove':
+            dest, src, size = regs[:3]
+            require(src == boot_args and dest != src and size == 0x480, 'Unexpected boot_args copy')
+            original = memory(src, size)
+        elif name == 'memmove_return':
+            require(regs[0] == dest and memory(dest, size) == original, 'Bad boot_args copy')
+        elif name == 'PE_init_platform':
+            require(regs[:2] == (0, dest) and regs[30] == start + 0x5c8, 'Wrong platform arguments')
+        elif name == 'property_call':
+            require(memory(regs[0] + 8, 5) == b'name\0' and memory(regs[0] + 44, 7) == b'arm-io\0',
+                    'Expected the synthetic arm-io node')
+            require(memory(regs[1], 12) == b'device_type\0' and
+                    memory(addr, 4).hex() == '15f7ff97', 'Unexpected SecureDTGetProperty call')
+            output, length = regs[2:4]
+        elif name == 'property_return':
+            status = regs[0] & 0xffffffff
+            source = int.from_bytes(memory(output, 8), 'little')
+            if corrected:
+                count = int.from_bytes(memory(length, 4), 'little')
+                require(status == 1 and source != 0 and count == 6, 'Expected six-byte device_type')
+                value = memory(source, count)
+                require(memory(source - 36, 12) == b'device_type\0' and value == RESTORE_DEVICE_TYPE,
+                        'Unexpected restore device_type payload')
+            else:
+                require(status == 0xffffffff and source == 0, 'Expected missing device_type')
+        elif name == 'strlcpy':
+            require(regs[1:3] == (source, 32) and regs[30] == slide + 0xfffffe0007bb78a0,
+                    'Unexpected strlcpy source, size or caller')
+            buffer = regs[0]
+        elif name == 'strlcpy_return':
+            require(regs[0] == 0 and memory(buffer, 1) == b'\0', 'Expected empty device type')
+        elif name == 'soc_base_return':
+            soc_base = regs[0]
+            require(soc_base == 0x200000000, 'Unexpected arm-io parent address')
+        elif name == 'platform_return':
+            require(regs[30] == addr, 'Wrong PE_init_platform return link')
+        elif name == 'strlen_load':
+            fault = addr
+            require(regs[:2] == (0, 0) and regs[30] == slide + 0xfffffe000756340c and
+                    memory(addr, 4).hex() == '2000c03d', 'Expected strlen LDR Q0, [X1] at NULL')
+
+    trace = dict(checkpoints={name: hex(pc) for name, pc in stops},
+                 boot_args_copy=hex(dest), copied_bytes=size, node='arm-io', property='device_type',
+                 property_status=hex(status), strlcpy_source=hex(source))
+    if corrected:
+        return dict(trace, stop='PE_INIT_PLATFORM_RETURN', property_bytes=value.hex(),
+                    property_length=count, soc_base=hex(soc_base))
+    # QEMU assigns GDB register numbers dynamically. Read the live XML
+    # description instead of assuming a particular set of CPU features.
+    xml = packet(stream, 'qXfer:features:read:system-registers.xml:0,efff')
+    require(xml.startswith('l'), 'Incomplete QEMU system register description')
+    numbers = {r.get('name'): int(r.get('regnum')) for r in ET.fromstring(xml[1:]).iter('reg')}
+    syndrome = {}
+    for name in ('VBAR_EL1', 'ESR_EL1', 'ELR_EL1', 'FAR_EL1'):
+        require(name in numbers, f'Missing {name}')
+        value = packet(stream, f'p{numbers[name]:x}')
+        require(len(value) == 16, f'Cannot read {name}')
+        syndrome[name] = int.from_bytes(bytes.fromhex(value), 'little')
+    require(syndrome == dict(VBAR_EL1=vector, ESR_EL1=0x96000005, ELR_EL1=fault, FAR_EL1=0),
+            f'Unexpected EL1 exception: {syndrome}')
+    return dict(trace, stop='EL1_DATA_ABORT', instruction='ldr q0, [x1]',
+                registers={k: hex(v) for k, v in syndrome.items()})
+
+
+def observe(vm, pc, target, ba, args, code, barrier, stage2, reset, vector, corrected):
     with socket.socket(socket.AF_UNIX) as sock:
         sock.settimeout(8)
         deadline = time.monotonic() + 5
@@ -100,6 +275,9 @@ def observe(vm, pc, target, ba, args, code, barrier, stage2):
                             require(enabled, 'No MMU enable observed')
                             high = ip + values[22] - values[23]
                             require(packet(stream, f'm{high:x},4') == op, 'No matching kernel mapping')
+                            if reset is not None:
+                                model_startup(stream, state, reset, result, vector, corrected)
+                                break
                             require(packet(stream, 's').startswith(('T05','S05')), 'Unexpected register step')
                             vector, = unpack_from('<Q', bytes.fromhex(packet(stream,'g')), 32 * 8)
                             require(vector >> 48 == 0xffff and vector % 0x800 == 0,
@@ -114,7 +292,7 @@ def observe(vm, pc, target, ba, args, code, barrier, stage2):
                 return result
 
 
-def execute(image, base, lay, tree, offset, bootstrap, stage2):
+def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vector=None, corrected=False):
     pc, ba = lay['guest_base'] + offset, lay['bootargs']
     word, = unpack_from('<I', image, offset)
     require(word >> 26 == 5 and 0 < (word & 0x3ffffff) < (1 << 25), 'Expected forward ARM64 B')
@@ -138,6 +316,7 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2):
         for i in range(256):
             pack_into('<Q', translation, 8192 + i*8, (0x40000000 + (i << 21)) | 0x7fd)
     subprocess.run(['clang', '--target=aarch64-none-elf', '-c', HERE / assembly, '-o', 'entry.o',
+                    *([] if reset is None else [f'-DCPU_OVRD_RESET={reset:#x}']),
                     f'-DBOOT_ARGS={ba:#x}', f'-DKERNEL_ENTRY={pc:#x}'], check=True)
     subprocess.run(['llvm-objcopy', '-O', 'binary', '-j', '.text', 'entry.o', 'entry'], check=True)
     qemu = ['qemu-system-aarch64', '-machine', machine, '-accel', 'tcg', '-cpu', 'max',
@@ -151,7 +330,8 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2):
         qemu.extend(['-device', f'loader,file={name},addr={0x40000000 + addr - base:#x},force-raw=on'])
     with subprocess.Popen(qemu) as vm:
         try:
-            checkpoint = observe(vm, pc, pc + delta, ba, args, image[offset:offset + 4], barrier, stage2)
+            checkpoint = observe(vm, pc, pc + delta, ba, args, image[offset:offset + 4], barrier,
+                                 stage2, reset, vector, corrected)
         finally:
             vm.kill()
     return dict(entry=hex(pc), observed_branch_target=hex(pc + delta), x0=hex(ba), bootstrap=checkpoint)
@@ -163,7 +343,14 @@ def main():
     parser.add_argument('--t6000-kernel', type=Path, help='validate a matching standalone T6000 kernel')
     parser.add_argument('--bootstrap', action='store_true', help='also verify XNU builds both early translation tables')
     parser.add_argument('--stage2', action='store_true', help='enter EL1 with the guest MMU initially off')
+    parser.add_argument('--cpu-ovrd', action='store_true', help='also emulate startup CPU_OVRD at EL2')
+    parser.add_argument('--trace-arm-init', action='store_true', help='trace cold arm_init after CPU_OVRD')
+    parser.add_argument('--restore-device-type', action='store_true',
+                        help='also trace the six-byte Aurora restore fixture')
     args = parser.parse_args()
+    require(not args.restore_device_type or args.trace_arm_init, '--restore-device-type requires --trace-arm-init')
+    require(not args.trace_arm_init or args.cpu_ovrd, '--trace-arm-init requires --cpu-ovrd')
+    require(not args.cpu_ovrd or args.stage2, '--cpu-ovrd requires --stage2')
     require(not args.stage2 or args.t6000_kernel, 'Stage 2 needs a matched T6000 pair')
     raw = collection.bounded_file(args.collection)
     pair = None
@@ -195,6 +382,19 @@ def main():
             delta = (unpack_from('<I', image, entry - low)[0] & 0x3ffffff) << 2
             require(entry + delta <= text.vm + text.length - 4, 'Branch outside executable text')
             observed = execute(image, base, lay, tree, entry - low, args.bootstrap, args.stage2)
+            if args.cpu_ovrd:
+                vector = int(observed['bootstrap']['vector'], 16) if args.trace_arm_init else None
+                observed['cpu_ovrd_model'] = [
+                    execute(image, base, lay, tree, entry - low, True, True, reset, vector)['bootstrap']
+                    for reset in RESET_VALUES]
+            if args.restore_device_type:
+                root = sample()
+                root.find('/arm-io').set('device_type', RESTORE_DEVICE_TYPE)
+                restored = adt_build(root).ljust(len(tree), b'\0')
+                require(len(restored) == len(tree), 'Restore fixture exceeds ADT reservation')
+                observed['restore_device_type'] = [
+                    execute(image, base, lay, restored, entry - low, True, True, reset, vector, corrected=True)['bootstrap']
+                    for reset in RESET_VALUES]
             print(json.dumps(dict(control=identity, verified_pair=pair, collection_sha256=hashlib.sha256(raw).hexdigest(),
                                   linked_entry=hex(entry), segments=count, geometry='J314s 8 GiB fixture',
                                   layout={k: hex(v) for k, v in lay.items()}, qemu_tcg=observed,

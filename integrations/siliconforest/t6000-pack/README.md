@@ -61,8 +61,9 @@ The fixed order is SFArmPlatformExpert, IOPCIFamily, IOStorageFamily,
 IOHIDFamily and IONVMEFamily. The check compares input bundle identifiers,
 ARM64 Mach-O UUIDs and the complete embedded member set. It records input
 executable hashes and retains the collection builder's diagnostics.
-It rejects other unresolved symbols. The cached IOGraphicsFamily is excluded
-because it requires IOFramebuffer::diagnoseReport and lzvn_decode.
+It rejects other unresolved symbols. The original cached IOGraphicsFamily is excluded
+because it requires IOFramebuffer::diagnoseReport and lzvn_decode. Use the
+[optional rebuilt graphics family](../t6000-graphics/README.md) to supply both.
 
 The tested bundles each import dyld_stub_binder. The pinned linker resolves
 lazy references during assembly and uses its existing panic fallback for

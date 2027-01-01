@@ -64,3 +64,19 @@ relocation section must be empty. Both builds passed the matching tree,
 wrong board, truncated tree and invalid pointer cases using synthetic
 inputs under QEMU. This does not run Aura startup, display initialization,
 storage or the kernel. It is deliberately absent from the install catalog.
+
+## Linking the SiliconForest loader with Aura
+
+Run `nix-build aura-loader.nix --no-out-link` here for a relocatable
+ARM64 object and its dependency lists. Run `nix-build aura-link.nix --no-out-link`
+for the complete ESP stage-two ELF link check. The second build retains
+pdsf_boot through the linker, checks the assembled EL2 page digest and
+uses the real SEP entropy routine and Rust ESP logging implementation.
+The result contains symbol and size reports only. The test had zero
+undefined symbols. It does not invoke pdsf_boot at startup.
+
+The hold adapter checks Aura's active callback, all four arguments and the
+EL2 acknowledgement before clearing a dispatch. The separate
+[shared CPU experiment](../t6000-smp/README.md) exercises the resident page,
+not real reset registers. The original T8103 gate is intact. This link test
+does not establish T6000 eligibility or provide installable boot files.

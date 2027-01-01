@@ -65,3 +65,81 @@ vectors into the high exception table on generic QEMU. Exit 0 means this
 expected stop was observed. No faulting instruction is skipped. This
 does not establish arm_init entry, device initialization or hardware boot.
 The stage 2 name refers to address translation, not the m1n1 bootloader.
+
+## Optional CPU_OVRD model
+
+```sh
+python3 -B check.py --stage2 --cpu-ovrd --t6000-kernel "$lab/System/Library/Kernels/kernel.development.t6000" "$graphics/kernel"
+```
+
+This first runs the unchanged generic register-fault check. Three additional
+single-vCPU TCG runs use HCR_EL2.TIDCP and a separate EL2 vector table.
+[QEMU's translator](https://github.com/qemu/qemu/blob/v10.2.4/target/arm/tcg/translate-a64.c#L2775-L2790)
+checks that trap before raising an undefined-register exception.
+[Inferno's Apple A13 model](https://github.com/ChefKissInc/Inferno/blob/cc4302a99167abec69b714cfd00c38caece7e7de/hw/arm/apple-silicon/a13.c#L551)
+provides a precedent for a zero-initialized register at this encoding.
+Actual T6000 reset state is not established.
+
+The monitor accepts only the cold startup MRS X9 and corresponding MSR X9
+at S3_5_C15_C5_0. It stores the per-CPU value in EL2 RAM. XNU executes the
+intervening AND. The test checks syndrome, storage, resume PC and register
+preservation. It tests zero, all mask bits set, and both IRQ/FIQ disable
+fields with a separate power bit retained. Other trapped encodings and
+unexpected writes stop at EL2 with ESR and ELR in x10 and x11.
+
+The checkpoint verifies virtual boot arguments and the stack adjustment
+of the first instruction of the pinned arm_init. It stops there. There is
+no model for interrupt delivery, power transitions, Apple devices or SMP.
+Nothing is written into the kernel or its collection.
+
+## Optional arm_init fault trace
+
+From this directory, reproduce against the local graphics collection with
+
+```sh
+nix-shell --pure --run '
+  r=../../../../results/j314s
+  python3 -B check.py --stage2 --cpu-ovrd --trace-arm-init \
+    --t6000-kernel "$r/lab/System/Library/Kernels/kernel.development.t6000" \
+    "$r/graphics/kernel"
+'
+```
+
+The generic CPU_OVRD fault control still runs first. Each modeled reset
+continues from the verified prologue through eleven ordered QEMU TCG
+breakpoints. The harness checks a 15-second deadline before each continue
+and retains the eight-second socket timeout. The linked instruction sites
+are specific to lab kernel UUID `10c03e0d28d33be4a7835b5c8aebee0b`.
+The guest executes the intervening instructions unchanged.
+
+All three runs copied 0x480 bytes of boot arguments and entered
+`PE_init_platform(0, copy)`. In `pe_arm_get_soc_base_phys`,
+`SecureDTGetProperty` returned 0xffffffff for the synthetic `arm-io`
+node's missing `device_type`. The output pointer was zero. The caller
+passed NULL to `strlcpy`, which called `strlen`. Its `ldr q0, [x1]`
+at 0xfffffe001266b34c faulted with x1 zero. The trace reads ESR_EL1
+0x96000005 (same-EL data abort, level 1 translation fault), FAR_EL1 zero
+and ELR_EL1 equal to the load PC at the first vector instruction.
+
+Exit 0 for this command confirms reproduction of the exact abort.
+
+## Aurora restore fixture
+
+Add `--restore-device-type` to the command above to run three more
+modeled resets after the generic control and the missing-property tests.
+Only the loader's local synthetic tree gains `/arm-io/device_type`.
+Aurora ADT revision `95ab72681e49537014eccc4dcb8ae57774313e9b` reports
+`zeroes(0x6)` in `extracted/<version>/t6000-j314s.txt` for 13.5, 26.6.2,
+27.2 and 27.3. The fixture uses those six zero bytes. Aurora's exporter
+can replace values with length-matched zeroes, so the original firmware
+string remains unknown.
+
+The same deadline and exception breakpoint cover 13 ordered stops per
+corrected run. On the matched graphics collection all three runs returned
+status 1 and a non-NULL pointer to the six bytes. `strlcpy` returned 0
+and produced an empty string. `pe_arm_get_soc_base_phys` returned
+`0x200000000`. The trace follows the returns from `pe_identify_machine`
+and `PE_init_platform(0, copy)`, stopping back in `arm_init` at
+`0xfffffe0012ca3890`. See `qemu_tcg.restore_device_type` in the JSON.
+This checks early control flow only. Device initialization and hardware
+boot remain unverified.

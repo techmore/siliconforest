@@ -5,8 +5,13 @@ State: 31 December 2026, for roadmap issue #24 (SF-A, shared Apple platform serv
 runs in QEMU with synthetic Apple device trees and stops in its own assembly loop.
 The [T6000 kernel probes](../integrations/siliconforest/t6000-kernel/README.md)
 build real XNU objects. The unprotected DEVELOPMENT kernel linked and ran through
-MMU setup in QEMU. There is no complete protected kernel, driver-bearing kernel
-collection or native startup on the J314s. The release loader still rejects T6000.
+MMU setup in QEMU with [six driver bundles](../integrations/siliconforest/t6000-graphics/README.md).
+The generic emulator stops on CPU_OVRD. With the [EL2 register model](../integrations/siliconforest/t6000-loader/README.md), XNU reached PE_init_platform. The incomplete synthetic tree triggered a null read. Six lazy binder warnings
+remain. No driver ran. The [Aura stage-two test](../integrations/siliconforest/t6000-stage/README.md)
+links the SiliconForest loader with zero undefined symbols. Startup does not dispatch to it.
+The [secondary CPU tests](../integrations/siliconforest/t6000-smp/README.md) exercise the hold page.
+The [display check](../integrations/siliconforest/j314s-display/README.md) verifies boot geometry only.
+The release loader still rejects T6000. The protected kernel and native startup remain open.
 
 ```sh
 python3 tools/m1_host_inventory.py identify             # read only board and SoC names

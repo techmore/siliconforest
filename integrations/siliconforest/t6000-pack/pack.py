@@ -24,10 +24,10 @@ def driver_uuid(data, base=0):
     return uuid.hex()
 
 
-def read_drivers(root):
+def read_drivers(root, graphics=None):
     result = {}
-    for name in DRIVERS:
-        bundle = root.resolve() / (name + ".kext")
+    for name in DRIVERS + (("IOGraphicsFamily",) if graphics else ()):
+        bundle = graphics.resolve() if name == "IOGraphicsFamily" else root.resolve() / (name + ".kext")
         info = plistlib.loads(check.bounded_file(bundle / "Contents/Info.plist", 1 << 20))
         ident = ("org.siliconforest.kext." if name == "SFArmPlatformExpert" else "com.apple.iokit.") + name
         check.require(info.get("CFBundleExecutable") == name and info.get("CFBundleIdentifier") == ident,
@@ -98,7 +98,10 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--virt-control", action="store_true")
     mode.add_argument("--drivers", type=Path)
+    parser.add_argument("--graphics", type=Path, help="explicit rebuilt IOGraphicsFamily.kext")
     args = parser.parse_args()
+    if args.graphics and not args.drivers:
+        parser.error("--graphics requires --drivers")
     raw = check.bounded_file(args.kernel)
     if args.virt_control:
         reject_virt(check.kernel, raw)
@@ -108,7 +111,7 @@ def main():
         check.require(version.startswith("Darwin Kernel Version 25.5.0:") and
                       version.endswith("/DEVELOPMENT_ARM64_T6000"),
                       "Expected DEVELOPMENT T6000 for pinned Darwin 25.5.0 KPIs")
-    drivers = read_drivers(args.drivers) if args.drivers else {}
+    drivers = read_drivers(args.drivers, args.graphics) if args.drivers else {}
     kc = assemble(raw, args.plugins, Path("first"), drivers)
     if args.virt_control:
         reject_virt(check.collection, kc)
