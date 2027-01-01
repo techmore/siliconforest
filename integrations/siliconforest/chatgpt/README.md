@@ -75,3 +75,12 @@ both downloads. The bundled command-line tool is a separate executable.
 In the unmodified ARM64 guest, running
 `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex --version`
 stopped at the missing Security.framework symbol `_kSecAttrKeyTypeAES`.
+
+## Network and media follow-up
+
+The [private Network prefix](network/README.md) covers the 22 C imports of
+the tested Codex Framework. The ARM64 guest reported one wired interface,
+one path update, DNS-SD readiness followed by cancellation, and a successful
+sandbox denial check. Network alone advanced the launch to CoreMediaIO.
+Adding the empty media inventory advanced it to missing MediaAccessibility.framework
+(exit 134). No window or login was reached.

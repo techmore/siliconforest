@@ -5,7 +5,7 @@ set -eu
 here=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
 case "${1:-}" in
     check|chatgpt) ;;
-    *) echo "usage: $0 {check|chatgpt} [private Quartz prefix]" >&2; exit 2 ;;
+    *) echo "usage: $0 {check|chatgpt} [private Quartz prefix] [private Network prefix]" >&2; exit 2 ;;
 esac
 export DYLD_LIBRARY_PATH="$here/lib"
 if [ -n "${2:-}" ]; then
@@ -13,6 +13,10 @@ if [ -n "${2:-}" ]; then
     "$2/bin/run-private" check
     export DYLD_FRAMEWORK_PATH="$2/Frameworks:$compat/System/Library/Frameworks"
     export DYLD_LIBRARY_PATH="$here/lib:$compat/usr/lib"
+    if [ -n "${3:-}" ]; then
+        export DYLD_FRAMEWORK_PATH="$3/Frameworks:$DYLD_FRAMEWORK_PATH"
+        "$3/bin/probe"
+    fi
 fi
 fixture=$(mktemp /private/tmp/sfcg.XXXXXXXX)
 trap 'rm -f "$fixture"' EXIT
