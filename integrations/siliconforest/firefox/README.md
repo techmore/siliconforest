@@ -175,5 +175,53 @@ shows `SFFX_DESKTOP=qemu` and no GPU switches. Host checks:
 `python3 integrations/siliconforest/firefox/test_daily_launch.py -v`. They use
 temporary Unix sockets and stop before `execve`. They do not prove a painted
 window: this launcher path has not yet been run in a QEMU guest. Mozilla's
-bundle is also not in the public image (`docs/release/QEMU.md`), so it must be
-installed there first.
+bundle is also not in the public image (`docs/release/QEMU.md`); the next
+section puts it on a disposable copy.
+
+## Checking a painted window in QEMU
+
+`qemu-firefox.py` runs on the Linux host with Python 3.11 or later, e2fsprogs
+and coreutils. It needs no root, mount or download.
+
+```sh
+python3 integrations/siliconforest/firefox/qemu-firefox.py stage \
+  --image result-qemu-image/siliconforest-qemu.img \
+  --dmg Firefox.dmg --app extracted/Firefox/Firefox.app --out ~/.cache/sffx/staged
+python3 integrations/siliconforest/firefox/qemu-firefox.py run \
+  --staged ~/.cache/sffx/staged --runner result-runner/bin/siliconforest-qemu \
+  --results ~/.cache/sffx/run1
+```
+
+`stage` only reads the built image (`.#qemu-image`). It checks the DMG against
+`release/image/firefox-selection.json`, and the unpacked bundle by version, file
+count and Mozilla's code seals. Mach-O files have no plain file hash in those
+seals; `staged.json` lists them and records every SHA256. The copy gets the
+bundle, this tree's `daily-launch.py`, a quiet profile, a page with a random
+nonce, and a launchd job that opens the page. The image's own private runtime is
+used: the launcher's QEMU plan is computed from its `release.json`, and a missing
+provider is an error. For an image without the runtime, give `--runtime` (the
+`siliconforest-firefox-runtime` output); `--avfoundation` fills in that one
+provider if it is absent. The bundle is read back from the copy and compared,
+and `e2fsck` must pass.
+
+`run` boots an overlay of the staged disk with `siliconforest-qemu`, so the
+staged disk can be run again. The guest job waits for the compositor socket,
+requires the launcher to choose `qemu`, starts Firefox with its sandbox, and
+prints the window title on the console. `run` passes (exit 0) only when:
+
+1. the title carries this disk's nonce and the size of the decoded picture, and
+2. two captures in a row, 10 s apart, show the nonce's colour strip, whole, with
+   dark text on the white box below it, while Firefox still runs.
+
+The captures come from QEMU's VNC server on a Unix socket. See `result.json`,
+`painted-1.ppm`, `painted-2.ppm` (or `latest.ppm` after a failure) and
+`vm/serial.log`; look at the pictures too. `check --staged DIR FILE.ppm` repeats
+the check on one capture. Add `--window --keep` to use the desktop afterwards,
+and `--accel kvm` on an ARM64 Linux host. Keep the `--results` path short: Unix
+socket paths are limited.
+
+The page is a local file and the profile turns off Firefox's background traffic,
+but the VM still has QEMU's user network. A pass says nothing about web sites,
+input, video or sound. Host checks, with fixtures and no guest:
+`python3 integrations/siliconforest/firefox/test_qemu_firefox.py -v`.
+No guest run has been made with this tool yet.

@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Offline page for qemu-firefox.py. @NONCE@ and @BLOCKS@ are filled per staged disk. The title
+     proves that the page ran; only the coloured strip and text in a screen capture prove painting. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SFFXQ @NONCE@ loading</title>
+<style>
+  body { margin: 24px; background: #f4f1e8; color: #1b2a22; font: 16px/1.4 sans-serif; }
+  #strip { display: flex; width: 288px; height: 24px; }
+  #strip i { width: 24px; height: 24px; }
+  #label { width: 288px; height: 48px; margin: 0 0 16px; background: #fff; color: #000;
+           font: bold 26px/48px sans-serif; text-align: center; overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="strip">@BLOCKS@</div>
+<div id="label">@NONCE@</div>
+<img id="picture" src="picture.png" width="160" height="100" alt="test picture">
+<p>Firefox drew this local page on the SiliconForest QEMU desktop.</p>
+<script>
+  var picture = document.getElementById("picture");
+  function say(image) { document.title = "SFFXQ @NONCE@ loaded image=" + image; }
+  function done() { say(picture.naturalWidth + "x" + picture.naturalHeight); }
+  picture.addEventListener("error", function () { say("failed"); });
+  if (picture.complete && picture.naturalWidth) done(); else picture.addEventListener("load", done);
+</script>
+</body>
+</html>
