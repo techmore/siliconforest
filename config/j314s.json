@@ -79,5 +79,13 @@
         }
       ]
     }
+  },
+  "attended_recovery": {
+    "destinations": [
+      "existing-boot-picker",
+      "macos"
+    ],
+    "preserve_boot_default": true,
+    "unattended_retry": false
   }
 }

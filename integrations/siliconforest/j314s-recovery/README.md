@@ -26,3 +26,16 @@ and executes Aura's reviewed `wdt.c` on those packed bytes. A host-only copy wit
 `wdt-version` set to 2 is a control that the same registers can arm; that value
 is not in the public trees. Exit 77 remains blocked. This is not a machine
 capture, a reset cycle, or permission to boot.
+
+## Attended reset
+
+For this laptop the acceptable destinations are the existing boot picker or
+macOS. Preserve the current boot default. A person can select macOS from the
+picker. There is no need to bring up Linux SSH to document an attended return.
+
+The `evidence` command also accepts a private JSON record with schema_version 1,
+target `j314s-t6000`, mode `attended`, destination `existing-boot-picker` or
+`macos`, elapsed `return_seconds`, boolean `boot_default_unchanged` and
+`capture_sha256` for the locally kept recording. The checker records the claim
+and leaves the capture open for human review. It cannot verify the contents
+from a digest. The unattended Linux recovery checks remain separate.

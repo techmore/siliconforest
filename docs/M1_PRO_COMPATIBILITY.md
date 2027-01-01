@@ -146,3 +146,19 @@ virt-minimal filesystem. The guarded AICv1 driver declines AICv2.
 The guest mounts md0 as ext4 and reaches a launchd execution attempt.
 An entitlement-provider fault still blocks process 1. There is no verified
 hardware boot, display driver, AICv2 delivery or installation path.
+
+## J314s hardware and kernel observations
+
+On the development laptop, the packed firmware tree and Linux both mapped
+the NVMe reset provider to ANS2 at 0x28e5803b8. Firmware matched the board,
+chip, single running CPU, UART, watchdog registers, watchdog version predicate
+and USB0/USB1 checks. USB2 was not polled. No reset was performed. Neither
+the raw tree nor device identifiers are included here.
+
+The [runtime validation check](../integrations/siliconforest/t6000-entitlements/runtime-validation/check-boot.sh)
+links the T6000 kernel, builds the storage collection and runs the guarded
+QEMU test with signing enforcement enabled. Its inputs are the guarded
+Extensions directory, graphics kext, compact RAM root and a new report
+directory. A successful test currently means the root mounted and XNU
+refused launchd with LOAD_PROTECT because the AMFI/CoreEntitlements provider
+is missing. No userspace success is implied.

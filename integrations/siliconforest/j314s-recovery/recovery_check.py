@@ -212,6 +212,19 @@ def check_cycle(stage, cycle, linux, window, seen, label):
 
 def check_evidence(record):
     """Raise for a bad record. Otherwise list each requirement as RECORDED or MISSING."""
+    if isinstance(record, dict) and record.get('mode') == 'attended':
+        fields(record, ('schema_version', 'target', 'mode', 'destination', 'return_seconds',
+                        'boot_default_unchanged', 'capture_sha256'), 'attended record')
+        policy = read_json(ROOT / 'config/j314s.json')['attended_recovery']
+        require(type(record['schema_version']) is int and record['schema_version'] == 1 and
+                record['target'] == 'j314s-t6000', 'Not a version 1 J314s record')
+        require(record['destination'] in policy['destinations'], 'Unexpected recovery destination')
+        require(record['boot_default_unchanged'] is True, 'Boot default preservation unconfirmed')
+        require(seconds(record['return_seconds'], 'return_seconds') > 0, 'Missing return time')
+        digest(record['capture_sha256'], 'capture_sha256')
+        return [{'id': 'evidence.attended-return', 'status': 'RECORDED', 'detail': record['destination']},
+                {'id': 'evidence.capture-review', 'status': 'MISSING',
+                 'detail': 'Review reset and destination in the local capture. No unattended retry.'}]
     fields(record, ('schema_version', 'target', 'linux', 'controller', 'loader_backup', 'window', 'stages'), 'record')
     require(type(record['schema_version']) is int and record['schema_version'] == 1 and
             record['target'] == 'j314s-t6000', 'Not a version 1 J314s record')

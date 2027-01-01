@@ -242,6 +242,22 @@ class AppleTree(unittest.TestCase):
                 check.check_tree(packed('13.5', name))
 
 
+class AttendedReturn(unittest.TestCase):
+    def test_manual_destinations_only(self):
+        record = dict(schema_version=1, target='j314s-t6000', mode='attended',
+                      destination='macos', return_seconds=45, boot_default_unchanged=True,
+                      capture_sha256=hashlib.sha256(b'fixture').hexdigest())
+        for dest in ('existing-boot-picker', 'macos'):
+            result = check.report({'evidence': check.check_evidence(dict(record, destination=dest))})
+            self.assertEqual(result['evidence'][0]['detail'], dest)
+            self.assertEqual(result['status'], 'BLOCKED')
+            self.assertFalse(result['execution_permitted'])
+        for change in (dict(target='j293'), dict(destination='unknown'), dict(return_seconds=0),
+                       dict(boot_default_unchanged=False), dict(capture_sha256=''), dict(schema_version=True)):
+            with self.assertRaises(check.ValidationError):
+                check.check_evidence(record | change)
+
+
 class Evidence(unittest.TestCase):
     def rejected(self, path, value, message, base=None):
         record = base or evidence()
