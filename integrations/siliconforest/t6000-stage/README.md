@@ -23,8 +23,12 @@ relocation support or XNU handoff. The watchdog may still be running.
 
 The ELF and raw diagnostic use a private stack. Entry assumes the same
 trusted, accessible boot_args pointer provided to m1n1. The C stage checks
-the boot argument revision, expected physical base and ADT range before
-parsing up to 4 MiB. It records a fixed status in its own RAM at j314_log
+the boot argument revision and allows usable RAM to begin above the 1 TiB
+DRAM base. The base and size of usable RAM must be 16 KiB aligned and fit
+within a conservative 32 GiB lab limit. This limit is a diagnostic choice.
+The translated tree must fit inside usable RAM without address wrap and
+must be at most 4 MiB. The parser then checks that /chosen/dram-base is
+1 TiB and /chosen/dram-size covers the full usable range. It records a fixed status in its own RAM at j314_log
 and waits indefinitely on both match and rejection. There is no console
 or persistent log. The linker check enforces the entry offset, empty runtime
 relocation and GOT ranges, linked function list and terminal loops.
@@ -40,8 +44,12 @@ only. The Linux split AIC layout cannot substitute for this Apple layout.
 
 For a separately authorized Apple ADT stream, compile the same parser as an
 unprivileged host tool. It reads standard input only and emits a fixed label.
-A match returns 0 and a rejection returns 77. The host path does not exercise
-the assembly, boot argument translation or memory log.
+A match returns 0 and a rejection returns 77. By default the host tool checks only
+the tree. On a little-endian host, pass `--boot` and prefix the tree with
+four little-endian 64-bit values (`phys_base`, `mem_size`, `virt_base`,
+`devtree`) to check translation and DRAM bounds. The remaining byte count
+supplies the tree size. The tool reads the tree from stdin without accessing
+the supplied address. Neither mode exercises assembly or the memory log.
 
 ```sh
 clang -std=c11 -O2 -DPDSF_HOST -ffunction-sections -fdata-sections -Wl,--gc-sections \

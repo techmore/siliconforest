@@ -50,8 +50,8 @@ class Diagnostic(unittest.TestCase):
                         '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
                         '-I', str(B1 / 'src'), str(HERE / 'diagnostic.c'), '-o', str(cls.checker)], check=True)
 
-    def expect(self, data, outcome):
-        p = subprocess.run([self.checker], input=data, capture_output=True, timeout=4)
+    def expect(self, data, outcome, *args):
+        p = subprocess.run([self.checker, *args], input=data, capture_output=True, timeout=4)
         self.assertEqual(p.returncode, 0 if outcome == 'LAYOUT_MATCH' else 77, p.stderr)
         self.assertEqual(p.stdout.decode(), 'J314S_DIAGNOSTIC ' + outcome + ' SF_STOPPED\n')
 
@@ -78,6 +78,29 @@ class Diagnostic(unittest.TestCase):
                 tree = sample()
                 tree.find(path).set(prop, value)
                 self.expect(adt_build(tree), reason)
+
+    def test_boot_bounds(self):
+        base, page, total = 1 << 40, 1 << 14, 32 << 30
+        virt = 0xfffffe0000000000
+        tree = sample()
+        chosen = node('chosen', **{'dram-base': words(base), 'dram-size': words(total)})
+        tree.children.append(chosen)
+        def check(start, mem, dt, outcome, root=tree):
+            self.expect(words(start, mem, virt, dt) + adt_build(root), outcome, '--boot')
+        check(base, total, virt, 'LAYOUT_MATCH')
+        check(base + page, total - page, virt + page, 'LAYOUT_MATCH')
+        check(base + total - page, page, virt + page - len(adt_build(tree)), 'LAYOUT_MATCH')
+        for start, mem, dt in [(base - page, page, virt), (base + 1, page, virt),
+                               (base, page - 1, virt), (base, 0, virt),
+                               (base + page, total, virt), (base, total, virt - 1),
+                               (base, page, virt + page - len(adt_build(tree)) + 1),
+                               (base, total, (1 << 64) - 1)]:
+            check(start, mem, dt, 'BOOT_ARGS')
+        check(base, page, virt, 'DRAM', sample())
+        chosen.set('dram-size', words(total - page))
+        check(base + page, total - page, virt, 'DRAM')
+        chosen.set('dram-base', words(base + page))
+        check(base + page, page, virt, 'DRAM')
 
     def test_malformed(self):
         data = adt_build(sample())

@@ -1,0 +1,72 @@
+# J314s firmware handoff
+
+Offline build and test of the step that decides where XNU goes on a T6000
+and which Boot_Video it gets. Both come from the boot arguments and Apple
+device tree the firmware passed, not from the emulator fixture's addresses.
+No chip is enabled, and the output has no bootable image. No native boot
+has been attempted.
+
+```sh
+out=$(nix-build --no-out-link)
+cat "$out/tests.txt" "$out/gate.txt"
+```
+
+The build adds [handoff.c](handoff.c) and its three call sites
+([stage.py](stage.py)) to a private copy of the loader, then links a complete
+Aura stage 2 from the same pinned revision as the
+[stage link check](../t6000-stage/README.md). It checks that the loader calls
+each function and that the object imports only the tree parser, the layout
+routine and string functions. The image is then discarded. The unchanged
+T8103 check still comes first. `gate` runs the patched loader object with
+chip 0x6000 and requires that refusal.
+
+## Rules
+
+- **Framebuffer.** Boot_Video must be the 3024 × 1964, 30-bit panel, start
+  exactly at `/vram`, and fit in it. Only the display mode is changed. The
+  finished boot arguments are compared with the firmware's record again.
+- **Firmware ranges.** Collected from `/chosen/memory-map`,
+  `/chosen/carveout-memory-map`, `/vram`, `/pram`, `/socd-trace-ram`, every
+  `segment-ranges` and the region properties of `/arm-io` devices and their
+  nubs, the tree itself, and the memory controller windows Aura found.
+- **Placement.** XNU treats everything from its base to the end of RAM as its
+  own, so the base goes above every firmware range below that end. If that
+  leaves too little room, the boot is refused. Memory is never trimmed.
+- **Refusals.** A missing, duplicate, wrapped, unfilled or wrongly sized entry
+  refuses the boot with a fixed label. The seven carveouts Aura needs on T600x
+  and a display coprocessor segment are mandatory.
+
+`region-id-24` is treated as usable RAM, as Aura does on T8103 and T8142. That
+meaning is not confirmed for T6000. If present, it must contain all of XNU's
+memory.
+
+## Tests
+
+`test_handoff.py` generates random synthetic handoffs and compares the result
+with a separate Python model. Each case runs the stage's ARM64 objects under
+QEMU user mode and the same source under ASan and UBSan. Damaged trees run
+under the sanitizers only.
+
+To rehearse with the ranges of a J314s running Linux, read-only and without
+printing addresses (needs Python 3.11 or newer):
+
+```sh
+python3 -B test_handoff.py --probe "$out" --linux-dt /sys/firmware/devicetree/base \
+  --collection /path/to/kernel --ramdisk /path/to/root.ext4
+```
+
+This rebuilds an approximate handoff from the tree Aura made for Linux. The
+output lists the values Linux does not expose and the test substitutes. It is
+not the firmware's own record and does not show that a native boot would work.
+
+## Before native use
+
+1. Run `j314s_read` on the original boot arguments and Apple tree of one
+   boot. Aurora's public trees have zeroes where iBoot fills in addresses, so
+   the mandatory entries and `region-id-24` are unconfirmed on this machine.
+2. Validate the [stop-only diagnostic](../t6000-stage/README.md) against
+   the same boot. It now accepts an offset usable base within its 32 GiB
+   lab limit and checks the range against the Apple tree.
+3. The loader still needs its T8103 check, eight-CPU limit and file transport
+   dealt with. See the [stage notes](../t6000-stage/README.md).
+4. XNU's mapping of the framebuffer, and visible output, are untested.

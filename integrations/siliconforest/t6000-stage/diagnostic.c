@@ -87,8 +87,23 @@ static int address(struct value ranges, struct value reg, u64 expected, u64 size
     return seen == 1;
 }
 
+/* This stop-only diagnostic supports a bounded J314s DRAM aperture.
+ * boot_args must come from trusted firmware. Check the translation before
+ * accessing the tree and corroborate usable RAM with /chosen afterwards. */
+#define J314_DRAM (1ULL << 40)
+#define J314_LIMIT (32ULL << 30)
+static u64 tree_address(u64 base, u64 mem, u64 virt, u64 dt, u64 size)
+{
+    if (base < J314_DRAM || base >= J314_DRAM + J314_LIMIT ||
+        ((base | mem) & 0x3fff) || mem > J314_DRAM + J314_LIMIT - base ||
+        !size || size > TREE_MAX || size > mem || dt < virt ||
+        dt - virt > mem - size || size > BAD - dt)
+        return BAD;
+    return base + (dt - virt);
+}
+
 /* Returns a fixed diagnostic only, never strings or hardware IDs from the tree. */
-const char *j314_check(const u8 *data, u64 size)
+const char *j314_check(const u8 *data, u64 size, u64 base, u64 mem)
 {
     if (!data || size > TREE_MAX)
         return "ADT_SIZE";
@@ -101,6 +116,17 @@ const char *j314_check(const u8 *data, u64 size)
     struct tree t = {data, (u64)end};
     if (!matches(property(t, 0, "target-type"), "J314s"))
         return "TARGET";
+    if (mem) {
+        u64 chosen = child(t, 0, "chosen");
+        struct value start = property(t, chosen, "dram-base");
+        struct value length = property(t, chosen, "dram-size");
+        if (start.len != 8 || length.len != 8 || rd64(start.p) != J314_DRAM)
+            return "DRAM";
+        u64 total = rd64(length.p);
+        if (total > J314_LIMIT || (total & 0x3fff) || mem > total ||
+            base - J314_DRAM > total - mem)
+            return "DRAM";
+    }
     u64 arm = child(t, 0, "arm-io");
     if (!matches(property(t, arm, "compatible"), "arm-io,t6000"))
         return "SOC";
@@ -135,13 +161,18 @@ const char *j314_check(const u8 *data, u64 size)
 
 #ifdef PDSF_HOST
 #include <stdio.h>
-int main(void)
+int main(int argc, char **argv)
 {
     static u8 bytes[TREE_MAX + 1];
+    u64 args[4] = {0};
+    if (argc != 1 && (argc != 2 || !streq(argv[1], "--boot") ||
+        fread(args, 1, sizeof args, stdin) != sizeof args))
+        return 1;
     size_t n = fread(bytes, 1, sizeof(bytes), stdin);
     if (ferror(stdin))
         return 1;
-    const char *result = j314_check(bytes, n);
+    const char *result = argc == 2 && tree_address(args[0], args[1], args[2], args[3], n) == BAD
+        ? "BOOT_ARGS" : j314_check(bytes, n, args[0], args[1]);
     printf("J314S_DIAGNOSTIC %s SF_STOPPED\n", result);
     return streq(result, "LAYOUT_MATCH") ? 0 : 77;
 }
@@ -161,12 +192,11 @@ static unsigned append(unsigned i, const char *p)
 __attribute__((noreturn)) void j314_stage(const struct boot_args *ba)
 {
     const char *result = "BOOT_ARGS";
-    if (ba && !((u64)ba & 7) && ba->revision >= 1 && ba->revision <= 3 &&
-        ba->phys_base == 0x10000000000 && ba->mem_size <= (1ULL << 42) - ba->phys_base &&
-        (u64)ba->devtree >= ba->virt_base && ba->devtree_size <= ba->mem_size) {
-        u64 off = (u64)ba->devtree - ba->virt_base;
-        if (off <= ba->mem_size - ba->devtree_size)
-            result = j314_check((const u8 *)(ba->phys_base + off), ba->devtree_size);
+    if (ba && !((u64)ba & 7) && ba->revision >= 1 && ba->revision <= 3) {
+        u64 addr = tree_address(ba->phys_base, ba->mem_size, ba->virt_base,
+                                (u64)ba->devtree, ba->devtree_size);
+        if (addr != BAD)
+            result = j314_check((const u8 *)addr, ba->devtree_size, ba->phys_base, ba->mem_size);
     }
     unsigned i = append(0, "J314S_DIAGNOSTIC ");
     i = append(i, result);
