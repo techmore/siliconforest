@@ -49,7 +49,8 @@ nix-build --no-out-link --option substitute false     # watchdog overlay
   state the kernel cannot see after this page.
 - With a J314s MIDR, the emulator path stops at XNU's first UART poll, because
   its stage 2 does not map uart0. Its earlier results therefore never ran
-  XNU's J314s branch of `start_first_cpu`. That harness is unchanged.
+  XNU's J314s branch of `start_first_cpu`. The [console trace](../j314s-console-trace/README.md) exercises this branch
+  with a modeled UART in a separate harness.
 - A held core ignores a change of the RVBAR lock bit alone, then enters
   `LowResetVectorBase` at EL1 when the address changes.
 - The page reports an unknown register at EL2, and a kernel fault before XNU
