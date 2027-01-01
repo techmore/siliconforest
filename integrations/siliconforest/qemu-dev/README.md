@@ -201,3 +201,44 @@ pass its `base/siliconforest-qemu.img` to reopen the old desktop. Removing a
 stopped session directory discards that desktop's changes and releases its
 base image for garbage collection. Run the regular disposable runner for
 reproducible boot tests.
+
+### Connectivity check (opt-in)
+
+`guest/sf-net-check` says which part of a guest's wired network works: interface, address, route,
+DNS, clock, CA trust and HTTPS, one `SFNET <stage> PASS|FAIL|UNPROVEN|SKIP <detail>` line each, then
+`SFNET result`. It uses the release root's `/usr/bin/perl` and `/usr/bin/curl`, sends one lookup and
+one verified HTTPS HEAD request to `example.com` (or `--url`), and changes no network setting. No
+image contains it and nothing starts it. It has host tests only
+(`python3 integrations/siliconforest/qemu-dev/test_net_check.py -v`); it has not run in a guest.
+
+Unattended, on the disposable copy that `release/image/qemu/prepare-run.sh` makes (`docs/release/QEMU.md`,
+"Commands", gives the shell and the variables). After `prepare-run.sh` and before `run-vnc.sh`, from
+the repository root with `DISK="$SF_QEMU_RUN/disk.img"`:
+
+<!-- sf-net-check staging -->
+```sh
+start=$(sfdisk --json "$DISK" | python3 -c 'import json,sys; print(json.load(sys.stdin)["partitiontable"]["partitions"][1]["start"])')
+debugfs -w -f - "$DISK?offset=$((start * 512))" <<'END'
+write integrations/siliconforest/qemu-dev/guest/sf-net-check /usr/libexec/sf-net-check
+sif /usr/libexec/sf-net-check mode 0100755
+sif /usr/libexec/sf-net-check uid 0
+sif /usr/libexec/sf-net-check gid 0
+END
+```
+
+Then let `run-vnc.sh` type the command, and read the log after the run has ended:
+
+```sh
+sh release/image/qemu/run-vnc.sh "$SF_QEMU_RUN" 5400 \
+  "perl /usr/libexec/sf-net-check --log /private/var/run/qemu-desktop/net-check.txt; sync"
+result-runner/bin/siliconforest-qemu-records "$SF_QEMU_RUN"
+cat "$SF_QEMU_RUN/records/qemu-desktop/net-check.txt"
+```
+
+In a desktop that is already running, and whose network works far enough to reach the host, serve the
+script on the host's loopback (QEMU's user network shows it to the guest as 10.0.2.2):
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory integrations/siliconforest/qemu-dev/guest   # host
+curl -fo /tmp/sf-net-check http://10.0.2.2:8000/sf-net-check && perl /tmp/sf-net-check               # guest
+```

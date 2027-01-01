@@ -1,0 +1,276 @@
+#!/usr/bin/perl
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 SiliconForest contributors
+#
+# sf-net-check [--interface en0] [--url https://example.com/] [--log FILE]
+#     Says which part of a guest's network works. Nothing starts it: running it is the opt-in.
+#     It sends one name lookup and one HTTPS HEAD request for --url, and changes no setting.
+#
+# One line per stage, "SFNET <stage> <status> <detail>", then "SFNET result PASS|FAIL":
+#     interface  exists, up and running           route  the kernel has a default route (nothing is sent)
+#     address    has a usable IPv4 address        dns    libc resolves the URL's host
+#     clock      agrees with the server's Date    ca     the server's chain verifies with curl's own bundle
+#     https      a verified connection got an HTTP status (any status; redirects are not followed)
+# PASS was observed; FAIL is a fault at that stage; UNPROVEN looks right here but no verified
+# connection confirmed it; SKIP was not run because an earlier stage failed.
+# Exit 0: every stage passed. 1: not. 2: usage.
+#
+# The release root has no ifconfig, netstat, route or openssl in its system paths, so this uses
+# /usr/bin/perl (core modules) and /usr/bin/curl. Certificate checks are never relaxed.
+package SFNetCheck;
+use strict;
+use warnings;
+use Getopt::Long ();
+use POSIX ();
+use Socket;
+use Time::Local ();
+
+# Variables, so that host tests can replace them (../test_net_check.py).
+our $CURL = '/usr/bin/curl';
+our $CA = '/etc/ssl/cert.pem';                     # the bundle this curl is built to use
+our $RESOLV = '/etc/resolv.conf';
+our $RESOLVER = '/var/run/mDNSResponder';          # libc's lookups go through this socket
+our ($GETFLAGS, $GETADDR) = (0xc0206911, 0xc0206921);   # Darwin SIOCGIFFLAGS, SIOCGIFADDR
+our $FLOOR = 1794960000;                           # 2026-11-18, when this release was first built
+our $MAX_SKEW = 300;
+our ($DNS_SECONDS, $HTTPS_SECONDS) = (30, 90);     # emulated guests are slow
+
+sub utc { POSIX::strftime('%Y-%m-%dT%H:%M:%SZ', gmtime $_[0]) }
+
+# ---- probes -------------------------------------------------------------------------------
+
+# The 32-byte struct ifreq for a request, or undef with $! set.
+sub ifreq {
+    my ($request, $name) = @_;
+    socket(my $s, PF_INET, SOCK_DGRAM, 0) or return undef;
+    my $buffer = pack('a16 x240', $name);
+    return ioctl($s, $request, $buffer) ? $buffer : undef;
+}
+
+sub interface_flags {
+    my $r = ifreq($GETFLAGS, $_[0]);
+    return defined $r ? unpack('x16 S', $r) : undef;
+}
+
+sub interface_address {
+    my $r = ifreq($GETADDR, $_[0]);
+    return defined $r ? inet_ntoa(substr($r, 20, 4)) : undef;
+}
+
+# The source address the kernel picks for an off-link destination. Connecting a UDP socket only
+# looks the route up. 192.0.2.1 is a documentation address: only a default route covers it.
+sub route_source {
+    socket(my $s, PF_INET, SOCK_DGRAM, 0) or return undef;
+    connect($s, pack_sockaddr_in(9, inet_aton('192.0.2.1'))) or return undef;
+    return inet_ntoa((unpack_sockaddr_in(getsockname($s)))[1]);
+}
+
+sub lookup {
+    my $address = gethostbyname($_[0]);
+    return defined $address ? inet_ntoa($address) : '';
+}
+
+sub now { time }
+
+# Runs the code in a child, which prints its answer, for at most so many seconds.
+# Returns (output, wait status); the status is undef when the time ran out.
+sub bounded {
+    my ($seconds, $code) = @_;
+    my $pid = open(my $from, '-|');
+    defined $pid or return ("cannot fork: $!", 255 << 8);
+    if (!$pid) {
+        $| = 1;
+        $code->();
+        POSIX::_exit(0);
+    }
+    my ($output, $end) = ('', time + $seconds);
+    while (1) {
+        my $left = $end - time;
+        vec(my $ready = '', fileno($from), 1) = 1;
+        if ($left <= 0 || !select($ready, undef, undef, $left)) {
+            kill 'KILL', $pid;
+            close $from;
+            return ($output, undef);
+        }
+        last if !sysread($from, $output, 4096, length $output);
+    }
+    close $from;
+    return ($output, $?);
+}
+
+# ---- stages: each returns (status, detail) ------------------------------------------------
+
+sub check_interface {
+    my ($name) = @_;
+    my $flags = interface_flags($name);
+    return ('FAIL', "$name: $!") if !defined $flags;
+    return ('FAIL', "$name is down") if !($flags & 0x1);
+    return ('FAIL', "$name is up but not running") if !($flags & 0x40);
+    return ('PASS', "$name up, running");
+}
+
+sub check_address {
+    my ($name) = @_;
+    my $address = interface_address($name);
+    return ('FAIL', "$name has no IPv4 address ($!): no DHCP lease, see /var/log/sf-netd.log") if !defined $address;
+    return ('FAIL', "$address is not a usable address: no DHCP lease, see /var/log/sf-netd.log")
+        if $address =~ /^(?:0|127|169\.254)\./;
+    return ('PASS', $address);
+}
+
+sub check_route {
+    my ($address) = @_;
+    my $source = route_source();
+    return ('FAIL', "no default route: $!") if !defined $source;
+    return ('FAIL', "the default route uses $source, not $address") if $source ne $address;
+    return ('PASS', "default route from $source");
+}
+
+sub check_dns {
+    my ($host) = @_;
+    my ($address, $status) = bounded($DNS_SECONDS, sub { print lookup($host) });
+    return ('PASS', "$host is $address") if defined $status && $status == 0 && $address ne '';
+    my $why = defined $status ? 'no address' : "no answer in $DNS_SECONDS s";
+    my $servers = '';
+    if (open my $f, '<', $RESOLV) {
+        $servers = join ' ', map { /^\s*nameserver\s+(\S+)/ ? $1 : () } <$f>;
+    }
+    return ('FAIL', "$host: $why; no nameserver in $RESOLV") if $servers eq '';
+    return ('FAIL', "$host: $why; the resolver socket $RESOLVER is missing (mdnsd)") if !-S $RESOLVER;
+    return ('FAIL', "$host: $why from nameserver $servers; is the host online?");
+}
+
+sub check_clock {
+    my $now = now();
+    return ('FAIL', utc($now) . ' is before the release was built') if $now < $FLOOR;
+    return ('UNPROVEN', utc($now) . ' is plausible, not compared');
+}
+
+sub check_ca {
+    open my $f, '<', $CA or return ('FAIL', "$CA: $!");
+    my $count = grep { /^-----BEGIN CERTIFICATE-----/ } <$f>;
+    return ('FAIL', "$CA holds no certificate") if !$count;
+    return ('UNPROVEN', "$CA holds $count certificates, not exercised");
+}
+
+# One HEAD request. Returns curl's exit code (undef: killed), its error text and the
+# measurements. -q comes first: no curlrc may change these options.
+sub request {
+    my ($url) = @_;
+    my $format = join '|', "\nSFNET-CURL", '%{http_code}', '%{ssl_verify_result}', '%{time_connect}',
+        '%{time_appconnect}', "%header{date}\n";
+    my @command = ($CURL, '-q', '-sS', '-4', '--head', '--proto', '=https', '--noproxy', '*', '--tlsv1.2',
+        '--cacert', $CA, '--connect-timeout', '30', '--max-time', $HTTPS_SECONDS - 10, '-o', '/dev/null',
+        '-w', $format, $url);
+    my ($output, $status) = bounded($HTTPS_SECONDS, sub {
+        delete @ENV{qw(SSL_CERT_FILE SSL_CERT_DIR CURL_CA_BUNDLE SSLKEYLOGFILE)};
+        open STDERR, '>&', \*STDOUT;
+        no warnings 'exec';
+        exec { $command[0] } @command or do { print "cannot run $CURL: $!"; POSIX::_exit(127) };
+    });
+    my %r = (code => 0, verify => 0, connected => 0, tls => 0, date => '');
+    if ($output =~ s/^SFNET-CURL\|(\d*)\|(\d*)\|([\d.]*)\|([\d.]*)\|([^\r\n]*)\r?\n?//m) {
+        %r = (code => $1 || 0, verify => $2 || 0, connected => ($3 || 0) > 0, tls => ($4 || 0) > 0, date => $5);
+    }
+    $output =~ s/\s+/ /g;
+    $output =~ s/^ | $//g;
+    my $exit = !defined $status ? undef : $status & 127 ? 128 + ($status & 127) : $status >> 8;
+    return ($exit, $output, \%r);
+}
+
+# An HTTP date ("Sun, 06 Nov 1994 08:49:37 GMT") as seconds, or undef.
+sub http_date {
+    my %month;
+    @month{qw(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)} = 0 .. 11;
+    $_[0] =~ /^\w{3}, (\d\d) (\w{3}) (\d{4}) (\d\d):(\d\d):(\d\d) GMT$/ && exists $month{$2} or return undef;
+    return eval { Time::Local::timegm($6, $5, $4, $1, $month{$2}, $3) };
+}
+
+# The request decides https, and settles clock and ca as far as it got.
+sub check_https {
+    my ($url, $clock, $ca) = @_;
+    my ($exit, $error, $r) = request($url);
+    if ($r->{tls}) {                               # curl sets this after verification only
+        @$ca = ('PASS', "the server's chain verifies with $CA");
+        my $server = http_date($r->{date});
+        if (defined $server) {
+            my $now = now();
+            my $skew = $now - $server;
+            @$clock = (abs($skew) <= $MAX_SKEW ? 'PASS' : 'FAIL',
+                sprintf '%s, %+d s from the server', utc($now), $skew);
+        }
+    }
+    return ('FAIL', "no result in $HTTPS_SECONDS s") if !defined $exit;
+    return ('PASS', "HTTP $r->{code} from $url") if $exit == 0 && $r->{code};
+    return ('FAIL', $error || "cannot run $CURL") if $exit == 127;
+    my $text = "curl $exit: " . ($error || 'no message');
+    if ($exit == 60) {
+        if ($r->{verify} == 9 || $r->{verify} == 10) {
+            # The dates are wrong for this clock. Nothing trusted says which of the two is off.
+            my $what = $r->{verify} == 9 ? 'not valid yet' : 'expired';
+            @$clock = ('UNPROVEN', utc(now()) . " is suspect: a certificate is $what at this time")
+                if $clock->[0] ne 'FAIL';
+            return ('FAIL', "certificate $what by this clock: wrong clock or wrong certificate; $text");
+        }
+        if (grep { $r->{verify} == $_ } 2, 18, 19, 20, 21) {
+            @$ca = ('FAIL', "no trusted issuer in $CA (or something intercepts TLS), verify result $r->{verify}");
+            return ('FAIL', "certificate not trusted; $text");
+        }
+        return ('FAIL', "certificate rejected (host name?); $text");
+    }
+    if ($exit == 77) {
+        @$ca = ('FAIL', "curl cannot use $CA");
+        return ('FAIL', $text);
+    }
+    return ('FAIL', "TLS verified, no HTTP answer; $text") if $r->{tls};
+    return ('FAIL', "TCP connected, TLS failed; $text") if $r->{connected};
+    return ('FAIL', "curl's own lookup failed; $text") if $exit == 6;
+    return ('FAIL', "no TCP connection; $text");
+}
+
+# ---- the run ------------------------------------------------------------------------------
+
+sub usage {
+    print STDERR "usage: sf-net-check [--interface NAME] [--url https://HOST[:PORT]/PATH] [--log FILE]\n";
+    return 2;
+}
+
+sub main {
+    local @ARGV = @_;
+    my ($interface, $url, $log) = ('en0', 'https://example.com/');
+    Getopt::Long::GetOptions('interface=s' => \$interface, 'url=s' => \$url, 'log=s' => \$log) && !@ARGV
+        or return usage();
+    # A name, not an address: the dns stage needs one. No user names, and nothing curl would expand.
+    my ($host) = $url =~ m{^https://([A-Za-z0-9.-]+)(?::\d{1,5})?(?:/[\w./~%?=&+-]*)?$};
+    return usage() if !defined $host || $host !~ /[A-Za-z]/ || $interface !~ /^\w{1,15}$/;
+    my $file;
+    if (defined $log && !open $file, '>', $log) {
+        print STDERR "sf-net-check: $log: $!\n";
+        return 2;
+    }
+    my $say = sub { print "SFNET @_\n"; print $file "SFNET @_\n" if $file };
+    $| = 1;
+    $say->("begin interface=$interface url=$url");
+
+    my %s;
+    my $passed = sub { ($s{$_[0]}[0] // '') eq 'PASS' };
+    $s{interface} = [check_interface($interface)];
+    $s{address} = $passed->('interface') ? [check_address($interface)] : ['SKIP', 'no working interface'];
+    $s{route} = $passed->('address') ? [check_route($s{address}[1])] : ['SKIP', 'no address'];
+    $s{dns} = $passed->('route') ? [check_dns($host)] : ['SKIP', 'no route'];
+    $s{clock} = [check_clock()];
+    $s{ca} = [check_ca()];
+    $s{https} = !$passed->('dns') ? ['SKIP', 'no name lookup']
+        : $s{ca}[0] eq 'FAIL' ? ['SKIP', 'no CA bundle to verify with']
+        : [check_https($url, $s{clock}, $s{ca})];
+
+    my @order = qw(interface address route dns clock ca https);
+    $say->("$_ @{$s{$_}}") for @order;
+    my ($first) = grep { $s{$_}[0] eq 'FAIL' } @order;
+    ($first) = grep { $s{$_}[0] ne 'PASS' } @order if !defined $first;
+    $say->(defined $first ? "result FAIL first=$first" : 'result PASS');
+    return defined $first ? 1 : 0;
+}
+
+exit main(@ARGV) unless caller;
+1;
