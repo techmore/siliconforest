@@ -6,6 +6,7 @@
   tree FILE        check a packed Apple device tree for the nodes reset and proxy depend on
   evidence FILE    check recorded J314s reset cycles
   assess [--tree FILE] [--evidence FILE]   all of them
+  prerequisite     pack Aurora J314s trees and run Aura's watchdog code on them
 
 Exit 0: consistent, for review only. 77: blocked, something is missing or refused. 1: the input is
 malformed or for another machine. No result permits a boot, and nothing is contacted or written.
@@ -286,12 +287,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('gates')
+    commands.add_parser('prerequisite')
     for name in ('tree', 'evidence'):
         commands.add_parser(name).add_argument('file', type=Path)
     every = commands.add_parser('assess')
     every.add_argument('--tree', type=Path)
     every.add_argument('--evidence', type=Path)
     args = parser.parse_args(argv)
+    if args.command == 'prerequisite':
+        import prerequisite
+        return prerequisite.main()
     tree = args.file if args.command == 'tree' else getattr(args, 'tree', None)
     evidence = args.file if args.command == 'evidence' else getattr(args, 'evidence', None)
     sections = {}
