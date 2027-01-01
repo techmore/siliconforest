@@ -2,8 +2,10 @@
 env, 3 runs per gui.lock hold (short holds), then a summary: per run the steady 10 s windows' shown/s (all windows
 after the first, which holds the start-up), the minimum, and whether >= 59.5.
 paceset.py <tag> <prefix|-> <n> <KEY=VAL,...> [cases]"""
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[6]
 import json, subprocess, sys
-sys.path.insert(0, '/home/chrisk/src/darwin-lab/runs/sf-term12/tools')
+sys.path.insert(0, str(_SF_ROOT) + '/runs/sf-term12/tools')
 import t12 as F
 tag, prefix, n, env = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 cases = sys.argv[5].split(',') if len(sys.argv) > 5 else ['anim', 'scroll', 'video']

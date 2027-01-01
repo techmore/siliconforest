@@ -31,11 +31,13 @@ D=/private/var/db/sfvk
 # The M1's kernel console: route uart0 to the USB-C debug pins (macvdmtool serial, no reset; it
 # does not survive a reboot of the M1) and capture /dev/cu.debug-console on the M5 for the whole
 # run; the capture is copied to runs/sfvk/<name>-uart.txt afterwards. SFVK_UART=0 skips it.
-M5="ssh -o HostKeyAlias=10.1.1.93 -o BatchMode=yes -o ConnectTimeout=8 chriskearney@${M5_HOST:-10.1.1.55}"
-VDM=/Users/chriskearney/darwin-lab-firstboot-007/native-control-src/macvdmtool
+M5="ssh -o BatchMode=yes -o ConnectTimeout=8 ${SF_J293_CONTROLLER:?set J293 controller}"
+# This path is embedded in privileged remote commands.
+[[ ${SF_J293_WORK:-} =~ ^/Users/[a-zA-Z0-9_-]+/darwin-lab-firstboot-007$ ]] || { echo "Set the reviewed SF_J293_WORK path" >&2; exit 2; }
+VDM=${SF_J293_WORK}/native-control-src/macvdmtool
 if [ "${SFVK_UART:-1}" = 1 ]; then
-  $M5 'mkdir -p ~/vk-serial' && scp -q -o HostKeyAlias=10.1.1.93 -o BatchMode=yes "$HERE/m5_uart_capture.py" \
-    "chriskearney@${M5_HOST:-10.1.1.55}:vk-serial/" || { echo "M5 not reachable: no capture, not running"; exit 4; }
+  $M5 'mkdir -p ~/vk-serial' && scp -q -o BatchMode=yes "$HERE/m5_uart_capture.py" \
+    "${SF_J293_CONTROLLER:?set J293 controller}:vk-serial/" || { echo "M5 not reachable: no capture, not running"; exit 4; }
   BENCH_WHO=$AGENT tools/bench.sh run $M5 "sudo -n $VDM serial" | tail -1
   # one reader only: an older capture still holding the device would take the bytes
   $M5 'for p in $(pgrep -f "[m]5_uart_capture.py"); do kill $p; done; true'
@@ -44,7 +46,7 @@ if [ "${SFVK_UART:-1}" = 1 ]; then
 fi
 ssh -o UserKnownHostsFile="$HOME/.ssh/known_hosts_m1_siliconforest" -o HostKeyAlias=m1-siliconforest \
     -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 \
-    "${SFVK_HOST:-root@10.1.1.211}" "
+    "${SFVK_HOST:?set guest login}" "
   sync
   n=\$(dmesg | wc -l)
   echo \"CAREFUL start \$(date -u +%T) dmesg_lines=\$n\"

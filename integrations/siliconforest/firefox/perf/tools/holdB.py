@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: MIT
 """FXPERF hold B: tab switches (virtual-seat Command-1..9 between 10 static tabs) with and without the Gecko
 profiler, 30 tabs idle + memory, then 3 warm start-ups (exec -> first presented frame) and one start-up profile."""
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[5]
 import json, re, sys, time
-sys.path.insert(0, '/home/chrisk/src/darwin-lab/runs/fxperf/tools')
+sys.path.insert(0, str(_SF_ROOT) + '/runs/fxperf/tools')
 from fxp import *
 
 TAG = sys.argv[1] if len(sys.argv) > 1 else 'B1'

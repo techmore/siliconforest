@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Own bounded CLI under caller-held gui.lock -> bench -> fresh coord gate."""
+import os as _sf_os
 import argparse,datetime,io,json,os,shlex,subprocess,tarfile
 from pathlib import Path
 
@@ -11,7 +12,7 @@ if not a.stage.name.startswith(('firefox-audio-lifecycle-stage-','firefox-codec-
 for name in ['manifest.json','compare-tests.py','cold-files.json']:
     if not (a.stage/name).is_file():raise ValueError('Incomplete stage: '+name)
 subprocess.run(['python3',str(repo/'integrations/siliconforest/finch/tools/coord-gate.py'),'--max-seconds','110'],cwd=repo,check=True)
-ssh=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=8','-o','UserKnownHostsFile=/home/chrisk/.ssh/known_hosts_m1_siliconforest','-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+ssh=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=8','-o','UserKnownHostsFile=' + _sf_os.path.expanduser('~/.ssh/known_hosts_m1_siliconforest'),'-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
 work='/private/var/db/sffinch/'+a.stage.name
 def log(message):
     with (repo/'runs/m1-coord/log.txt').open('a') as f:f.write(datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')+' CODEX '+message+'\n')

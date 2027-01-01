@@ -5,6 +5,7 @@
 Call only after checking the coordination log. Screen/GPU use needs gui.lock.
 The destination must not already exist; installed system paths are refused.
 """
+import os as _sf_os
 import argparse
 import hashlib
 import json
@@ -26,7 +27,7 @@ def main():
         raise ValueError('Destination must be a new directory inside /private/var/db/sffx/')
     ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'StrictHostKeyChecking=yes',
            '-o', 'HostKeyAlias=m1-siliconforest', '-o',
-           'UserKnownHostsFile=' + str(Path.home() / '.ssh/known_hosts_m1_siliconforest'), 'root@10.1.1.211']
+           'UserKnownHostsFile=' + str(Path.home() / '.ssh/known_hosts_m1_siliconforest'), 'root@' + _sf_os.environ['SF_HOST']]
     records = {}
     symlinks = {}
     for p in sorted(args.source.rglob('*')):

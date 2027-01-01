@@ -1,6 +1,11 @@
 <h1 align="center">SiliconForest</h1>
 
-<p align="center"><b>An open operating system on Darwin for Apple silicon. It boots natively on an M1 MacBook Pro and runs unmodified Mac apps.</b></p>
+<p align="center"><b>An open operating system on Darwin for Apple silicon. Upstream demonstrated native boot on the J293 M1 MacBook Pro.</b></p>
+
+**Fork target · [14-inch M1 Pro, J314s / T6000](docs/M1_PRO_COMPATIBILITY.md)**
+
+Run `make target` on Aurora Linux for a read-only match and `make plan` for outstanding
+requirements. Native boot on this board remains unverified. Do not install the J293 images.
 
 <p align="center">
   <a href="#what-is-this">What is this?</a> ·

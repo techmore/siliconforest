@@ -98,12 +98,12 @@ printf 'wrapper_start %s\nwrapper_staged %s\n' "$T0" "$T1" >> "$R/times.txt"
 printf 'kc=%s\nguest=%s\nslim=%s\nlauncher=%s\nbootargs=%s\n' "$KC" "$G" "${BS_SLIM:-1}" "${BS_LAUNCHER:-fast}" "$WAITS ${BS_BOOTARGS:-}" > "$R/bs-config.txt"
 # The controller's own phase times for this cycle: file times in its cycle directory, read only.
 # The cycle is the one whose inputs were verified between this boot's cycle_begin and cycle_end.
-W=/Users/chriskearney/darwin-lab-firstboot-007
+# This path is embedded in privileged remote commands.
+[[ ${SF_J293_WORK:-} =~ ^/Users/[a-zA-Z0-9_-]+/darwin-lab-firstboot-007$ ]] || { echo "Set the reviewed SF_J293_WORK path" >&2; exit 2; }
+W=${SF_J293_WORK}
 BEGIN=$(awk '$1=="cycle_begin"{print $2}' "$R/times.txt"); END=$(awk '$1=="cycle_end"{print $2}' "$R/times.txt")
 if [ -n "$BEGIN" ] && [ -n "$END" ]; then
-  M5_HOST=10.1.1.70
-  ssh -o HostKeyAlias=10.1.1.93 -o BatchMode=yes -o ConnectTimeout=2 chriskearney@10.1.1.127 true 2>/dev/null && M5_HOST=10.1.1.127
-  ssh -o HostKeyAlias=10.1.1.93 -o BatchMode=yes -o ConnectTimeout=10 "chriskearney@$M5_HOST" \
+  ssh -o BatchMode=yes -o ConnectTimeout=10 "${SF_J293_CONTROLLER:?set J293 controller}" \
     "sudo -n sh -c 'cd $W/pcie-m2-cycles && for d in \$(ls -td cycle-*/001 | head -12); do t=\$(stat -f %Fm \$d/verified-inputs.json 2>/dev/null) || continue; if awk -v t=\$t -v a=$BEGIN -v b=$END \"BEGIN{exit !(t>=a && t<=b)}\"; then find \$d -maxdepth 1 -type f ! -name \"*ioreg*\" ! -name \"source-*\" -exec stat -f \"%Fm %N\" {} + | sed \"s|\$d/||\" | sort -n; break; fi; done'" \
     > "$R/controller-times.txt" 2>/dev/null || echo "controller phase times not fetched" >&2
 fi

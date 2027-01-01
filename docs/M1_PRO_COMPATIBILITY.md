@@ -1,17 +1,23 @@
 # M1 Pro (J314s, T6000): what the code assumes and what blocks it
 
-State: 31 December 2026, for roadmap issue #24 (SF-A, shared Apple platform services).
-**The M1 Pro is not installable yet.** The [ARM64 stage diagnostic](../integrations/siliconforest/t6000-emulation/README.md)
-runs in QEMU with synthetic Apple device trees and stops in its own assembly loop.
-The [T6000 kernel probes](../integrations/siliconforest/t6000-kernel/README.md)
-build real XNU objects. The unprotected DEVELOPMENT kernel linked and ran through
-MMU setup in QEMU with [six driver bundles](../integrations/siliconforest/t6000-graphics/README.md).
-The generic emulator stops on CPU_OVRD. With the [EL2 register model](../integrations/siliconforest/t6000-loader/README.md), XNU reached PE_init_platform. The incomplete synthetic tree triggered a null read. Six lazy binder warnings
-remain. No driver ran. The [Aura stage-two test](../integrations/siliconforest/t6000-stage/README.md)
-links the SiliconForest loader with zero undefined symbols. Startup does not dispatch to it.
-The [secondary CPU tests](../integrations/siliconforest/t6000-smp/README.md) exercise the hold page.
-The [display check](../integrations/siliconforest/j314s-display/README.md) verifies boot geometry only.
-The release loader still rejects T6000. The protected kernel and native startup remain open.
+The development target is [MacBookPro18,3](../config/j314s.json). Run `make target`
+on the 10-core laptop to compare the Linux device tree, AIC, CPU clusters, UART and
+watchdog against this profile. Other configurations can differ. `make plan` reports
+the offline installation decision. The original `check` command still compares with J293.
+
+**Native boot remains blocked.** The release loader expects T8103. The pinned J293
+firmware, reset procedure and recovery records cannot certify T6000. The
+[recovery assessment](../integrations/siliconforest/j314s-recovery/) lists outstanding checks.
+The [first-core simulation](../integrations/siliconforest/j314s-first-core/) mounts the
+compact root and stops at LAUNCHD_LOAD_PROTECT. It models Apple registers in QEMU.
+`make j314s-kernel` builds a development link test only. It does not produce an installer.
+
+Run `make target-audit` to index tracked references by file and line. This includes
+historical reports, pinned controller copies and deliberate refusal tests. Numeric matches
+need review before changes. The shell bench scripts require explicit addresses.
+SF_HOST is the SiliconForest guest. SF_J293_LINUX and SF_J293_CONTROLLER are SSH
+destinations for the original bench only. SF_J293_WORK is its reviewed controller directory.
+Never substitute the laptop for a controller or redirect the old recovery flow to it.
 
 ```sh
 python3 tools/m1_host_inventory.py identify             # read only board and SoC names

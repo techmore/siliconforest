@@ -13,7 +13,7 @@
 # question it was meant to answer (do the data lines move under Linux?) is still open and
 # needs either a real recording by a person or a read of the live registers.
 #   BENCH_WHO=sound tools/bench.sh run integrations/siliconforest/m1-sound/aop/tools/linux_mic_pins.sh
-exec ssh -o HostKeyAlias=10.1.1.127 -o BatchMode=yes -o ConnectTimeout=15 chrisk@10.1.1.211 '
+exec ssh -o BatchMode=yes -o ConnectTimeout=15 ${SF_J293_LINUX:?set J293 Linux login} '
 sudo -n python3 - <<PY
 import os, time, collections
 REG = "/sys/kernel/debug/regmap/24a820000.pinctrl/registers"

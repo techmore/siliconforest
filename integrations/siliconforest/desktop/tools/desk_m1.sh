@@ -40,8 +40,8 @@
 #                                          wait for SiliconForest with .next and the inject directory (gui.lock first)
 set -euo pipefail
 SF=(ssh -o UserKnownHostsFile="$HOME/.ssh/known_hosts_m1_siliconforest" -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes
-    -o HostKeyAlias=m1-siliconforest -o BatchMode=yes -o ConnectTimeout=6 root@10.1.1.211)
-LX=(ssh -o HostKeyAlias=10.1.1.127 -o BatchMode=yes -o ConnectTimeout=6 chrisk@10.1.1.211)
+    -o HostKeyAlias=m1-siliconforest -o BatchMode=yes -o ConnectTimeout=6 root@${SF_HOST:?set guest host})
+LX=(ssh -o BatchMode=yes -o ConnectTimeout=6 ${SF_J293_LINUX:?set J293 Linux login})
 D=/usr/bin/chonkstep-darwin-desktop
 state() {
   "${SF[@]}" "ls -la $D $D.next /private/var/db/desktop-* /usr/bin/chonkstep-dock 2>&1 | grep -v '^total'; ls -d /private/var/run/gpu-desktop/inject 2>&1;

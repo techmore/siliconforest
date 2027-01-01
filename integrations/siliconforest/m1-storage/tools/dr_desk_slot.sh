@@ -133,8 +133,8 @@ if [ "${DR_PLAIN:-0}" = 1 ] || [ -n "${DR_STAGE1_GO:-}" ]; then
     # e2fsck -fn returns 4 until they are reused or repaired. Accepted ONLY when a scan from Linux now finds no
     # such inode that the scan of before (DR_FSCK_OLD_SCAN) does not list, every inode e2fsck calls garbage lies
     # in an inode-table block that is more than half such inodes, and e2fsck says nothing else.
-    scp -q -o HostKeyAlias=10.1.1.127 -o BatchMode=yes "$HERE/tools/sf_freed_inode_repair.py" chrisk@10.1.1.211:/tmp/sf_freed_inode_repair.py \
-      && ssh -o HostKeyAlias=10.1.1.127 -o BatchMode=yes -o ConnectTimeout=8 chrisk@10.1.1.211 'sudo -n python3 -I -B /tmp/sf_freed_inode_repair.py scan /dev/nvme0n1p3' > "runs/m1-storage/$N-freed-inode-scan.txt" 2>&1 \
+    scp -q -o BatchMode=yes "$HERE/tools/sf_freed_inode_repair.py" ${SF_J293_LINUX:?set J293 Linux login}:/tmp/sf_freed_inode_repair.py \
+      && ssh -o BatchMode=yes -o ConnectTimeout=8 ${SF_J293_LINUX:?set J293 Linux login} 'sudo -n python3 -I -B /tmp/sf_freed_inode_repair.py scan /dev/nvme0n1p3' > "runs/m1-storage/$N-freed-inode-scan.txt" 2>&1 \
       || stop "$N: the freed-inode scan could not be run from Linux; all storage boots stopped"
     python3 -I -B - "$DR_FSCK_OLD_SCAN" "runs/m1-storage/$N-freed-inode-scan.txt" "runs/m1-storage/$N-wcheck.txt" <<'PY' | tee -a "$V"
 import re, sys

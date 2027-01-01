@@ -29,7 +29,7 @@ ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../../../.." && pwd); cd "$ROOT"
 export PATH=$HOME/.nix-profile/bin:$PATH
 A=integrations/siliconforest/activity-monitor; W=runs/sf-actmon; ST=$W/stage; F=System/Library/Frameworks
 APP=${SF_ACTMON_APP:-private/mac-apps/m5-26.5.2/Activity Monitor.app}
-SF_HOST=${SF_HOST:-10.1.1.211}; SF_KNOWN=${SF_KNOWN:-$HOME/.ssh/known_hosts_m1_siliconforest}
+SF_HOST=${SF_HOST:?set guest host}; SF_KNOWN=${SF_KNOWN:-$HOME/.ssh/known_hosts_m1_siliconforest}
 SSH=(ssh -o UserKnownHostsFile="$SF_KNOWN" -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o HostKeyAlias=m1-siliconforest
      -o PasswordAuthentication=no -o BatchMode=yes -o ConnectTimeout=6 -o ServerAliveInterval=10 "root@$SF_HOST")
 TP=/private/var/db/sfam

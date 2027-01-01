@@ -12,7 +12,7 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd)
 SSH=(ssh -o UserKnownHostsFile="$HOME/.ssh/known_hosts_m1_siliconforest" -o HostKeyAlias=m1-siliconforest
-     -o StrictHostKeyChecking=yes -o ConnectTimeout=15 "${SFVK_HOST:-root@10.1.1.211}")
+     -o StrictHostKeyChecking=yes -o ConnectTimeout=15 "${SFVK_HOST:?set guest login}")
 D=/private/var/db/sfcts
 # group name = the case-name prefix in the mustpass lists
 CTS_GROUPS="info api.smoke api.object_management.single memory.allocation.basic synchronization.basic

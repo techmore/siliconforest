@@ -13,7 +13,7 @@ set -uo pipefail
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd); cd "$ROOT"
 CLIPS="bbb-1080p-h264-10s:mp4 bbb-1080p-hevc-10s:mp4 bbb-1080p-vp9-10s:webm"
 SSH=(ssh -o UserKnownHostsFile="$HOME/.ssh/known_hosts_m1_siliconforest" -o HostKeyAlias=m1-siliconforest
-     -o StrictHostKeyChecking=yes -o ConnectTimeout=15 root@10.1.1.211)
+     -o StrictHostKeyChecking=yes -o ConnectTimeout=15 root@${SF_HOST:?set guest host})
 case "${1:-}" in
 push)
   W=$(mktemp -d); mkdir -p "$W/bin" "$W/rec"

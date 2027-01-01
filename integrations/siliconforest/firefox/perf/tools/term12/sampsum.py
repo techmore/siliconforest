@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """sampsum.py <sample.txt> [thread-substring] [min]: per thread busy/wait, and for one thread the inclusive counts of
 named frames (our libraries' symbols; XUL ??? collapsed), the top of stack (self) counts."""
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[6]
 import collections, re, sys
-sys.path.insert(0, '/home/chrisk/src/darwin-lab/integrations/siliconforest/firefox/perf/tools')
+sys.path.insert(0, str(_SF_ROOT) + '/integrations/siliconforest/firefox/perf/tools')
 from sampleparse import parse, WAIT
 path = sys.argv[1]; want = sys.argv[2] if len(sys.argv) > 2 else 'MainThread'; mn = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 ths = parse(path)

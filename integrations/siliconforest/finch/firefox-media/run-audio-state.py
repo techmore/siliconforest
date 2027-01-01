@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Cold-copy and run only our bounded M1 HAL client; caller holds bench."""
+import os as _sf_os
 import argparse
 from datetime import datetime,timezone
 import hashlib
@@ -45,7 +46,7 @@ def main():
             '--source',str(a.stage),'--destination',dest,'--receipt',str(a.stage/'cold-receipt.json')],cwd=repo,check=True)
         ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8',
              '-o','UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),
-             '-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+             '-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
         script='''import os,json,subprocess,hashlib,time
 from pathlib import Path
 root=Path(DEST)

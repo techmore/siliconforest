@@ -6,6 +6,7 @@ Call under gui.lock or core.lock. Every archived file is read before --apply
 can remove its exact remote run directory. Never removes tools, providers,
 installed applications, owner profiles, or a run referenced by a live process.
 """
+import os as _sf_os
 import argparse
 import hashlib
 import json
@@ -76,7 +77,7 @@ print(json.dumps({'removed':True,'available_before':before,'available_after':aft
 '''
     ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8',
          '-o','HostKeyAlias=m1-siliconforest','-o',
-         'UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),'root@10.1.1.211']
+         'UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),'root@' + _sf_os.environ['SF_HOST']]
     script=script.replace('__REMOTE_RUN__',repr(remote))
     result=subprocess.run(ssh+['python3 -'],input=script,
                           capture_output=True,text=True,timeout=60)

@@ -11,7 +11,7 @@
 # SSH: the M1's SiliconForest host key (~/.ssh/known_hosts_m1_siliconforest), strict checking.
 set -euo pipefail
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
-M1=${SFVK_HOST:-root@10.1.1.211}
+M1=${SFVK_HOST:?set guest login}
 SSH=(ssh -o UserKnownHostsFile="$HOME/.ssh/known_hosts_m1_siliconforest" -o HostKeyAlias=m1-siliconforest
      -o StrictHostKeyChecking=yes -o ConnectTimeout=15 "$M1")
 D=/private/var/db/sfvk

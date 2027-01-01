@@ -50,7 +50,7 @@ export PATH=$HOME/.nix-profile/bin:$PATH
 T=integrations/siliconforest/terminal-app; W=runs/sf-terminal; ST=$W/stage; IN=$W/install; C=integrations/siliconforest/macos-compat
 APP=${SF_TERMINAL_APP:-private/terminal-app/m5-26.5.2/Terminal.app}
 BASE=${SF_BASE:-runs/sf-gaps/m1root}; F=System/Library/Frameworks
-SF_HOST=${SF_HOST:-10.1.1.211}; SF_KNOWN=${SF_KNOWN:-$HOME/.ssh/known_hosts_m1_siliconforest}
+SF_HOST=${SF_HOST:?set guest host}; SF_KNOWN=${SF_KNOWN:-$HOME/.ssh/known_hosts_m1_siliconforest}
 SSH=(ssh -o UserKnownHostsFile="$SF_KNOWN" -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o HostKeyAlias=m1-siliconforest
      -o PasswordAuthentication=no -o BatchMode=yes -o ConnectTimeout=6 -o ServerAliveInterval=10 "root@$SF_HOST")
 nb() { (cd "$1" && nix-build --extra-experimental-features 'nix-command flakes' --no-out-link "${@:2}" 2>/dev/null | tail -1); }

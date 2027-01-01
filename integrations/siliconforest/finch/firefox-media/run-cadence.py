@@ -5,6 +5,7 @@
 control cold-copies a fresh packet; browser uses its recorded cold receipt.
 No system installs, owner profile, input or process control outside our family.
 """
+import os as _sf_os
 import argparse
 from datetime import datetime,timezone
 import json
@@ -65,7 +66,7 @@ out=a.stage/('target-'+a.phase)
 out.mkdir()
 ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8',
      '-o','UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),
-     '-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+     '-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
 receipt=a.stage/'target-cold-verified.json'
 result=None
 collection_error=None

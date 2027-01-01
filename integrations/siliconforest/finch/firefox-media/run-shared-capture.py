@@ -7,6 +7,7 @@ Each codec receives a separate cold prefix:
 executing H264 can lower PAC instructions in loaded files before HEVC starts.
 Never relax cold hashing or reuse those hot images as pristine bytes.
 """
+import os as _sf_os
 import argparse
 from datetime import datetime, timezone
 import json
@@ -31,7 +32,7 @@ if a.capture_buffers and any(t['env'].get('SF_VT_CAPTURE_BUFFERS')!=str(a.captur
     raise ValueError('Capture pool request must be frozen in the manifest')
 ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8',
      '-o','UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),
-     '-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+     '-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
 def log(message):
     with (repo/'runs/m1-coord/log.txt').open('a') as f:
         f.write(datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')+' CODEX '+message+'\n')

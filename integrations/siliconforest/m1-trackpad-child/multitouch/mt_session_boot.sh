@@ -7,7 +7,7 @@
 # which git ignores). Prints the driver's MT lines and the two self-test results afterwards.
 #   MT_DRY_RUN=1       only write the combined guest script and show the staging list
 #   MT_PRELUDE_ONLY=1  run the self-test without the desktop session (about three minutes)
-# On the shared bench: flock /home/chrisk/src/darwin-lab/runs/bench.lock <this command>
+# On the shared bench: flock "$SF_REPO"/runs/bench.lock <this command>
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd); cd "$ROOT"
 N=${1:?name}; KC=${2:?kernel collection store path}; EXTRA=${3:-}

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """stripmontage.py <strip.bin> <first> <count> <out.png> [y0 y1]: frames side by side (each 32 px wide, 2 px gap)"""
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[6]
 import sys
-sys.path.insert(0, '/home/chrisk/src/darwin-lab/runs/sf-term12/tools')
+sys.path.insert(0, str(_SF_ROOT) + '/runs/sf-term12/tools')
 from stripcheck import frames
 from PIL import Image
 path, first, count, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]

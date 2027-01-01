@@ -5,6 +5,7 @@
 No selected provider, owner profile, input, output device or kernel is changed.
 Do not run across another agent's announced guarded work or presentation series.
 """
+import os as _sf_os
 import argparse
 from datetime import datetime,timezone
 import hashlib
@@ -89,7 +90,7 @@ def main():
     dest='/private/var/db/sffx/'+stage.name
     ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8',
          '-o','UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),
-         '-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+         '-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
     def note(message):
         with (REPO/'runs/m1-coord/log.txt').open('a') as f:
             f.write(datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')+' CODEX '+message+'\n')

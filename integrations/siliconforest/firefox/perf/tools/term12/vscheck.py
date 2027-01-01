@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """vscheck.py <run-dir>...: stripcheck over the page area only (below the content top, which differs with bars)."""
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[6]
 import sys, json, collections
-sys.path.insert(0, '/home/chrisk/src/darwin-lab/runs/sf-term12/tools')
+sys.path.insert(0, str(_SF_ROOT) + '/runs/sf-term12/tools')
 from stripcheck import frames, analyse
 for d in sys.argv[1:]:
     n = moved = 0; last = None; bad = []; top = None

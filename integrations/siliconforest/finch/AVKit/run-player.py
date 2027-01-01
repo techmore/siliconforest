@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Run our staged player under caller-held gui.lock/bench, retaining AVD counters."""
+import os as _sf_os
 import argparse,datetime,io,json,os,shlex,subprocess,tarfile
 from pathlib import Path
 
@@ -12,7 +13,7 @@ def main():
  if not a.stage.name.startswith('avkit-real-player-stage-'):raise ValueError('Fresh owned player stage required')
  for name in ['manifest.json','compare-tests.py','cold-hashes.json']:
   if not (a.stage/name).is_file():raise ValueError('Incomplete stage: '+name)
- ssh=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=8','-o','UserKnownHostsFile=/home/chrisk/.ssh/known_hosts_m1_siliconforest','-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+ ssh=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=8','-o','UserKnownHostsFile=' + _sf_os.path.expanduser('~/.ssh/known_hosts_m1_siliconforest'),'-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
  remote='/private/var/db/sffinch/'+a.stage.name
  def log(message):
   with (repo/'runs/m1-coord/log.txt').open('a') as f:f.write(datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')+' CODEX-AVKIT '+message+'\n')

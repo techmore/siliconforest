@@ -11,14 +11,11 @@ N=${1:?candidate number}; RUNTIME=${2:-120}
 export PATH=$HOME/.nix-profile/bin:$PATH
 ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
 SRC=integrations/siliconforest/m1-apcie-host; RUN=runs/m1-desktop-010
-NAME=pcie-enum-candidate-$N; W=/Users/chriskearney/darwin-lab-firstboot-007
-SSH="ssh -o HostKeyAlias=10.1.1.93 -o BatchMode=yes"
-if [ -z "${M5_HOST:-}" ]; then
-  M5_HOST=10.1.1.70
-  # the controller answers on the dock Ethernet (.127), or on Wi-Fi as .70 or .93, whichever it has
-  for h in 10.1.1.55 10.1.1.93 10.1.1.70 10.1.1.127; do $SSH -o ConnectTimeout=2 chriskearney@$h true 2>/dev/null && M5_HOST=$h; done
-fi
-export M5_HOST; M5=chriskearney@$M5_HOST
+# This path is embedded in privileged remote commands.
+[[ ${SF_J293_WORK:-} =~ ^/Users/[a-zA-Z0-9_-]+/darwin-lab-firstboot-007$ ]] || { echo "Set the reviewed SF_J293_WORK path" >&2; exit 2; }
+NAME=pcie-enum-candidate-$N; W=${SF_J293_WORK}
+SSH="ssh -o BatchMode=yes"
+M5=${SF_J293_CONTROLLER:?set J293 controller}
 R=$RUN/pcie-enum-attempt-$N
 now() { date +%s.%N; }
 
@@ -149,8 +146,7 @@ main "$@"; exit $?
 #                         (path relative to the tree's root). The quiet boot uses both:
 #                         integrations/siliconforest/m1-quiet-boot/quiet-boot.patch and the boot
 #                         picture (tools/gpu_desktop.sh shows how)
-#   M5_HOST=<address>     controller address (default: 10.1.1.127 dock Ethernet when it
-#                         answers, else 10.1.1.70 Wi-Fi)
+#   SF_J293_CONTROLLER and SF_J293_WORK must identify the reviewed J293 bench.
 #
 # Chained boots
 # PCIE_CHAIN=1, when this script took the bench through tools/bench.sh: the cycle ends with the

@@ -4,7 +4,7 @@
 # disconnected in hardware while the lid is closed.) Asks the M1's own Linux for its lid
 # switch state. Run through the bench queue:
 #   BENCH_WHO=sound tools/bench.sh run integrations/siliconforest/m1-sound/aop/tools/linux_lid.sh
-exec ssh -o HostKeyAlias=10.1.1.127 -o BatchMode=yes -o ConnectTimeout=15 chrisk@10.1.1.211 '
+exec ssh -o BatchMode=yes -o ConnectTimeout=15 ${SF_J293_LINUX:?set J293 Linux login} '
 echo "== input devices with a switch"; awk "BEGIN{RS=\"\"} /SW=/ {print; print \"--\"}" /proc/bus/input/devices
 echo "== lid switch state (EVIOCGSW bit 0: 1 = closed)"
 sudo -n python3 - <<PY

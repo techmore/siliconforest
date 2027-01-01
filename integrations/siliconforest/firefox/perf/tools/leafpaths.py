@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Most common caller chains of a leaf function in one thread: leafpaths.py <prof.gz> <pid> <thread> <leaf-substr> [depth]"""
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[5]
 import collections, gzip, json, sys
-sys.path.insert(0, '/home/chrisk/src/darwin-lab/runs/fxperf/tools')
+sys.path.insert(0, str(_SF_ROOT) + '/runs/fxperf/tools')
 import gprof
 d = gprof.load(sys.argv[1]); pid = int(sys.argv[2]); tname = sys.argv[3]; leaf = sys.argv[4]; depth = int(sys.argv[5]) if len(sys.argv) > 5 else 8
 cache = json.loads(gprof.CACHE.read_text())

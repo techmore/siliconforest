@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: MIT
 """FXPERF hold A: idle example.com + idle cnn.com in my own Firefox: per-thread CPU/wakeups, frame trace,
 Gecko profiles (all processes), sample(1) stacks, renderer captures, memory reports + region maps."""
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[5]
 import json, sys, time
-sys.path.insert(0, '/home/chrisk/src/darwin-lab/runs/fxperf/tools')
+sys.path.insert(0, str(_SF_ROOT) + '/runs/fxperf/tools')
 from fxp import *
 
 TAG = sys.argv[1] if len(sys.argv) > 1 else 'A1'

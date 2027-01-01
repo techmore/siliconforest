@@ -5,6 +5,7 @@
 No launcher/manifest/provider changes. FX rolls selection back if this gate or
 the required inspection of both actual GPU captures fails.
 """
+import os as _sf_os
 import argparse
 from datetime import datetime,timezone
 import json
@@ -28,7 +29,7 @@ def main():
     dest='/private/var/db/sffx/'+stage.name
     ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8',
          '-o','UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),
-         '-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+         '-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
     subprocess.run(['python3',str(repo/'integrations/siliconforest/firefox/put.py'),
                     '--source',str(stage),'--destination',dest,
                     '--receipt',str(stage/'target-cold-verified.json')],cwd=repo,check=True)

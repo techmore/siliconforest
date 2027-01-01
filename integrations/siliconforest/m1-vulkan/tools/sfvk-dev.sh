@@ -23,6 +23,6 @@ python3 "$HERE/../../m1-mesa-asahi/tools/cs-rehash.py" "$f" >/dev/null
 python3 "$HERE/../../m1-mesa-asahi/tools/cs-rehash.py" --check "$f"
 sum=$(sha256sum "$f" | cut -d' ' -f1)
 SSH=(ssh -o UserKnownHostsFile="$HOME/.ssh/known_hosts_m1_siliconforest" -o HostKeyAlias=m1-siliconforest
-     -o StrictHostKeyChecking=yes -o ConnectTimeout=15 "${SFVK_HOST:-root@10.1.1.211}")
+     -o StrictHostKeyChecking=yes -o ConnectTimeout=15 "${SFVK_HOST:?set guest login}")
 "${SSH[@]}" "cd $D/lib && { [ -e libvulkan_asahi.dylib.nix ] || cp -p libvulkan_asahi.dylib libvulkan_asahi.dylib.nix; } && cat > libvulkan_asahi.dylib.new" < "$f"
 "${SSH[@]}" "cd $D/lib && s=\$(shasum -a 256 libvulkan_asahi.dylib.new | cut -d' ' -f1) && [ \"\$s\" = $sum ] && mv libvulkan_asahi.dylib.new libvulkan_asahi.dylib && echo 'dev libvulkan_asahi.dylib $sum'"

@@ -6,6 +6,7 @@ No manifest, launcher, canonical provider, daemon or process is changed.
 Caller holds bench and has announced the two-minute staging notice.
 The packet includes cold-files.json and a recorded not-before.json deadline.
 """
+import os as _sf_os
 import argparse
 from datetime import datetime, timezone
 import json
@@ -60,7 +61,7 @@ print(json.dumps(receipt))
 '''
 ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8',
      '-o','UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),
-     '-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+     '-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
 r=subprocess.run(ssh+[shlex.join(['python3','-c',script,remote])],capture_output=True,text=True,timeout=60)
 (a.stage.parent/(a.stage.name+'-install.stdout')).write_text(r.stdout)
 (a.stage.parent/(a.stage.name+'-install.stderr')).write_text(r.stderr)

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Own no-input Firefox PCM/state controls, caller-held gui.lock then bench."""
+import os as _sf_os
 import argparse
 from datetime import datetime,timezone
 import json
@@ -29,7 +30,7 @@ def main():
     note('gui.lock: own Firefox audio states <=170s; no input, '+('one installed-clock profile' if a.installed_clock else 'two fresh profiles')+', per-element volume/mute/pause/tab-close only; reporter disabled.')
     ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8',
          '-o','UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),
-         '-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+         '-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
     dest='/private/var/db/sffx/'+stage.name;results=[]
     try:
         subprocess.run(['python3',str(repo/'integrations/siliconforest/firefox/put.py'),

@@ -6,6 +6,7 @@ Run from the repository root, under gui.lock and tools/bench.sh. The owner has
 authorized these media paths; this never installs kernels or core libraries.
 Export coverage is not ABI proof: choose a previously exercised variant first.
 """
+import os as _sf_os
 import argparse
 from datetime import datetime, timezone
 import fcntl
@@ -24,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 COORD = Path('runs/m1-coord')
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8',
        '-o', 'UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),
-       '-o', 'HostKeyAlias=m1-siliconforest', 'root@10.1.1.211']
+       '-o', 'HostKeyAlias=m1-siliconforest', 'root@' + _sf_os.environ['SF_HOST']]
 
 
 def log(message):

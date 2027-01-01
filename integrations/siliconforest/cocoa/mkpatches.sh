@@ -1,4 +1,5 @@
 #!/bin/bash
+SF_REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) || exit 1
 # SPDX-License-Identifier: MIT
 # Regenerates ./patches from the patchwork trees under runs/cocoa/patchwork (not committed;
 # docs/roadmap/issues/SF-U-cocoa.md says how to rebuild them): a/ the pin, frozen trees after each
@@ -7,7 +8,7 @@
 # set a file belongs to one patch. Every file of a patch must be in every tree (copy the pin's
 # version into the frozen trees when a set starts to touch a file the trees lacked).
 #   bash integrations/siliconforest/cocoa/mkpatches.sh
-cd /home/chrisk/src/darwin-lab/runs/cocoa/patchwork; P=/home/chrisk/src/darwin-lab/integrations/siliconforest/cocoa/patches
+cd "$SF_REPO"/runs/cocoa/patchwork; P="$SF_REPO"/integrations/siliconforest/cocoa/patches
 # a/ = the pin, c/ = after patches 0001-0015 (the first agent's work, frozen), b/ = now.
 # mkpatch: a -> c (do not edit c/). mknew: c -> b, the patches from 0016 on; a file belongs to one of them.
 mkpatch(){ out=$1; shift; : > $P/$out; for f in "$@"; do diff -uN --label a/$f --label b/$f a/$f c/$f >> $P/$out; done; echo "$out $(wc -l < $P/$out)"; }
@@ -49,7 +50,7 @@ mkty 0030-windowserver-app-id-without-bundle-identifier.patch src/Frameworks/Win
 mkty 0031-appkit-popup-button-content-bindings.patch $A/NSPopUpButton.m
 mkty 0032-appkit-measured-sizes-remembered.patch $A/NSStringDrawer.h $A/NSStringDrawer.m
 mkty 0033-appkit-scroller-look-macos26.patch $A/NSScroller.m $A/NSInterfacePart/SFControlDrawing.m
-( cd /home/chrisk/src/darwin-lab/runs/cocoa/patchwork; diff -rq e b ) | sed 's/^/differs from e: /'
+( cd "$SF_REPO"/runs/cocoa/patchwork; diff -rq e b ) | sed 's/^/differs from e: /'
 # f/ = after patches 0001-0033 (frozen). mkperf: f -> g, the Terminal.app stream's third set (0034 to 0039).
 mkperf(){ out=$1; shift; : > $P/$out; for f in "$@"; do diff -uN --label a/$f --label b/$f f/$f g/$f >> $P/$out; done; echo "$out $(wc -l < $P/$out)"; }
 # g/ = after patches 0001-0039 (frozen). mkg: g -> h, the Terminal.app stream's fourth set (0040 to 0050).
@@ -60,7 +61,7 @@ mkperf 0036-windowserver-present-on-release-tab-toplevel.patch src/Frameworks/Wi
 mkperf 0037-onyx2d-font-by-name-once.patch src/Frameworks/Onyx2D/O2Font_ttf.m
 mkperf 0038-appkit-found-with-terminal-3.patch $A/NSFoundWithTerminalAdditions.m $A/NSFontFamily.m
 mkperf 0039-appkit-window-tabs.patch $A/NSWindowTabbing.m $A/NSWindow.m $A/NSThemeFrame.m $A/NSMacOS26Additions.m
-( cd /home/chrisk/src/darwin-lab/runs/cocoa/patchwork; diff -rq f g ) | sed 's/^/differs from f: /'
+( cd "$SF_REPO"/runs/cocoa/patchwork; diff -rq f g ) | sed 's/^/differs from f: /'
 mkg 0040-appkit-dirty-rects-as-drawn.patch $A/NSView.m
 mkg 0041-appkit-windows-opaque-untitled-sheets.patch $A/NSWindow.m $A/NSThemeFrame.m
 mkg 0042-tip-onyx2d-icns-png-entries.patch src/Frameworks/Onyx2D/O2ImageSource_ICNS.m
@@ -72,7 +73,7 @@ mkg 0047-appkit-bindings-write-back.patch $A/NSControl.m $A/NSController/NSContr
 mkg 0048-appkit-find-bar.patch $A/NSTextFinder.m $A/NSMacOS26Additions.m $A/NSMacOS26Additions.h $A/NSResponder.m
 mkg 0049-appkit-font-lookups-remembered.patch $A/O2Font_FT.m $A/NSMutableAttributedString.m
 mkg 0050-appkit-tab-view-macos26.patch $A/NSInterfacePart/NSGraphicsStyle.m
-( cd /home/chrisk/src/darwin-lab/runs/cocoa/patchwork; diff -rq g h ) | sed 's/^/differs from g: /'
+( cd "$SF_REPO"/runs/cocoa/patchwork; diff -rq g h ) | sed 's/^/differs from g: /'
 # h/ = after patches 0001-0050 (frozen, 15 November). mkh: h -> b, the Terminal.app stream's fifth set (0051 on).
 mkh(){ out=$1; shift; : > $P/$out; for f in "$@"; do diff -uN --label a/$f --label b/$f h/$f b/$f >> $P/$out; done; echo "$out $(wc -l < $P/$out)"; }
 mkh 0051-appkit-draw-once.patch $A/NSWindowMenuStrip.m $A/NSMenu.subproj/NSMenuView.m $A/NSWindowTabbing.m
@@ -84,4 +85,4 @@ mkh 0056-appkit-print-to-pdf-help.patch $A/NSDisplay.m $A/NSPrintOperation.m $A/
 mkh 0057-appkit-rects-outside-display.patch $A/NSView.m
 mkh 0058-windowserver-activation-configure-timing.patch src/Frameworks/WindowServer/rpc_wayland.c
 mkh 0059-appkit-found-walking-the-menus.patch $A/NSFoundWithTerminalAdditions.m $A/NSCell.m $A/NSAttributedString.m $A/NSKeyValueBinding/NSBinder.m $A/NSKeyValueBinding/NSMultipleValueBinder.m $A/NSButton.m
-( cd /home/chrisk/src/darwin-lab/runs/cocoa/patchwork; diff -rq h b ) | sed 's/^/differs from h: /'
+( cd "$SF_REPO"/runs/cocoa/patchwork; diff -rq h b ) | sed 's/^/differs from h: /'

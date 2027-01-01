@@ -8,7 +8,7 @@
 # machine idles cool is in manual mode, one at 0 rpm / target 0 is the SMC's.
 set -uo pipefail
 LABEL=${1:-now}; COUNT=${2:-1}; GAP=${3:-0}
-ssh -o HostKeyAlias=10.1.1.127 -o BatchMode=yes -o ConnectTimeout=10 chrisk@10.1.1.211 "
+ssh -o BatchMode=yes -o ConnectTimeout=10 ${SF_J293_LINUX:?set J293 Linux login} "
   h=\$(grep -l macsmc_hwmon /sys/class/hwmon/hwmon*/name | head -1 | xargs dirname)
   i=0
   while [ \$i -lt $COUNT ]; do

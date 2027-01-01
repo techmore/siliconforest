@@ -4,6 +4,7 @@
 
 Caller must hold gui.lock and tools/bench.sh. No installed mutation or input.
 """
+import os as _sf_os
 import argparse,io,json,os,shlex,subprocess,tarfile
 from datetime import datetime,timezone
 from pathlib import Path
@@ -14,7 +15,7 @@ for name in ['load.py','cold-files.json','providers.json']:
 if not a.stage.name.startswith('quicktime-') or not a.stage.name.replace('-','').isalnum():raise ValueError('Named QuickTime stage required')
 repo=Path(__file__).resolve().parents[4]
 subprocess.run(['python3',str(repo/'integrations/siliconforest/finch/tools/coord-gate.py')],check=True)
-ssh=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=8','-o','UserKnownHostsFile=/home/chrisk/.ssh/known_hosts_m1_siliconforest','-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+ssh=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=8','-o','UserKnownHostsFile=' + _sf_os.path.expanduser('~/.ssh/known_hosts_m1_siliconforest'),'-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
 remote='/private/var/db/sffinch/'+a.stage.name
 buf=io.BytesIO()
 with tarfile.open(fileobj=buf,mode='w',dereference=False) as tar:

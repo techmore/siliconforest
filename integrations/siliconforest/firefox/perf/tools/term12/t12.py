@@ -1,15 +1,18 @@
 """FXLEAD workstation driver: gui.lock holds, own Firefox launches, renderer captures, tile checker."""
+import os as _sf_os
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[6]
 import fcntl, gzip, io, json, os, subprocess, sys, time
 from contextlib import contextmanager
 from pathlib import Path
 
-REPO = Path('/home/chrisk/src/darwin-lab')
+REPO = Path(str(_SF_ROOT))
 LOG = REPO / 'runs/m1-coord/log.txt'
 LOCK = REPO / 'runs/m1-coord/gui.lock'
 CAPS = REPO / 'runs/sf-term12/caps'
 SSH = ['ssh', '-o', 'UserKnownHostsFile=' + os.path.expanduser('~/.ssh/known_hosts_m1_siliconforest'),
        '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'StrictHostKeyChecking=yes', '-o', 'HostKeyAlias=m1-siliconforest',
-       '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'root@10.1.1.211']
+       '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'root@' + _sf_os.environ['SF_HOST']]
 PY = '/opt/homebrew/bin/python3'
 M1 = PY + ' /private/var/db/sft12/tools/t12_m1.py'
 INJ = '/private/var/run/gpu-desktop/inject'

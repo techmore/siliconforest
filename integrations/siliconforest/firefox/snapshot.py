@@ -30,7 +30,7 @@ with tarfile.open(fileobj=sys.stdout.buffer,mode='w|gz',dereference=False) as ou
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--host', default='root@10.1.1.211')
+    ap.add_argument('--host', required=True)
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--root', action='append', help='provider directories; default includes /lib')
     args = ap.parse_args()

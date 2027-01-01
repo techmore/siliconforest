@@ -3,8 +3,10 @@
 """FXPERF hold C: one page idle WITHOUT Marionette (URL on the command line), presented frames, per-thread CPU,
 Gecko profile from start-up (dumped at Command-Q), sample of the parent, region map.
 holdC.py <tag> <url> [mode: installed-perf|private-gpu] [settle s] [extra env KEY=VAL,...]"""
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[5]
 import json, re, sys, time
-sys.path.insert(0, '/home/chrisk/src/darwin-lab/runs/fxperf/tools')
+sys.path.insert(0, str(_SF_ROOT) + '/runs/fxperf/tools')
 from fxp import *
 
 TAG, URL = sys.argv[1], sys.argv[2]

@@ -1,17 +1,20 @@
 # SPDX-License-Identifier: MIT
 """FXPERF workstation helpers: gui.lock holds, ssh to the M1, own-Firefox launch/quit, captures."""
+import os as _sf_os
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[5]
 import fcntl, gzip, io, os, re, signal, subprocess, sys, time
 from contextlib import contextmanager
 from pathlib import Path
 
-REPO = Path('/home/chrisk/src/darwin-lab')
+REPO = Path(str(_SF_ROOT))
 OUT = REPO / 'runs/fxperf'
 LOG = REPO / 'runs/m1-coord/log.txt'
 LOCK = REPO / 'runs/m1-coord/gui.lock'
 KEYS = REPO / 'integrations/siliconforest/terminal-app/tools/sf_keys.py'
 SSH = ['ssh', '-o', 'UserKnownHostsFile=' + os.path.expanduser('~/.ssh/known_hosts_m1_siliconforest'),
        '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'StrictHostKeyChecking=yes', '-o', 'HostKeyAlias=m1-siliconforest',
-       '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'root@10.1.1.211']
+       '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'root@' + _sf_os.environ['SF_HOST']]
 B = '/private/var/db/sffxperf'
 T = 'python3 %s/tools/fxperf_m1.py' % B
 MN = 'python3 %s/tools/fxperf_mn.py' % B

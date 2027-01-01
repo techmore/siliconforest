@@ -1,7 +1,9 @@
 """workstation: M1-side TERM12 commands in ONE gui.lock hold, then fetch their log directories.
 runm1.py <minutes> <hold-title> '<tool.py> <args...>' ...   (each tool's first argument is its run name = log dir)"""
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[6]
 import shlex, subprocess, sys, time
-sys.path.insert(0, '/home/chrisk/src/darwin-lab/runs/sf-term12/tools')
+sys.path.insert(0, str(_SF_ROOT) + '/runs/sf-term12/tools')
 import t12 as F
 minutes, title = float(sys.argv[1]), sys.argv[2]; specs = [shlex.split(a) for a in sys.argv[3:]]
 W = F.REPO / 'runs/sf-term12'

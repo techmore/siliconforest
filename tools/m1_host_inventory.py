@@ -458,10 +458,21 @@ def load(source: Path, *, identity_only=False) -> dict:
     return identify(tree) if identity_only else inventory(tree, parts)
 
 
+def target_check(facts: dict) -> dict:
+    """Compare structural facts only. Matching never authorizes an installation."""
+    profile = read_json(Path(__file__).resolve().parents[1] / 'config/j314s.json')
+    expected = flatten(profile['inventory'])
+    observed = flatten(facts)
+    mismatch = {k: {'expected': v, 'observed': observed.get(k)}
+                for k, v in expected.items() if observed.get(k) != v}
+    return {'target': profile['roles']['target'], 'status': 'BLOCKED' if mismatch else 'MATCH',
+            'different': mismatch, 'execution_permitted': False}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('inventory', 'check', 'identify'):
+    for name in ('inventory', 'check', 'identify', 'target'):
         commands.add_parser(name).add_argument('source', nargs='?', type=Path, default=LIVE_TREE)
     both = commands.add_parser('compare')
     both.add_argument('left', type=Path)
@@ -472,7 +483,9 @@ def main(argv: list[str] | None = None) -> int:
             result = compare(load(args.left), load(args.right))
         else:
             result = load(args.source, identity_only=args.command == "identify")
-            if args.command == 'check':
+            if args.command == 'target':
+                result = target_check(result)
+            elif args.command == 'check':
                 result = check(result)
     except (ValidationError, OSError, ValueError) as exc:
         print(json.dumps({'status': 'REJECTED', 'error': str(exc)}))

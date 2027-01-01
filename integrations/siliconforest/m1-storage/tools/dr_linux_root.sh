@@ -23,7 +23,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd); cd "$ROOT"
 . private/disk-root/sf-part.env
 CMD=${1:?check|transform|tree|wcheck|untransform|netlog}; INIT=${2:-}
-M1="ssh -o HostKeyAlias=10.1.1.127 -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 chrisk@10.1.1.211"
+M1="ssh -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 ${SF_J293_LINUX:?set J293 Linux login}"
 OUT=${DR_OUT:-runs/m1-storage/linux-root-$CMD-$(date +%Y%m%d-%H%M%S).txt}
 for i in $(seq 1 36); do $M1 true 2>/dev/null && break; sleep 5; done
 {

@@ -4,7 +4,7 @@
 # kernel): device tree nodes, kernel log, ALSA card and its hardware parameters. Nothing is
 # recorded and no setting is changed. Run through the bench queue:
 #   BENCH_WHO=sound tools/bench.sh run integrations/siliconforest/m1-sound/aop/tools/linux_truth.sh
-exec ssh -o HostKeyAlias=10.1.1.127 -o BatchMode=yes -o ConnectTimeout=15 chrisk@10.1.1.211 '
+exec ssh -o BatchMode=yes -o ConnectTimeout=15 ${SF_J293_LINUX:?set J293 Linux login} '
 echo "== uname"; uname -r
 echo "== dmesg"; sudo -n dmesg | grep -iE "aop|admac|24a808000|24a408000|macaudio" | head -80
 echo "== cards"; cat /proc/asound/cards; cat /proc/asound/pcm

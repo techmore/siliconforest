@@ -4,14 +4,17 @@
 gprof.py <profile.json[.gz]> [--threads N] [--frames N] [--markers] [--sym] [--focus THREADNAME]
 Native frames are mapped to lib+offset; --sym symbolicates XUL (and other Mozilla libs) through Mozilla's
 symbolication API and our own libraries with llvm-symbolizer on copies under runs/fxperf/bin (fetched on demand)."""
+import os as _sf_os
+from pathlib import Path as _SFPath
+_SF_ROOT = _SFPath(__file__).resolve().parents[5]
 import collections, gzip, json, os, re, subprocess, sys, urllib.request
 from pathlib import Path
 
-BIN = Path('/home/chrisk/src/darwin-lab/runs/fxperf/bin')
-CACHE = Path('/home/chrisk/src/darwin-lab/runs/fxperf/symcache.json')
+BIN = Path(str(_SF_ROOT) + '/runs/fxperf/bin')
+CACHE = Path(str(_SF_ROOT) + '/runs/fxperf/symcache.json')
 SSH = ['ssh', '-o', 'UserKnownHostsFile=' + os.path.expanduser('~/.ssh/known_hosts_m1_siliconforest'),
        '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'StrictHostKeyChecking=yes', '-o', 'HostKeyAlias=m1-siliconforest',
-       '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'root@10.1.1.211']
+       '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'root@' + _sf_os.environ['SF_HOST']]
 
 
 def load(p):

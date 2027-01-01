@@ -11,7 +11,7 @@
 #   linux_m1.sh compare <a> <b>         two hash files: equal / different ranges
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd)
-M1="ssh -o HostKeyAlias=10.1.1.127 -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 chrisk@10.1.1.211"
+M1="ssh -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 ${SF_J293_LINUX:?set J293 Linux login}"
 cmd=${1:?all|compare}
 if [ "$cmd" = compare ]; then
   join -j1 <(awk '/^NVT_HASH [0-9]/ {print $2"+"$3, $4}' "$2" | sort) <(awk '/^NVT_(MEDIA_)?HASH [0-9]/ {print $2"+"$3, $4}' "$3" | sort) |

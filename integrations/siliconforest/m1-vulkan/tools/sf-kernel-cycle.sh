@@ -17,8 +17,8 @@ AGENT=${SFVK_AGENT:-GFX2}
 if [ "${1:-}" = --rollback ]; then KIT=; NAME=${2:?name}; else KIT=$(cd "${1:?kit}" && pwd); NAME=${2:?name}; fi
 OUT=runs/sfvk/kcycle-$NAME.txt
 SF=(ssh -o UserKnownHostsFile="$HOME/.ssh/known_hosts_m1_siliconforest" -o GlobalKnownHostsFile=/dev/null
-    -o StrictHostKeyChecking=yes -o HostKeyAlias=m1-siliconforest -o BatchMode=yes -o ConnectTimeout=6 root@10.1.1.211)
-LX=(-o HostKeyAlias=10.1.1.127 -o BatchMode=yes -o ConnectTimeout=10)
+    -o StrictHostKeyChecking=yes -o HostKeyAlias=m1-siliconforest -o BatchMode=yes -o ConnectTimeout=6 root@${SF_HOST:?set guest host})
+LX=(-o BatchMode=yes -o ConnectTimeout=10)
 log() { echo "$(date -u +%FT%TZ) $AGENT $*" >> runs/m1-coord/log.txt; echo "$*"; }
 : > "$OUT"
 if [ -n "$KIT" ]; then
@@ -34,15 +34,15 @@ else
   echo "SiliconForest not answering: assuming the M1 is in Linux" | tee -a "$OUT"
 fi
 # 2. Linux: wait (Linux's sshd rate-limits: one attempt every 15 s), copy, then one session
-for i in $(seq 1 40); do ssh "${LX[@]}" chrisk@10.1.1.211 true 2>/dev/null && break; sleep 15; done
+for i in $(seq 1 40); do ssh "${LX[@]}" ${SF_J293_LINUX:?set J293 Linux login} true 2>/dev/null && break; sleep 15; done
 sleep 10
 if [ -n "$KIT" ]; then
   scp -q "${LX[@]}" "$KIT/kernel.bin" "$KIT/boot.bin" integrations/siliconforest/m1-native-boot/install/linux/sf-bootbin-install.sh \
-    chrisk@10.1.1.211:/tmp/ || { echo "copy to Linux failed" | tee -a "$OUT"; exit 5; }
+    ${SF_J293_LINUX:?set J293 Linux login}:/tmp/ || { echo "copy to Linux failed" | tee -a "$OUT"; exit 5; }
   sleep 10
   WHAT="/tmp/boot.bin /tmp/kernel.bin"
 else
-  scp -q "${LX[@]}" integrations/siliconforest/m1-native-boot/install/linux/sf-bootbin-install.sh chrisk@10.1.1.211:/tmp/ || exit 5
+  scp -q "${LX[@]}" integrations/siliconforest/m1-native-boot/install/linux/sf-bootbin-install.sh ${SF_J293_LINUX:?set J293 Linux login}:/tmp/ || exit 5
   sleep 10
   WHAT=--rollback
 fi
@@ -68,7 +68,7 @@ fi
 echo SFL_END
 (sleep 2; systemctl reboot) > /dev/null 2>&1 &
 REMOTE
-} | ssh "${LX[@]}" chrisk@10.1.1.211 'sudo -n bash -s' >> "$OUT" 2>&1
+} | ssh "${LX[@]}" ${SF_J293_LINUX:?set J293 Linux login} 'sudo -n bash -s' >> "$OUT" 2>&1
 echo "linux session rc=$? $(date -u +%T)"
 grep -E 'SFL_(IDENTITY|FAIL|FSCK_RC|SHA|INSTALL_RC|SHOW|BLESS|END)' "$OUT" | grep -v -E 'SFL_SHOW (total|d)' | sed -E 's/[0-9a-f]{8}-[0-9a-f-]{27}/<id>/g' | cut -c1-160
 grep -q 'SFL_INSTALL_RC 0' "$OUT" || { log "kernel cycle $NAME: install did NOT succeed (see $OUT); M1 reboots into whatever SFBOOT now holds"; }

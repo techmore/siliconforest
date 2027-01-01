@@ -52,7 +52,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../../../.." && pwd); cd "$ROOT"
 export PATH=$HOME/.nix-profile/bin:$PATH
 H=integrations/siliconforest/homebrew; W=runs/sf-userland; ST=$W/stage
-SF_HOST=${SF_HOST:-10.1.1.211}; SF_KNOWN=${SF_KNOWN:-$HOME/.ssh/known_hosts_m1_siliconforest}
+SF_HOST=${SF_HOST:?set guest host}; SF_KNOWN=${SF_KNOWN:-$HOME/.ssh/known_hosts_m1_siliconforest}
 SF_FORMULAE=${SF_FORMULAE:-bash git less nano grep gnu-sed gawk gnu-tar coreutils findutils tmux python@3.14 node jq ripgrep tree htop wget fzf bat fd make xz zstd sqlite gh}
 BASE=${SF_ROOT_IMAGE:-artifacts/m1-desktop-010/pcie-enum-candidate-sw01/ramdisk.img}
 SSH=(ssh -o UserKnownHostsFile="$SF_KNOWN" -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o HostKeyAlias=m1-siliconforest

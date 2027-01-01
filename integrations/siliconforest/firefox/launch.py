@@ -6,6 +6,7 @@ Caller must hold runs/m1-coord/gui.lock and check the coordination gate first.
 All runner options after -- are forwarded as literal argv, including URL queries.
 No installed file or owner profile is written. AVD prewarm is diagnostic only.
 """
+import os as _sf_os
 import argparse
 import json
 from pathlib import Path
@@ -41,7 +42,7 @@ def main():
     ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'StrictHostKeyChecking=yes',
            '-o', 'HostKeyAlias=m1-siliconforest', '-o',
            'UserKnownHostsFile=' + str(Path.home() / '.ssh/known_hosts_m1_siliconforest'),
-           'root@10.1.1.211']
+           'root@' + _sf_os.environ['SF_HOST']]
     options = args.options[1:] if args.options[:1] == ['--'] else args.options
     if args.installed_bundle and args.bundle != '/Applications/Firefox.app':
         raise ValueError('Installed diagnostics accept only /Applications/Firefox.app')

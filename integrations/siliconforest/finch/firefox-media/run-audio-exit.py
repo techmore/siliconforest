@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """One installed Firefox client-loss/daemon-slot check; caller holds GUI/bench."""
+import os as _sf_os
 import argparse
 from datetime import datetime,timezone
 import json
@@ -28,7 +29,7 @@ def main():
     note('gui.lock: own installed Firefox active-audio connection loss and exact read-only coreaudiod-slot watch <=110s; no input/daemon restart/install/owner signals.')
     ssh=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8',
          '-o','UserKnownHostsFile='+str(Path.home()/'.ssh/known_hosts_m1_siliconforest'),
-         '-o','HostKeyAlias=m1-siliconforest','root@10.1.1.211']
+         '-o','HostKeyAlias=m1-siliconforest','root@' + _sf_os.environ['SF_HOST']]
     dest='/private/var/db/sffx/'+stage.name;status=None;collected=False
     try:
         subprocess.run(['python3',str(repo/'integrations/siliconforest/firefox/put.py'),'--source',str(stage),

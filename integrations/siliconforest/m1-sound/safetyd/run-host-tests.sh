@@ -3,7 +3,7 @@
 # port's tests against it. Offline; needs libasound.so.2 (alsa-lib) on the host.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-upstream=${UPSTREAM_SRC:-/home/chrisk/source/ext/speakersafetyd}
+upstream=${UPSTREAM_SRC:-$HOME/source/ext/speakersafetyd}
 
 # the reference is upstream's code: refuse to run if the copies are not byte-identical
 if [ -d "$upstream/src" ]; then

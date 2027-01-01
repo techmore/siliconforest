@@ -14,7 +14,7 @@ name=$1; shift
 OUT=$ROOT/runs/sfvk/$name; mkdir -p "$OUT"
 CAPTURE_AT=${CAPTURE_AT:-4}
 SSH=(ssh -o UserKnownHostsFile="$HOME/.ssh/known_hosts_m1_siliconforest" -o HostKeyAlias=m1-siliconforest
-     -o StrictHostKeyChecking=yes -o ConnectTimeout=15 "${SFVK_HOST:-root@10.1.1.211}")
+     -o StrictHostKeyChecking=yes -o ConnectTimeout=15 "${SFVK_HOST:?set guest login}")
 D=/private/var/db/sfvk
 T=/private/tmp/sfvk-$name
 "${SSH[@]}" "rm -rf $T && mkdir -p $T && L=/var/log/desktop-session.log && wc -c < \$L > $T/log-start &&

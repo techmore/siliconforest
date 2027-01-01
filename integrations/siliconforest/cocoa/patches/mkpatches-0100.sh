@@ -1,4 +1,5 @@
 #!/bin/bash
+SF_REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) || exit 1
 # SPDX-License-Identifier: MIT
 # Regenerates ./0100-*.patch .. (the Activity Monitor patches, docs/roadmap/issues/SF-AA-activity-monitor.md)
 # from the patchwork trees in runs/sf-actmon/pw (not committed):
@@ -24,7 +25,7 @@
 #   am/       = am-0135/ + 0136 on (the current tree; TERM7)
 # Each patch diffs two trees for its files; a file belongs to one patch of a set. They apply after 0059
 # (../patched.nix).
-cd /home/chrisk/src/darwin-lab/runs/sf-actmon/pw; P=/home/chrisk/src/darwin-lab/integrations/siliconforest/cocoa/patches
+cd "$SF_REPO"/runs/sf-actmon/pw; P="$SF_REPO"/integrations/siliconforest/cocoa/patches
 mk(){ from=$1 to=$2 out=$3; shift 3; : > $P/$out; for f in "$@"; do diff -uN --label a/$f --label b/$f $from/$f $to/$f >> $P/$out; done; echo "$out $(wc -l < $P/$out)"; }
 A=src/Frameworks/AppKit
 mk base am-0105 0100-appkit-activity-monitor-names.patch $A/NSActivityMonitorAdditions.m

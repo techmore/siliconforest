@@ -1,8 +1,9 @@
 #!/bin/bash
+SF_REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) || exit 1
 # stage.sh <name> [ak=<appkit-store>] [ws=<windowserver-store>] [qc=<quartzcore-store>] [cv=<corevideo-store>]:
 # a prefix /private/var/db/sft12/<name> on the M1 with only the given parts (AppKit.framework with Versions/A and C,
 # libWindowServer.dylib, QuartzCore.pd, CoreVideo.framework), hashed there
-set -e; cd /home/chrisk/src/darwin-lab/runs/sf-term12; n=$1; shift
+set -e; cd "$SF_REPO"/runs/sf-term12; n=$1; shift
 chmod -R u+w stage/$n 2>/dev/null || true; rm -rf stage/$n; mkdir -p stage/$n
 for kv in "$@"; do k=${kv%%=*}; v=${kv#*=}
  case $k in
@@ -19,6 +20,6 @@ for kv in "$@"; do k=${kv%%=*}; v=${kv#*=}
  esac
 done
 chmod -R u+w stage/$n
-SSH="ssh -o UserKnownHostsFile=$HOME/.ssh/known_hosts_m1_siliconforest -o HostKeyAlias=m1-siliconforest -o BatchMode=yes root@10.1.1.211"
+SSH="ssh -o UserKnownHostsFile=$HOME/.ssh/known_hosts_m1_siliconforest -o HostKeyAlias=m1-siliconforest -o BatchMode=yes root@${SF_HOST:?set guest host}"
 tar -C stage -cf - $n | $SSH "mkdir -p /private/var/db/sft12 && rm -rf /private/var/db/sft12/$n && tar -C /private/var/db/sft12 -xf - && cd /private/var/db/sft12/$n && shasum -a 256 \$(ls AppKit.framework/Versions/A/AppKit libWindowServer.dylib QuartzCore.pd CoreVideo.framework/Versions/A/CoreVideo OpenGL.framework/Versions/A/OpenGL 2>/dev/null) | cut -c1-8,65-"
 (cd stage/$n && sha256sum $(ls AppKit.framework/Versions/A/AppKit libWindowServer.dylib QuartzCore.pd CoreVideo.framework/Versions/A/CoreVideo OpenGL.framework/Versions/A/OpenGL 2>/dev/null) | cut -c1-8,65-)
