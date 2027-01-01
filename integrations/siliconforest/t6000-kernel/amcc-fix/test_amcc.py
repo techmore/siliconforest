@@ -34,28 +34,37 @@ class DependencyTests(unittest.TestCase):
             raise ValueError('patch modifies code outside the private include')
         cls.selection = patched[len(before):-len(after)]
 
-    def preprocess(self, *flags):
-        return subprocess.run([os.getenv('CLANG', 'clang'), '-nostdinc', '-x', 'c', '-E',
+    def compile_selection(self, *flags):
+        return subprocess.run([os.getenv('CLANG', 'clang'), '-nostdinc', '-x', 'c', '-fsyntax-only',
                                '-I', str(HERE.parent.parent / 't6000-headers'), *flags, '-'],
                               input=self.selection, text=True, capture_output=True)
 
-    def test_public_probe_has_no_defaults(self):
-        result = self.preprocess(*FLAGS)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('T6000 needs verified CTRR_CTL_EL1_A_PXN', result.stderr)
+    def test_apple_control_masks(self):
+        result = self.compile_selection(*FLAGS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for mask in ('PXN', 'MMUON_WRPROTECT'):
+            result = self.compile_selection(*FLAGS, '-DCTRR_CTL_EL1_A_' + mask + '=0')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('Conflicting CTRR protection masks', result.stderr)
+
+    def test_integrity_required(self):
+        for omitted in FLAGS[2:]:
+            result = self.compile_selection(*(f for f in FLAGS if f != omitted))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('requires CTRR support', result.stderr)
 
     def test_other_targets_keep_original_dependency(self):
         for omitted in FLAGS[:2]:
-            result = self.preprocess(*(f for f in FLAGS if f != omitted))
+            result = self.compile_selection(*(f for f in FLAGS if f != omitted))
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("'memmap_types.h' file not found", result.stderr)
 
     def test_platform_header_wins(self):
         # A sentinel diagnostic proves header selection without simulating a provider.
         (self.root / 'memmap_types.h').write_text('#error ORIGINAL_HEADER_SELECTED\n')
-        result = self.preprocess(*FLAGS, '-I', str(self.root))
+        result = self.compile_selection(*FLAGS, '-I', str(self.root))
         self.assertIn('ORIGINAL_HEADER_SELECTED', result.stderr)
-        self.assertNotIn('T6000 needs verified', result.stderr)
+        self.assertNotIn('Conflicting CTRR', result.stderr)
 
 
 if __name__ == '__main__':

@@ -1,18 +1,21 @@
 --- a/src/Kernel/xnu/osfmk/arm64/amcc_rorgn.c
 +++ b/src/Kernel/xnu/osfmk/arm64/amcc_rorgn.c
-@@ -42,7 +42,18 @@
+@@ -42,7 +42,21 @@
  #include <arm/pmap.h>
  #include <arm64/tlb.h>
  #include <arm64/amcc_rorgn.h>
 +#if defined(ARM64_BOARD_CONFIG_T6000) && DARWIN_LAB_M1_BRINGUP && !__has_include(<memmap_types.h>)
-+/* The public register inventory supplies operands, not CTRR policy. */
 +#include "ctrr_registers.h"
-+#if !defined(CTRR_CTL_EL1_A_PXN) || !defined(CTRR_CTL_EL1_A_MMUON_WRPROTECT)
-+#error "T6000 needs verified CTRR_CTL_EL1_A_PXN and CTRR_CTL_EL1_A_MMUON_WRPROTECT definitions"
-+#else
-+_Static_assert(CTRR_CTL_EL1_A_PXN != 0 && CTRR_CTL_EL1_A_MMUON_WRPROTECT != 0 &&
-+    (CTRR_CTL_EL1_A_PXN & CTRR_CTL_EL1_A_MMUON_WRPROTECT) == 0, "Invalid CTRR protection masks");
++/* Apple XNU xnu-7195.81.3, pexpert/pexpert/arm64/apple_arm64_regs.h:268-301.
++ * Both the EL1 and ACC EL2 register sets match the active CTRR interface. */
++#ifndef CTRR_CTL_EL1_A_MMUON_WRPROTECT
++#define CTRR_CTL_EL1_A_MMUON_WRPROTECT (1 << 1)
 +#endif
++#ifndef CTRR_CTL_EL1_A_PXN
++#define CTRR_CTL_EL1_A_PXN (1 << 4)
++#endif
++_Static_assert(CTRR_CTL_EL1_A_MMUON_WRPROTECT == (1 << 1) &&
++    CTRR_CTL_EL1_A_PXN == (1 << 4), "Conflicting CTRR protection masks");
 +#else
  #include <memmap_types.h>
 +#endif

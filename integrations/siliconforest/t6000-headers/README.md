@@ -33,10 +33,10 @@ The second command is **expected to fail**. It selects only the real
 `amcc_rorgn.o` target after XNU's normal setup and header generation.
 The protected compile now stops at lines 593 and 602 with four diagnostics
 for two missing masks, `CTRR_CTL_EL1_A_PXN` and
-`CTRR_CTL_EL1_A_MMUON_WRPROTECT`. Neither the m1n1 table nor the public
-XNU headers establish these bit positions. Keep them undefined until
-authoritative T6000 definitions and independent validation are available.
-The register header is local to the probe.
+`CTRR_CTL_EL1_A_MMUON_WRPROTECT`. This remains the register-only control.
+The [protected AMCC build](../t6000-kernel/amcc-fix/README.md) adds the
+mask definitions from Apple’s earlier H13 XNU sources. That separate
+target now compiles. Validation on T6000 hardware remains outstanding.
 
 ## CoreEntitlements V2
 
