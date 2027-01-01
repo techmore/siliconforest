@@ -1,0 +1,52 @@
+xnu: let the early progress line use the T6000 (M1 Pro) uart0, on request
+
+m1_progress_entry.inc prints one line before the MMU is on, through a physical address. It is
+T8103's uart0, 0x235200000, so the file refuses every other board. T6000 has the same UART at
+0x39b200000.
+
+A T6000 kernel gets that address only with DARWIN_LAB_T6000_EARLY_CONSOLE=1 on top of
+DARWIN_LAB_M1_BRINGUP; without it, and on every other board, the file is still an #error. At run
+time the line is skipped unless MIDR_EL1 names an Apple core of part 0x24 or 0x25, the two of the
+M1 Pro. The code assembled for T8103 is byte for byte the same.
+
+Applies after m1-bringup 0001 and m1-dcp 0004. No kernel recipe applies it: see ../README.md.
+
+diff --git a/src/Kernel/xnu/osfmk/arm64/m1_progress_entry.inc b/src/Kernel/xnu/osfmk/arm64/m1_progress_entry.inc
+index 98536e9a..5e4d91bf 100644
+--- a/src/Kernel/xnu/osfmk/arm64/m1_progress_entry.inc
++++ b/src/Kernel/xnu/osfmk/arm64/m1_progress_entry.inc
+@@ -4,13 +4,33 @@
+  * Every poll is bounded. Unavailable UART loses this optional line and startup
+  * still continues through the original page-table/MMU/arm_init path.
+  * The physical UART is valid only here, before the stage-1 MMU is enabled.
++ *
++ * T6000 (M1 Pro) needs DARWIN_LAB_T6000_EARLY_CONSOLE as well. Its uart0 is the same s5l-uart
++ * at 0x39b200000, and only Apple cores of part 0x24 or 0x25 get to touch it.
+  */
+-#if !defined(ARM64_BOARD_CONFIG_T8103) || !DARWIN_LAB_M1_BRINGUP || !(DEBUG || DEVELOPMENT)
++#if defined(ARM64_BOARD_CONFIG_T6000) && \
++    (defined(ARM64_BOARD_CONFIG_T8103) || !DARWIN_LAB_T6000_EARLY_CONSOLE)
++#error "The T6000 console requires DARWIN_LAB_T6000_EARLY_CONSOLE and no T8103"
++#endif
++#if !(defined(ARM64_BOARD_CONFIG_T8103) || defined(ARM64_BOARD_CONFIG_T6000)) || \
++    !DARWIN_LAB_M1_BRINGUP || !(DEBUG || DEVELOPMENT)
+ #error "M1 progress requires the explicit native DEBUG or DEVELOPMENT bringup configuration"
+ #endif
+ 
++#if defined(ARM64_BOARD_CONFIG_T6000)
++	mrs x1, MIDR_EL1
++	ubfx x2, x1, #24, #8		// implementer: Apple
++	cmp x2, #0x61
++	b.ne Ldl_m1_progress_done
++	ubfx x2, x1, #5, #11		// part number without its low bit: 0x24 and 0x25
++	cmp x2, #0x12
++	b.ne Ldl_m1_progress_done
++	movz x1, #0x9b20, lsl #16
++	movk x1, #3, lsl #32
++#else
+ 	movz x1, #0x3520, lsl #16
+ 	movk x1, #2, lsl #32
++#endif
+ 	adr x2, Ldl_m1_progress_message
+ Ldl_m1_progress_next:
+ 	ldrb w3, [x2], #1
