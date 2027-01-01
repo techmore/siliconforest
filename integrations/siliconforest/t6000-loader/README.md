@@ -143,3 +143,40 @@ and `PE_init_platform(0, copy)`, stopping back in `arm_init` at
 `0xfffffe0012ca3890`. See `qemu_tcg.restore_device_type` in the JSON.
 This checks early control flow only. Device initialization and hardware
 boot remain unverified.
+
+## Optional cold PMU initialization
+
+Run the J314s ten-core tree on one TCG vCPU. Include all earlier controls
+with the following command.
+
+```sh
+nix-shell --pure --run '
+  r=../../../../results/j314s
+  python3 -B check.py --stage2 --cpu-ovrd --trace-arm-init \
+    --restore-device-type --j314s-topology --pmu-init \
+    --t6000-kernel "$r/lab/System/Library/Kernels/kernel.development.t6000" \
+    "$r/graphics/kernel"
+'
+```
+
+Without `--pmu-init`, the topology runs stop on the first PMCR0 read in
+`_cpc_counter_set_value` (ESR 0x62307ec1). With it, those runs still
+execute first. Three additional runs anchor an EL2 register file to that
+observed instruction. The pinned kernel disassembly supplies the register
+sites, operands and order. The counter numbering follows Linux
+`arch/arm64/include/asm/apple_m1_pmu.h`, including CRm 9 and 10 for
+PMC8 and PMC9. A disabled zero PMCR0 is a model assumption.
+
+EL2 checks the exact syndrome and PC on each access. Ten PMCR0 reads
+alternate with ten PMC writes. At the return from `_cpc_counters_resync`,
+the test compares the EL2 slots against XNU's own in-memory snapshots.
+A final control read, PMCR1 and PMCR0 writes and eight clears of PMC2–9
+complete the 31-access sequence. Physical inspection uses QEMU's read
+mode with virtual addressing restored before resuming. No cycles,
+instructions, interrupt delivery or active counter reads are modeled.
+
+The reset writes PMCR0 0x3403 and PMCR1 0x30300. XNU returns from
+`_cpu_init` and `_processor_bootstrap`. The next unhandled instruction is
+`mrs x13, S3_5_C15_C4_0` at `_set_bp_ret+0xc` (ESR 0x62317da9).
+The harness verifies this stop and leaves the instruction unhandled.
+This is before `arm_vm_init`. No real CPU, firmware or device is accessed.

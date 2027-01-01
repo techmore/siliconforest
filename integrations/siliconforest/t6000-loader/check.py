@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 't6000-emulation'))
 from run import packet, require, tables
 from test_b1 import Stage, align, PAGE, macho_model
-from test_stage import adt_build, sample
+from test_stage import adt_build, sample, u32, node, words
 sys.path.insert(0, str(HERE.parent / 't6000-collection'))
 import check_collection as collection
 
@@ -25,6 +25,24 @@ import check_collection as collection
 # Published representation in Aurora extracted/*/t6000-j314s.txt.
 # The exporter can zero-fill private or unrecognized values.
 RESTORE_DEVICE_TYPE = bytes(6)
+J314S_DEVICE_TYPE = b't600x\0'
+
+
+def topology_tree():
+    root = sample()
+    root.find('/arm-io').set('device_type', J314S_DEVICE_TYPE)
+    root.children.append(node('chosen'))
+    for i, cpu in enumerate(root.find('/cpus').children):
+        cluster = 0 if i < 2 else 1 if i < 6 else 2
+        core = i - (0, 2, 6)[cluster]
+        cpu.set('device_type', b'cpu\0')
+        cpu.set('reg', u32(cluster << 8 | core))
+        cpu.set('state', b'waiting\0' if i else b'running\0')
+        cpu.set('cluster-type', b'P\0' if cluster else b'E\0')
+        cpu.set('cpu-impl-reg', words(0x210050000 + (cluster << 24) + (core << 20), 0x9008))
+    return adt_build(root)
+
+
 RESET_VALUES = (0, 0xf00000, 0x2a00000)
 
 
@@ -111,6 +129,9 @@ def trace_arm_init(stream, start, boot_args, vector, corrected):
     """Follow the pinned development kernel to the expected abort or platform return."""
     # Linked PCs from llvm-objdump on the matched lab kernel. QEMU TCG
     # breakpoints stop before execution and never patch the guest image.
+    pmu = corrected == 'pmu'
+    topology = pmu or corrected == 'topology'
+    expected = J314S_DEVICE_TYPE if topology else RESTORE_DEVICE_TYPE
     slide = start - 0xfffffe0007beb2c8
     stops = [
         ('static_if_init_return', start + 0x58c),
@@ -135,6 +156,20 @@ def trace_arm_init(stream, start, boot_args, vector, corrected):
             ('strlen_load', slide + 0xfffffe00075b334c),
             ('EL1_sync', vector),
         ])
+    if topology:
+        stops.extend([
+            ('chosen_return', start + 0x600),
+            ('topology_entry', slide + 0xfffffe00075afd1c),
+            ('topology_return', start + 0x6a4),
+            ('boot_cpu_return', start + 0x6a8),
+            ('max_cpu_return', start + 0xb50),
+            ('thread_bootstrap_return', start + 0x700),
+            ('cpu_bootstrap_return', start + 0x718),
+            ('clock_return', start + 0x71c),
+            ('startup_return', start + 0x72c),
+            ('timer_call_return', start + 0x730),
+            ('pmcr0_read', slide + 0xfffffe00075bc4f0),
+        ])
     deadline = time.monotonic() + 15
 
     def memory(addr, size):
@@ -145,12 +180,19 @@ def trace_arm_init(stream, start, boot_args, vector, corrected):
     # Keep the exception breakpoint armed throughout. Helpers such as
     # strlcpy can also run earlier, so arm only the next expected site.
     require(packet(stream, f'Z0,{vector:x},4') == 'OK', 'Vector breakpoint failed')
+    if topology:
+        monitor = Path('entry').read_bytes()
+        blocked = 0x40200000 + monitor.index(bytes.fromhex('00000014'))
+        require(packet(stream, f'Z0,{blocked:x},4') == 'OK', 'EL2 trap breakpoint failed')
     for name, addr in stops:
+
         if addr != vector:
             require(packet(stream, f'Z0,{addr:x},4') == 'OK', 'Trace breakpoint failed')
         require(time.monotonic() < deadline, f'Trace deadline before {name}')
         require(packet(stream, 'c').startswith(('T05', 'S05')), f'Unexpected stop before {name}')
         regs = unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
+        if topology and regs[32] == blocked:
+            raise ValueError(f'EL2 trap before {name}: ESR={regs[10]:#x} ELR={regs[11]:#x}')
         require(regs[32] == addr, f'Expected {name} at {addr:#x}, stopped at {regs[32]:#x}')
         require(packet(stream, f'z0,{addr:x},4') == 'OK', 'Trace breakpoint removal failed')
         if name == 'memmove':
@@ -174,7 +216,7 @@ def trace_arm_init(stream, start, boot_args, vector, corrected):
                 count = int.from_bytes(memory(length, 4), 'little')
                 require(status == 1 and source != 0 and count == 6, 'Expected six-byte device_type')
                 value = memory(source, count)
-                require(memory(source - 36, 12) == b'device_type\0' and value == RESTORE_DEVICE_TYPE,
+                require(memory(source - 36, 12) == b'device_type\0' and value == expected,
                         'Unexpected restore device_type payload')
             else:
                 require(status == 0xffffffff and source == 0, 'Expected missing device_type')
@@ -183,7 +225,18 @@ def trace_arm_init(stream, start, boot_args, vector, corrected):
                     'Unexpected strlcpy source, size or caller')
             buffer = regs[0]
         elif name == 'strlcpy_return':
-            require(regs[0] == 0 and memory(buffer, 1) == b'\0', 'Expected empty device type')
+            copied = expected.rstrip(b'\0')
+            require(regs[0] == len(copied) and memory(buffer, len(copied)+1) == copied+b'\0',
+                    'Wrong copied device type')
+        elif name == 'chosen_return':
+            require(regs[0] == 1, 'Missing chosen node')
+        elif name == 'topology_return':
+            inventory = unpack_from('<6I', memory(slide + 0xfffffe0007238d88, 24))
+            require(inventory == (2, 10, 9, 3, 2, 0), f'Wrong XNU topology {inventory}')
+        elif name == 'max_cpu_return':
+            require(regs[0] == 9, f'Wrong max CPU {regs[0]}')
+        elif name == 'boot_cpu_return':
+            require(regs[0] == 0, 'Unexpected boot CPU')
         elif name == 'soc_base_return':
             soc_base = regs[0]
             require(soc_base == 0x200000000, 'Unexpected arm-io parent address')
@@ -197,6 +250,18 @@ def trace_arm_init(stream, start, boot_args, vector, corrected):
     trace = dict(checkpoints={name: hex(pc) for name, pc in stops},
                  boot_args_copy=hex(dest), copied_bytes=size, node='arm-io', property='device_type',
                  property_status=hex(status), strlcpy_source=hex(source))
+    if topology:
+        require(memory(addr, 4) == bytes.fromhex('16f039d5'), 'Expected PMCR0 read into x22')
+        if pmu:
+            from pmu import trace_pmu
+            trace.update(soc_base=hex(soc_base), cpus=inventory[1], clusters=inventory[3], boot_cpu=0)
+            return trace_pmu(stream, trace, slide, regs[21], memory, monitor, blocked, deadline)
+        require(packet(stream, 'c').startswith(('T05', 'S05')), 'Expected a performance monitor trap')
+        trapped = unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
+        require(trapped[32] == blocked and trapped[10:12] == (0x62307ec1, addr),
+                'Unexpected EL2 performance counter syndrome or address')
+        return dict(trace, stop='PMCR0_TRAP', soc_base=hex(soc_base), cpus=inventory[1],
+                    clusters=inventory[3], boot_cpu=0, syndrome=hex(trapped[10]), elr=hex(trapped[11]))
     if corrected:
         return dict(trace, stop='PE_INIT_PLATFORM_RETURN', property_bytes=value.hex(),
                     property_length=count, soc_base=hex(soc_base))
@@ -292,7 +357,7 @@ def observe(vm, pc, target, ba, args, code, barrier, stage2, reset, vector, corr
                 return result
 
 
-def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vector=None, corrected=False):
+def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vector=None, corrected=False, pmu_site=None):
     pc, ba = lay['guest_base'] + offset, lay['bootargs']
     word, = unpack_from('<I', image, offset)
     require(word >> 26 == 5 and 0 < (word & 0x3ffffff) < (1 << 25), 'Expected forward ARM64 B')
@@ -317,6 +382,7 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
             pack_into('<Q', translation, 8192 + i*8, (0x40000000 + (i << 21)) | 0x7fd)
     subprocess.run(['clang', '--target=aarch64-none-elf', '-c', HERE / assembly, '-o', 'entry.o',
                     *([] if reset is None else [f'-DCPU_OVRD_RESET={reset:#x}']),
+                    *([] if pmu_site is None else [f'-DPMU_SITE={pmu_site:#x}']),
                     f'-DBOOT_ARGS={ba:#x}', f'-DKERNEL_ENTRY={pc:#x}'], check=True)
     subprocess.run(['llvm-objcopy', '-O', 'binary', '-j', '.text', 'entry.o', 'entry'], check=True)
     qemu = ['qemu-system-aarch64', '-machine', machine, '-accel', 'tcg', '-cpu', 'max',
@@ -347,7 +413,11 @@ def main():
     parser.add_argument('--trace-arm-init', action='store_true', help='trace cold arm_init after CPU_OVRD')
     parser.add_argument('--restore-device-type', action='store_true',
                         help='also trace the six-byte Aurora restore fixture')
+    parser.add_argument('--j314s-topology', action='store_true', help='trace the ten-core J314s boot fixture')
+    parser.add_argument('--pmu-init', action='store_true', help='also model one cold counter resync')
     args = parser.parse_args()
+    require(not args.pmu_init or args.j314s_topology, '--pmu-init requires --j314s-topology')
+    require(not args.j314s_topology or args.trace_arm_init, '--j314s-topology requires --trace-arm-init')
     require(not args.restore_device_type or args.trace_arm_init, '--restore-device-type requires --trace-arm-init')
     require(not args.trace_arm_init or args.cpu_ovrd, '--trace-arm-init requires --cpu-ovrd')
     require(not args.cpu_ovrd or args.stage2, '--cpu-ovrd requires --stage2')
@@ -395,6 +465,17 @@ def main():
                 observed['restore_device_type'] = [
                     execute(image, base, lay, restored, entry - low, True, True, reset, vector, corrected=True)['bootstrap']
                     for reset in RESET_VALUES]
+            if args.j314s_topology:
+                topo = topology_tree().ljust(len(tree), b'\0')
+                require(len(topo) == len(tree), 'Topology fixture exceeds ADT reservation')
+                observed['j314s_topology'] = [
+                    execute(image, base, lay, topo, entry - low, True, True, reset, vector,
+                            corrected='topology')['bootstrap'] for reset in RESET_VALUES]
+            if args.pmu_init:
+                site = int(observed['j314s_topology'][0]['arm_init_trace']['elr'], 16)
+                observed['pmu_init'] = [
+                    execute(image, base, lay, topo, entry - low, True, True, reset, vector,
+                            corrected='pmu', pmu_site=site)['bootstrap'] for reset in RESET_VALUES]
             print(json.dumps(dict(control=identity, verified_pair=pair, collection_sha256=hashlib.sha256(raw).hexdigest(),
                                   linked_entry=hex(entry), segments=count, geometry='J314s 8 GiB fixture',
                                   layout={k: hex(v) for k, v in lay.items()}, qemu_tcg=observed,

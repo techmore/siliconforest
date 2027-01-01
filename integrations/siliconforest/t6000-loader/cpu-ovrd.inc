@@ -1,5 +1,6 @@
-/* Single-vCPU early boot only. No register other than the exact MRS/MSR
- * pair in XNU common_start is implemented. The EL2 MMU stays off. */
+/* Single-vCPU early boot only. The default handles only the MRS/MSR
+ * pair in XNU common_start. PMU_SITE opts into a bounded cold reset.
+ * The EL2 MMU stays off. */
 .balign 2048
 .Lvectors:
 .rept 8
@@ -30,7 +31,11 @@
 .Lwrite:
     sub x13, x13, #1          // same encoding, write
     cmp x10, x13
+#ifdef PMU_SITE
+    b.ne .Lpmu
+#else
     b.ne .Lblocked
+#endif
     ldr x13, [x12, #8]
     cbz x13, .Lblocked
     add x13, x13, #8
@@ -57,3 +62,6 @@
 .Lregister:
     .quad CPU_OVRD_RESET, 0
 .ltorg
+#ifdef PMU_SITE
+#include "pmu.inc"
+#endif
