@@ -49,6 +49,11 @@ int main(int argc, char **argv)
     u64 len;
     const char *err = "";
 
+    if (argc == 5 && !strcmp(argv[1], "slots")) {
+        int capacity = atoi(argv[2]);
+        printf("%d %d\n", pdsf_cmdline_cpus(argv[3], capacity), pdsf_ack_offset(atoi(argv[4]), capacity));
+        return 0;
+    }
     if (argc >= 4 && !strcmp(argv[1], "scan")) {
         u8 *data = slurp(argv[2], &len);
         u64 off = strtoull(argv[3], NULL, 0);
@@ -78,7 +83,7 @@ int main(int argc, char **argv)
                "seed %d %02x%02x\ncpus %d\nheld %d\nbase %llx\n",
                cfg.bootargs, cfg.display, cfg.usb_remove, cfg.sprr, cfg.amx, cfg.wdt,
                cfg.reserve_mb, cfg.serial, cfg.have_seed, cfg.seed[0], cfg.seed[255],
-               pdsf_cmdline_cpus(cfg.bootargs), pdsf_cmdline_has(cfg.bootargs, "sfcpuheld=1"),
+               pdsf_cmdline_cpus(cfg.bootargs, PDSF_J293_CPUS), pdsf_cmdline_has(cfg.bootargs, "sfcpuheld=1"),
                (unsigned long long)cfg.xnu_base);
         return 0;
     }

@@ -1,0 +1,37 @@
+Diagnostic only. Mirror the T8103 public-source bring-up selection in a
+temporary T6000 tree. Keep HAS_CTRR, which describes the hardware. No kernel
+recipe should select this mode. It does not implement CTRR or PPL.
+
+diff --git a/src/Kernel/xnu/pexpert/pexpert/arm64/board_config.h b/src/Kernel/xnu/pexpert/pexpert/arm64/board_config.h
+--- a/src/Kernel/xnu/pexpert/pexpert/arm64/board_config.h
++++ b/src/Kernel/xnu/pexpert/pexpert/arm64/board_config.h
+@@ -62,8 +62,20 @@
+ #define MAX_L2_CLINE                   6
+ #endif  /* ARM64_BOARD_CONFIG_S8000 */
+
++#if defined(SF_T6000_BOARD_PROBE)
++#if SF_T6000_BOARD_PROBE != 1 || !defined(ARM64_BOARD_CONFIG_T6000) || defined(ARM64_BOARD_CONFIG_T8103)
++#error "T6000 board probe requires only the T6000 diagnostic target"
++#endif
++#if !DARWIN_LAB_M1_BRINGUP || !(DEBUG || DEVELOPMENT) || RELEASE || KASAN || defined(CONFIG_SPTM)
++#error "T6000 board probe requires the public DEBUG or DEVELOPMENT lab configuration"
++#endif
++#endif
+ #ifdef ARM64_BOARD_CONFIG_T6000
+ #include <pexpert/arm64/H13.h>
++#if defined(SF_T6000_BOARD_PROBE)
++/* Public source has no private AMCC register definitions or PPL backend. */
++#undef KERNEL_INTEGRITY_CTRR
++#endif
+
+
+ #define MAX_L2_CLINE                   7
+@@ -72,7 +84,7 @@
+ #define MAX_CPU_CLUSTER_PHY_ID         10
+ #define HAS_IOA                        1
+
+-#ifndef CONFIG_SPTM
++#if !defined(CONFIG_SPTM) && !defined(SF_T6000_BOARD_PROBE)
+ #define PMAP_CS                        1
+ #define PMAP_CS_ENABLE                 1
+ #define XNU_MONITOR                    1 /* Secure pmap runtime */

@@ -336,5 +336,5 @@ param_uart:             .quad 0                 /* physical base of uart0, 0: si
 param_flags:            .quad 0
 param_secondary_entry:  .quad 0                 /* XNU's reset vector, physical; 0: none */
         .org    0x3f40
-hold_acks:              .space 64
+hold_acks:              .space 80   /* ten 64-bit slots, still inside zero padding */
         .org    0x4000

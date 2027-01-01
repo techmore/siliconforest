@@ -82,7 +82,9 @@ struct pdsf_config {
 
 int pdsf_config_parse(const char *text, u64 len, struct pdsf_config *cfg, const char **err);
 /* N of the last cpus=N token of a command line, 0 when there is none */
-int pdsf_cmdline_cpus(const char *cmdline);
+enum { PDSF_J293_CPUS = 8, PDSF_J314S_CPUS = 10, PDSF_ACK_BASE = 0x3f40 };
+int pdsf_cmdline_cpus(const char *cmdline, int capacity);
+int pdsf_ack_offset(int cpu, int capacity);
 int pdsf_cmdline_has(const char *cmdline, const char *token);
 /* May this stage boot the root the command line names? 0 and kind 1 (RAM root) or 2 (the disk
  * root it was built for), or -1 and a reason. See pdsf.c. */

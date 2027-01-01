@@ -38,7 +38,6 @@ extern u8 _pdsf_el2_start[], _pdsf_el2_end[];
 #define EL2_BOOT_ENTRY  4
 #define EL2_HOLD_ENTRY  8
 #define EL2_PARAMS      0x3f00
-#define EL2_HOLD_ACKS   0x3f40
 #define EL2_FLAG_SPRR   1
 #define EL2_FLAG_AMX    2
 #define RVBAR_ADDR_MASK 0x00000ffffffff000ull
@@ -133,7 +132,8 @@ static int hold_secondaries(u64 stub)
 
         if (cpu == boot_cpu_idx || !smp_is_alive(cpu))
             continue;
-        if (cpu < 1 || cpu > 7)
+        int offset = pdsf_ack_offset(cpu, PDSF_J293_CPUS);
+        if (offset < 0)
             fail("unexpected secondary cpu %d\n", cpu);
         reg = smp_get_impl_reg(cpu);
         if (!reg)
@@ -142,7 +142,7 @@ static int hold_secondaries(u64 stub)
         write64(reg, stub);
         if ((read64(reg) & RVBAR_ADDR_MASK) != stub)
             fail("cpu %d: the reset vector register did not take the hold value\n", cpu);
-        ack = (u64 *)(stub + EL2_HOLD_ACKS + 8 * (u64)cpu);
+        ack = (u64 *)(stub + (u64)offset);
         if (smp_call4(cpu, (void *)(stub + EL2_HOLD_ENTRY), reg, stub, (u64)ack, magic))
             fail("cpu %d did not take the call into the EL2 page\n", cpu);
         deadline = timeout_calculate(3000000);
@@ -244,9 +244,9 @@ int pdsf_boot_records(const u8 *payload, u64 limit, int appended)
     printf("PDSF: root: %s\n", root_kind == 1 ? "the RAM root of this image (rd=md0)" :
                                                "the disk filesystem this stage was built for (rd=uuid)");
 
-    cpus = pdsf_cmdline_cpus(cfg.bootargs);
+    cpus = pdsf_cmdline_cpus(cfg.bootargs, PDSF_J293_CPUS);
     if (cpus < 0)
-        fail("bootargs: cpus= is 1..9\n");
+        fail("bootargs: cpus= is 1..8\n");
     smp = cpus != 1;
     if (smp && !pdsf_cmdline_has(cfg.bootargs, "sfcpuheld=1"))
         fail("more than one processor needs sfcpuheld=1 in bootargs\n");

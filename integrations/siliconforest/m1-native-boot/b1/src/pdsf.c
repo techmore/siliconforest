@@ -250,15 +250,40 @@ static int cmdline_token(const char *cmdline, const char *prefix, int exact, con
     return found;
 }
 
-int pdsf_cmdline_cpus(const char *cmdline)
+/* Both boards use a 16 KiB resident page. Slot zero belongs to the boot CPU.
+ * Capacity comes from the board profile, never the user's cpus= argument. */
+_Static_assert(PDSF_ACK_BASE + PDSF_J314S_CPUS * sizeof(u64) <= 0x4000, "EL2 ack slots");
+static int valid_capacity(int capacity)
+{
+    return capacity == PDSF_J293_CPUS || capacity == PDSF_J314S_CPUS;
+}
+
+int pdsf_ack_offset(int cpu, int capacity)
+{
+    if (!valid_capacity(capacity) || cpu < 1 || cpu >= capacity)
+        return -1;
+    return PDSF_ACK_BASE + cpu * sizeof(u64);
+}
+
+int pdsf_cmdline_cpus(const char *cmdline, int capacity)
 {
     const char *v = NULL;
 
+    if (!valid_capacity(capacity))
+        return -1;
     if (!cmdline_token(cmdline, "cpus=", 0, &v))
         return 0;
-    if (v[0] < '1' || v[0] > '9' || (v[1] && v[1] != ' '))
+    if (*v < '1' || *v > '9')
         return -1;
-    return v[0] - '0';
+    int count = 0;
+    while (*v && *v != ' ') {
+        if (*v < '0' || *v > '9')
+            return -1;
+        count = 10 * count + (*v++ - '0');
+        if (count > capacity)
+            return -1;
+    }
+    return count;
 }
 
 int pdsf_cmdline_has(const char *cmdline, const char *token)

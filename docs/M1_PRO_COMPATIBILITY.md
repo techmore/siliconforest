@@ -67,3 +67,40 @@ initial target writes at `0x3000` would land in the per-interrupt configuration 
   kernel recipe selects or builds it. [T6000_KERNEL_CONFIG.md](T6000_KERNEL_CONFIG.md) has an opt-in
   patch that selects it for a configuration check only.
 - A J314s running Linux gave the same answer for every check as the T6000 fixture.
+
+## Rebuilding the loader on the J314s Linux host
+
+`nix build --no-link --print-out-paths .#boot-stage1 .#boot-stage2` builds both
+m1n1 stages on aarch64 Linux, with the RAM-root restriction. The second result's
+`fit.txt` records the chainload size check. These are **T8103** stages.
+They must not be installed on a J314s. The preview 12 catalog lists J313 only.
+Aurora's preflight rejects both that catalog and the generic QEMU image on J314s.
+
+The stage's CPU parser and EL2 acknowledgement helper accept an explicit board
+capacity. The J314s test exercises IDs 1 through 9. The J293 runtime still
+passes eight and rejects a count above eight. The two extra acknowledgement
+words occupy zero padding in the same 16 KiB EL2 page. Assembling it still
+reproduces the pinned page hash. Run these from the checkout with a C compiler,
+ASan, UBSan, Clang, llvm-objcopy and Python available.
+
+```sh
+bash integrations/siliconforest/m1-native-boot/stub/build.sh --check
+python3 -B integrations/siliconforest/m1-native-boot/b1/test_b1.py -v
+```
+
+The following offline components exercise the J314s differences. None changes
+the installer allowlist or proves that a CPU starts.
+
+- [Board selection](../integrations/siliconforest/t6000-kernel/README.md)
+  compiles ARM64 objects against pinned XNU. Private AMCC code is excluded
+  from the probe. The startup and cache paths remain blocked.
+- [AICv2](../integrations/siliconforest/j314s-aic/README.md) checks the second
+  event range and preserves UART interrupt 1097. Interrupt routing, masking
+  and acknowledgement still need a driver.
+- [DART2](../integrations/siliconforest/j314s-dart/README.md) compares entries
+  with Aurora's pinned driver. The PCIe mapper still needs to select the
+  format and validate RAM ownership, carveouts and device streams.
+
+Before changing the stage's chip guard, verify the actual Apple device tree,
+the kernel collection identity, reset vectors, per-core startup and the
+independent recovery path. The Linux device tree cannot establish those.

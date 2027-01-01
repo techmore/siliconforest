@@ -289,6 +289,22 @@ class Stage(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(output.exists())
 
+    def test_board_cpu_limits_and_el2_slots(self):
+        def check(capacity, args, cpu):
+            return tuple(map(int, self.run_c('slots', capacity, args, cpu)[0].split()))
+
+        for limit in (8, 10):
+            for cpu in range(1, limit):
+                self.assertEqual(check(limit, f'-v cpus={limit} rd=md0', cpu),
+                                 (limit, 0x3f40 + 8 * cpu))
+            for cpu in (-1, 0, limit, 999):
+                self.assertEqual(check(limit, 'rd=md0', cpu), (0, -1))
+            for value in ('0', '01', '10x', '+2', '', str(limit + 1), '9' * 90):
+                self.assertEqual(check(limit, 'cpus=' + value, 1)[0], -1)
+        self.assertEqual(check(8, 'cpus=10', 9), (-1, -1))
+        self.assertEqual(check(10, 'cpus=1 cpus=10', 9), (10, 0x3f88))
+        self.assertEqual(check(9, 'cpus=1', 1), (-1, -1))
+
     def test_config(self):
         seed = os.urandom(256)
         text = pdsf_pack.config_text('-v serial=0x13 cpus=8 sfcpuheld=1 rd=md0', display=1, usb_nodes='remove1',
@@ -496,10 +512,12 @@ class Stage(unittest.TestCase):
         blob = bytes.fromhex(native_stub.STUB_HEX)
         self.assertEqual(hashlib.sha256(blob).hexdigest(), native_stub.STUB_SHA256)
         source = (HERE / 'src/pdsf_boot.c').read_text()
-        for name, value in (('EL2_PARAMS', 0x3f00), ('EL2_HOLD_ACKS', 0x3f40), ('EL2_BOOT_ENTRY', 4),
+        for name, value in (('EL2_PARAMS', 0x3f00), ('EL2_BOOT_ENTRY', 4),
                             ('EL2_HOLD_ENTRY', 8)):
             self.assertRegex(source, r'#define %s\s+%s\b' % (name, hex(value) if value > 9 else value))
         self.assertEqual(blob[0x3f00:0x3f05], b'PDNB1')
+        self.assertIn('PDSF_ACK_BASE = 0x3f40', (HERE / 'src/pdsf.h').read_text())
+        self.assertEqual(blob[0x3f40:0x3f90], bytes(10 * 8))
 
     def test_stage_never_touches_storage(self):
         source = (HERE / 'src/pdsf_boot.c').read_text() + (HERE / 'src/pdsf.c').read_text()

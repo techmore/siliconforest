@@ -14,7 +14,7 @@
     in {
       packages.x86_64-linux = x86;
       packages.aarch64-linux = {
-        inherit (arm) apfs-tools base-source qemu-base qemu-image qemu-proof-image qemu-runner sfpcmcap source-manifest;
+        inherit (arm) apfs-tools base-source boot-stage1 boot-stage2 qemu-base qemu-image qemu-proof-image qemu-runner sfpcmcap source-manifest;
       };
       apps.x86_64-linux.qemu = qemuApp x86;
       apps.x86_64-linux.qemu-vnc = {
