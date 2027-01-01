@@ -19,6 +19,8 @@
 > are still pending. Details under [Status](#status) and
 > [Safety](#safety).
 
+**Fork notes** · [M-series desktop and app compatibility](docs/design/m-series-desktop.md) · [M1 Pro boot status](docs/M1_PRO_COMPATIBILITY.md)
+
 ## What is this?
 
 SiliconForest is an open-source operating system built on **Darwin**: Apple's open-source XNU

@@ -1,0 +1,4 @@
+# Preserve upstream patch context.
+*.patch whitespace=-blank-at-eol,-blank-at-eof
+# Byte-identical upstream sources.
+Stickies/** whitespace=-blank-at-eol,-blank-at-eof

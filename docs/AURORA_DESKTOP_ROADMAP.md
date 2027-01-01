@@ -1,5 +1,7 @@
 # A usable SiliconForest desktop on Aurora
 
+[M-series desktop references and binary compatibility checkpoints](design/m-series-desktop.md)
+
 This fork follows the [SiliconForest roadmap](https://github.com/chriskearney/siliconforest/issues/23).
 Our first milestone is a repeatable work session on ARM64 Linux. Keep Aurora
 available for daily work while testing SiliconForest in a separate VM.

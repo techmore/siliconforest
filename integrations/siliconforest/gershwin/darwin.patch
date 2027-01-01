@@ -1,0 +1,132 @@
+--- a/StickiesAppDelegate.h
++++ b/StickiesAppDelegate.h
+@@ -57,9 +57,6 @@
+ - (void)copyFont:(id)sender;
+ - (void)pasteFont:(id)sender;
+ - (void)setNoteColor:(id)sender;
+-- (void)find:(id)sender;
+-- (void)findNext:(id)sender;
+-- (void)findPrevious:(id)sender;
+ - (void)selectAll:(id)sender;
+ - (void)copy:(id)sender;
+ - (void)paste:(id)sender;
+--- a/StickiesAppDelegate.m
++++ b/StickiesAppDelegate.m
+@@ -141,19 +141,6 @@
+     [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
+     [editMenu addItemWithTitle:@"Delete" action:@selector(delete:) keyEquivalent:@""];
+     [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+-    [editMenu addItem:[NSMenuItem separatorItem]];
+-    NSMenuItem *findItem = [[NSMenuItem alloc] initWithTitle:@"Find..." action:@selector(find:) keyEquivalent:@"f"];
+-    [findItem setTag:1];
+-    [editMenu addItem:findItem];
+-    [findItem release];
+-    NSMenuItem *findNextItem = [[NSMenuItem alloc] initWithTitle:@"Find Next" action:@selector(findNext:) keyEquivalent:@"g"];
+-    [findNextItem setTag:2];
+-    [editMenu addItem:findNextItem];
+-    [findNextItem release];
+-    NSMenuItem *findPrevItem = [[NSMenuItem alloc] initWithTitle:@"Find Previous" action:@selector(findPrevious:) keyEquivalent:@"G"];
+-    [findPrevItem setTag:3];
+-    [editMenu addItem:findPrevItem];
+-    [findPrevItem release];
+     [editMenuItem setSubmenu:editMenu];
+     [mainMenu addItem:editMenuItem];
+ 
+@@ -182,7 +169,7 @@
+     [noteMenu addItemWithTitle:@"Use as Default" action:@selector(useAsDefault:) keyEquivalent:@""];
+     [noteMenu addItem:[NSMenuItem separatorItem]];
+     NSMenu *colorsSubmenu = [[NSMenu alloc] initWithTitle:@"Color"];
+-    id colorItem;
++    NSMenuItem *colorItem;
+     colorItem = [colorsSubmenu addItemWithTitle:@"Yellow" action:@selector(setNoteColor:) keyEquivalent:@"1"];
+     [colorItem setTag:0];
+     [colorItem setTarget:self];
+@@ -415,7 +402,7 @@
+ {
+     StickyNoteController *ctrl = [self activeNoteController];
+     if (ctrl) {
+-        NSInteger tag = [sender tag];
++        NSInteger tag = [(NSMenuItem *)sender tag];
+         NSArray *colors = [StickyNoteColors stickyNoteColors];
+         if (tag >= 0 && tag < (NSInteger)[colors count]) {
+             [ctrl setNoteColor:[colors objectAtIndex:tag]];
+@@ -423,30 +410,6 @@
+     }
+ }
+ 
+-- (void)find:(id)sender
+-{
+-    StickyNoteController *ctrl = [self activeNoteController];
+-    if (ctrl) {
+-        [[[ctrl noteView] textView] performFindPanelAction:sender];
+-    }
+-}
+-
+-- (void)findNext:(id)sender
+-{
+-    StickyNoteController *ctrl = [self activeNoteController];
+-    if (ctrl) {
+-        [[[ctrl noteView] textView] performFindPanelAction:sender];
+-    }
+-}
+-
+-- (void)findPrevious:(id)sender
+-{
+-    StickyNoteController *ctrl = [self activeNoteController];
+-    if (ctrl) {
+-        [[[ctrl noteView] textView] performFindPanelAction:sender];
+-    }
+-}
+-
+ - (void)selectAll:(id)sender
+ {
+     StickyNoteController *ctrl = [self activeNoteController];
+--- a/StickyNoteDocument.m
++++ b/StickyNoteDocument.m
+@@ -113,17 +113,17 @@
+         if (!font) {
+             self.font = [NSFont fontWithName:@"Helvetica" size:14.0];
+         }
+-        frame.origin.x = [[dict objectForKey:@"frameX"] floatValue];
+-        frame.origin.y = [[dict objectForKey:@"frameY"] floatValue];
+-        frame.size.width = [[dict objectForKey:@"frameWidth"] floatValue];
+-        frame.size.height = [[dict objectForKey:@"frameHeight"] floatValue];
++        frame.origin.x = [(NSNumber *)[dict objectForKey:@"frameX"] floatValue];
++        frame.origin.y = [(NSNumber *)[dict objectForKey:@"frameY"] floatValue];
++        frame.size.width = [(NSNumber *)[dict objectForKey:@"frameWidth"] floatValue];
++        frame.size.height = [(NSNumber *)[dict objectForKey:@"frameHeight"] floatValue];
+         floatOnTop = [[dict objectForKey:@"floatOnTop"] boolValue];
+         translucent = [[dict objectForKey:@"translucent"] boolValue];
+         collapsed = [[dict objectForKey:@"collapsed"] boolValue];
+         // Missing in a database written before scroll position was tracked;
+         // NSNumber's floatValue on a nil key is 0, matching the top of the note.
+-        scrollPosition.x = [[dict objectForKey:@"scrollX"] floatValue];
+-        scrollPosition.y = [[dict objectForKey:@"scrollY"] floatValue];
++        scrollPosition.x = [(NSNumber *)[dict objectForKey:@"scrollX"] floatValue];
++        scrollPosition.y = [(NSNumber *)[dict objectForKey:@"scrollY"] floatValue];
+         id dateObj = [dict objectForKey:@"creationDate"];
+         if ([dateObj isKindOfClass:[NSDate class]]) {
+             creationDate = [dateObj copy];
+--- a/StickyNoteView.m
++++ b/StickyNoteView.m
+@@ -42,7 +42,6 @@
+         [textView setDrawsBackground:NO];
+         [textView setRichText:YES];
+         [textView setUsesFontPanel:YES];
+-        [textView setUsesFindPanel:YES];
+         [textView setFont:[NSFont fontWithName:@"Helvetica" size:14.0]];
+         [textView setAutoresizingMask:NSViewWidthSizable];
+ 
+--- a/StickyNoteWindow.m
++++ b/StickyNoteWindow.m
+@@ -20,8 +20,8 @@
+ @synthesize mouseDownLocation;
+ 
+ - (id)initWithContentRect:(NSRect)contentRect
+-                styleMask:(NSUInteger)styleMask
+-                  backing:(NSBackingStoreType)bufferingType
++                styleMask:(unsigned int)styleMask
++                  backing:(unsigned int)bufferingType
+                     defer:(BOOL)deferCreation
+ {
+     self = [super initWithContentRect:contentRect

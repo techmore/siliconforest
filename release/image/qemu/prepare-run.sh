@@ -10,11 +10,17 @@
 #   prepare-run.sh <qemu disk from release/image.nix> <run directory> [desktop seconds, default 900]
 #                  [autopilot phases, default settle,type; none: no autopilot, the desktop stays up
 #                   for its seconds and run-vnc.sh types on the guest's keyboard]
+#   SF_THEME=sf-wafer for the light desktop. Unset keeps sf-canopy.
 #   DOCK=0 in the environment: no dock
 # Then: run-vnc.sh <run> (pictures of the guest screen through QEMU's VNC server every 30 s),
 #       and extract-shots.sh <run> for the session's records and logs out of the disk copy
 set -eu
 src=$1; run=$2; seconds=${3:-900}; only=${4:-settle,type}
+export SF_THEME=${SF_THEME-sf-canopy}
+case "$SF_THEME" in
+    sf-canopy|sf-clearing|sf-wafer|sf-dieshot) ;;
+    *) echo "Unknown SiliconForest theme" >&2; exit 2 ;;
+esac
 here=$(cd "$(dirname "$0")" && pwd)
 guest=$here/../../../integrations/siliconforest/qemu-dev/guest
 mkdir -p "$run"; rm -f "$run/disk.img"
@@ -36,7 +42,7 @@ dock = """( n=0; while [ ! -S "$runtime/wayland-0" ] && [ $n -lt 900 ]; do sleep
   XDG_STATE_HOME=$state HOME=/var/root LANG=en_US.UTF-8 RUST_BACKTRACE=1 exec /usr/bin/chonkstep-dock > /var/log/chonkstep-dock.log 2>&1 ) &""" if os.environ.get('DOCK', '1') == '1' else ''
 env = env.replace('DOCK', dock)
 tok = dict(SECONDS=seconds, AUTOPILOT=auto, STATS='1', SOUND='0', RENDERER='cpu', TERMINALS='1', FETCH='0',
-           PERSIST='0', SCALE='1', THEME='sf-canopy', ONLY=only, ENV=env)
+           PERSIST='0', SCALE='1', THEME=os.environ['SF_THEME'], ONLY=only, ENV=env)
 s = open(src).read()
 for k, v in tok.items():
     s = s.replace('@%s@' % k, v)
