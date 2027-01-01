@@ -1,0 +1,54 @@
+--- a/src/nvme.c
++++ b/src/nvme.c
+@@ -357,6 +357,10 @@
+  * Put an M1-M3 ANS to sleep and reset it, leaving it for the next owner to boot afresh: CPU
+  * stopped, mailbox empty, block reset. The next stage (U-Boot, Linux) sets RUN and expects the
+  * firmware's HELLO as its first message. Returns whether the firmware acknowledged the sleep.
++ *
++ * On T6000 a missing acknowledgement is tolerated only because the stop and the reset follow. If
++ * the CPU still has RUN set or the reset was refused, ANS may still own the queues and the RTKit
++ * buffers: nvme_reboot_required is set, and the caller must keep them and refuse the handoff.
+  */
+ static bool nvme_ans_sleep_and_reset(void)
+ {
+@@ -374,9 +378,16 @@
+         else
+             asc_cpu_stop(nvme_asc);
+     }
++    bool stopped = chip_id != T6000 || !asc_cpu_running(nvme_asc);
+     // Some machines call this ANS, some ANS2...
+     pmgr_reset(nvme_die, "ANS");
+-    pmgr_reset(nvme_die, "ANS2");
++    int ret = pmgr_reset(nvme_die, "ANS2");
++    /* T6000 calls it ANS2, so a reset of anything else there proves nothing. */
++    if (chip_id == T6000 && (!stopped || ret)) {
++        printf("nvme: ANS %s; retaining DMA resources until reboot\n",
++               stopped ? "was not reset" : "did not stop");
++        nvme_reboot_required = true;
++    }
+     return asleep;
+ }
+ 
+@@ -1253,7 +1264,13 @@
+     }
+     if (nvme_type != NVME_T8132)
+         nvme_ans_sleep_and_reset();
++    if (nvme_reboot_required)
++        goto out_preserve;
+ out_rtkit:
++    if (chip_id == T6000 && asc_cpu_running(nvme_asc)) {
++        printf("nvme: preserving running ANS after setup failure; reboot required\n");
++        goto out_preserve;
++    }
+     if (nvme_type == NVME_T8132 && nvme_asc && asc_cpu_running(nvme_asc)) {
+         printf("nvme: preserving running post-M4 ANS after setup failure; reboot required\n");
+         goto out_preserve;
+@@ -1486,6 +1503,8 @@
+ 
+     u64 t_disabled = get_ticks();
+     bool asleep = nvme_ans_sleep_and_reset();
++    if (nvme_reboot_required)
++        return false;
+     u64 t_asleep = get_ticks();
+     /*
+      * The sleep handshake waits for the ANS firmware to finish its own work first. Name the
