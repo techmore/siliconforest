@@ -21,15 +21,31 @@ def trace_iokit(stream, trace, slide, memory, inspect, reach, exception_register
     retry = reach('pageable_copy_retry', copy)
     require(retry[0] == fault[0], 'Expected faulting store retry')
     reach('pageable_copy_return', 0xfffffe0007a9b5b0)
-    if mode == 'platform':
+    if mode in ('platform', 'md0', 'launchd'):
         reach('register_crypto_functions', 0xfffffe0007ad4940)
     reach('platform_iokit_return', 0xfffffe00073ec4a0)
-    if mode == 'platform':
+    if mode in ('platform', 'md0', 'launchd'):
         reach('kmem_context_ready', 0xfffffe0007ad61e0)
         reach('interrupts_enabled_return', 0xfffffe00073ec4b4)
         reach('initialize_screen_return', 0xfffffe00073ec4c0)
         reach('trust_cache_return', 0xfffffe00073ec5c0)
         reach('bsd_init', 0xfffffe00078ca108)
+        if mode in ('md0', 'launchd'):
+            reach('vfsinit_return', 0xfffffe00078ca594)
+            reach('iokit_bsd_return', 0xfffffe00078ca64c)
+            reach('find_root', 0xfffffe0007b8dee8)
+            dev = reach('mdevadd', 0xfffffe000760e3fc)
+            require(dev[3] == 0 and dev[2] > 0, 'Expected a virtual memory disk')
+            disk = reach('mdevadd_return', 0xfffffe0007b8e1fc)
+            device = disk[0] & 0xffffffff
+            require(device != 0 and device & 0xffffff == 0, 'Expected md0 device')
+            lookup = reach('md0_lookup', 0xfffffe0007b8e76c)
+            require(lookup[0] & 0xffffffff == device, 'md0 lookup failed')
+            if mode == 'launchd':
+                from ram_root import verify_launch
+                return verify_launch(trace, reach, inspect, memory, device, dev[2] << 12)
+            return dict(trace, stop='MD0_REGISTERED', root_bytes=dev[2] << 12,
+                        total_active_pairs=(inspect()[0] - 33) // 2)
         reads = inspect()[0] - 33
         require(0 < reads <= 1024 and reads % 2 == 0, 'Incomplete active counter read')
         return dict(trace, stop='BSD_INIT', total_active_pairs=reads // 2)

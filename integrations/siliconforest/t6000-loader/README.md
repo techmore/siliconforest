@@ -285,3 +285,58 @@ the proxy in three resets. Neither firmware variables nor host disks are
 read. The unguarded SFArmPlatformExpert in this experiment is an AICv1
 driver. Continuing that build reaches a read of the AICv2 page at
 0x28e100004. The lab monitor leaves that range unmapped.
+
+## RAM root
+
+Use the guarded platform expert for the root experiment. Its AICv1
+driver rejects the AICv2 controller before legacy register access.
+The guest cannot receive device interrupts through this driver.
+The synthetic per-cluster ACC and CPM ranges reserve separate unmapped
+addresses for discovery. Any access still traps at EL2.
+
+From the loader directory, with a matching stock virt-minimal GPT image
+and the same Nix input paths as above, use a new private output path.
+
+```bash
+python3 -B ../t6000-stage/extract-root.py "$image" "$root_file"
+guarded=$(nix-build --no-out-link ../t6000-graphics/aic-guard.nix --arg drivers "$drivers")
+ram_kc=$(nix-build --no-out-link ../t6000-graphics/pthread-kc.nix \
+  --arg drivers "$guarded" --arg kernel "$kernel" \
+  --arg graphics "$gfx/System/Library/Extensions/IOGraphicsFamily.kext")
+python3 -B check.py "${flags[@]}" --platform --ram-root "$root_file" "$ram_kc/kernel"
+```
+
+The extractor checks the ext4 volume and ARM64 launchd before and
+after shrinking the copy. QEMU loads the raw file into guest RAM. No
+host block device is passed through. The loader publishes the physical
+byte range at /chosen/memory-map/RAMDisk and supplies rd=md0. The
+MD0_REGISTERED stop checks both mdevadd and mdevlookup. This precedes
+a filesystem mount.
+
+## Mount and process 1 execution attempt
+
+The next build adds the stock SFDiskImages2 controller. Its IOResources
+personality loads IOStorageFamily so that setRootMedia can find the
+IOBlockStorageDriver class even for a memory disk. Use the same inputs
+as the RAM root example.
+
+```bash
+storage=$(nix-build --no-out-link ../t6000-graphics/storage-kc.nix \
+  --arg drivers "$guarded" --arg kernel "$kernel" \
+  --arg graphics "$gfx/System/Library/Extensions/IOGraphicsFamily.kext")
+python3 -B check.py "${flags[@]}" --platform --ram-root "$root_file" \
+  --launchd "$storage/kernel" > launchd-attempt.json
+```
+
+This test checks that the memory device returned by mdevadd matches
+mdevlookup, IOFindBSDRoot reports md0, and vfs_mountroot returns zero.
+It observes the actual /sbin/launchd argument and entry to exec_mach_imgact.
+The device major is assigned at runtime. The minor must be zero.
+
+A separate continuation of the matched lab collection reported a data
+abort at linked PC 0xfffffe0007965738 inside accelerate_entitlement_queries.
+The fault address was 0x1a0. The AMFI function table was absent. The
+existing permissive stand-in and stub are excluded. The test establishes
+neither successful exec nor a running userspace. The 368 MiB root is a
+private copy of the ARM64 virt-minimal filesystem. It is never deployed
+or included in version control.

@@ -50,10 +50,14 @@ def topology_tree(defaults=False):
         cpu.set('state', b'waiting\0' if i else b'running\0')
         cpu.set('cluster-type', b'P\0' if cluster else b'E\0')
         cpu.set('cpu-impl-reg', words(0x210050000 + (cluster << 24) + (core << 20), 0x9008))
+        # Synthetic disjoint lab IPAs only. EL2 traps any access to these pages.
+        if defaults:
+            cpu.set('acc-impl-reg', words(0x500000000 + (cluster << 24), 0x10000))
+            cpu.set('cpm-impl-reg', words(0x500100000 + (cluster << 24), 0x10000))
     return adt_build(root)
 
 
-BACKED_VM = ('seed', 'map', 'uart', 'active', 'uart_model', 'console', 'iokit', 'platform')
+BACKED_VM = ('seed', 'map', 'uart', 'active', 'uart_model', 'console', 'iokit', 'platform', 'md0', 'launchd')
 BP_MODES = ('bp', *BACKED_VM)
 RESET_VALUES = (0, 0xf00000, 0x2a00000)
 
@@ -374,7 +378,7 @@ def observe(vm, pc, target, ba, args, code, barrier, stage2, reset, vector, corr
                 return result
 
 
-def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vector=None, corrected=False, pmu_site=None):
+def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vector=None, corrected=False, pmu_site=None, root_file=None):
     pc, ba = lay['guest_base'] + offset, lay['bootargs']
     word, = unpack_from('<I', image, offset)
     require(word >> 26 == 5 and 0 < (word & 0x3ffffff) < (1 << 25), 'Expected forward ARM64 B')
@@ -389,6 +393,9 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
     args = bytearray(PAGE)
     pack_into('<HH4x4Q', args, 0, 3, 2, lay['virt_base'], lay['phys_base'], lay['mem_size'], lay['top'])
     pack_into('<QI', args, 96, lay['virt_base'] + lay['adt'] - lay['phys_base'], len(tree))
+    if root_file is not None:
+        require(corrected in ('md0', 'launchd'), 'RAM root needs platform trace')
+        args[108:114] = b'rd=md0'
     if corrected == 'console':
         cmdline = b'debug=8 -enable_kprintf_spam'
         args[108:108 + len(cmdline)] = cmdline
@@ -404,7 +411,7 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
                     *([] if reset is None else [f'-DCPU_OVRD_RESET={reset:#x}']),
                     *([] if pmu_site is None else [f'-DPMU_SITE={pmu_site:#x}']),
                     *(['-DBP_RET'] if corrected in BP_MODES else []),
-                    *(['-DACTIVE_PMC'] if corrected in ('active', 'iokit', 'platform') else []),
+                    *(['-DACTIVE_PMC'] if corrected in ('active', 'iokit', 'platform', 'md0', 'launchd') else []),
                     *(['-DUART_MODEL'] if corrected in ('uart_model', 'console') else []),
                     *(['-DUART_TX'] if corrected == 'console' else []),
                     f'-DBOOT_ARGS={ba:#x}', f'-DKERNEL_ENTRY={pc:#x}'], check=True)
@@ -418,6 +425,11 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
         require(base < addr <= base + (512 << 20) - len(data), 'Outside emulated RAM')
         Path(name).write_bytes(data)
         qemu.extend(['-device', f'loader,file={name},addr={0x40000000 + addr - base:#x},force-raw=on'])
+    if root_file is not None:
+        root_offset = lay['ramdisk'] - base
+        require(0 < root_offset and root_offset + root_file.stat().st_size <= 1 << 30,
+                'RAM root outside backed VM')
+        qemu.extend(['-device', f'loader,file={root_file},addr={0x40000000 + root_offset:#x},force-raw=on'])
     with subprocess.Popen(qemu) as vm:
         try:
             checkpoint = observe(vm, pc, pc + delta, ba, args, image[offset:offset + 4], barrier,
@@ -447,7 +459,15 @@ def main():
     parser.add_argument('--console', action='store_true', help='trace serial console output after initialization')
     parser.add_argument('--iokit', action='store_true', help='trace early IOKit and extension registration')
     parser.add_argument('--platform', action='store_true', help='trace AppleARM selection with the provider collection')
+    parser.add_argument('--ram-root', type=Path, help='load an unmounted raw ext4 file for md0')
+    parser.add_argument('--launchd', action='store_true', help='verify md0 mount and launchd image activation')
     args = parser.parse_args()
+    require(not args.launchd or args.ram_root, '--launchd requires --ram-root')
+    root_file = None
+    if args.ram_root:
+        require(args.platform, '--ram-root requires --platform')
+        from ram_root import prepare
+        root_file = prepare(args.ram_root)
     require(not args.platform or args.iokit, '--platform requires --iokit')
     require(not args.iokit or args.active_pmc, '--iokit requires --active-pmc')
     require(not args.console or args.uart_model, '--console requires --uart-model')
@@ -530,9 +550,9 @@ def main():
                     require(len(full) == len(tree), "Defaults exceed ADT reservation")
                     from timer_fixture import with_timer
                     mapped = with_timer(with_memory_map(with_dram(full, base, 8 << 30), lay))
-                    def run_variant(mode, fixture):
+                    def run_variant(mode, fixture, disk=None):
                         return [execute(image, base, lay, with_boot_seed(fixture), entry - low, True, True,
-                                        reset, vector, corrected=mode, pmu_site=site)['bootstrap']
+                                        reset, vector, corrected=mode, pmu_site=site, root_file=disk)['bootstrap']
                                 for reset in resets]
 
                     observed['vm_map'] = run_variant('map', mapped)
@@ -540,9 +560,15 @@ def main():
                         observed['active_pmc'] = run_variant('active', mapped)
                         if args.iokit:
                             if args.platform:
-                                require(pair['members'] == 8, 'Expected kernel plus seven drivers')
                                 from nvram_fixture import with_options
-                                observed['platform'] = run_variant('platform', with_options(mapped))
+                                platform = with_options(mapped)
+                                if root_file:
+                                    from ram_root import describe
+                                    require(pair['members'] >= 10 and b'com.apple.kec.pthread' in raw and b'com.apple.filesystems.ext4' in raw,
+                                            'Expected ext4 provider collection')
+                                    platform = describe(platform, lay, root_file)
+                                mode = 'launchd' if args.launchd else 'md0' if root_file else 'platform'
+                                observed['platform'] = run_variant(mode, platform, root_file)
                             else:
                                 observed['iokit'] = run_variant('iokit', mapped)
                     if args.uart:

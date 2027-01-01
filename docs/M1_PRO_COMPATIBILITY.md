@@ -130,3 +130,12 @@ arm_vm_init and the return from serial_init on one emulated CPU. The
 the ARM64 loader's graphics collection bytes and boot arguments with
 the lab layout, and test both eight- and ten-CPU profiles offline.
 Production still targets T8103. No J314s hardware boot has been observed.
+
+### Disposable root test
+
+The [RAM root experiment](../integrations/siliconforest/t6000-loader/README.md#mount-and-process-1-execution-attempt)
+uses the T6000 kernel, a synthetic J314s device tree and an ARM64
+virt-minimal filesystem. The guarded AICv1 driver declines AICv2.
+The guest mounts md0 as ext4 and reaches a launchd execution attempt.
+An entitlement-provider fault still blocks process 1. There is no verified
+hardware boot, display driver, AICv2 delivery or installation path.

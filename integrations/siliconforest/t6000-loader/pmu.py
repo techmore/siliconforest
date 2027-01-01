@@ -68,7 +68,7 @@ def trace_pmu(stream, trace, slide, counters, memory, monitor, blocked, deadline
                     fault['ESR_EL1'] == 0xf200bffc and fault['ELR_EL1'] == slide + 0xfffffe000759f648,
                     'Expected missing memory-map BRK')
             return dict(trace, stop='MISSING_MEMORY_MAP', elr=hex(fault['ELR_EL1']))
-        require(mode in ('map', 'uart', 'active', 'uart_model', 'console', 'iokit', 'platform'), 'Unknown VM fixture')
+        require(mode in ('map', 'uart', 'active', 'uart_model', 'console', 'iokit', 'platform', 'md0', 'launchd'), 'Unknown VM fixture')
         reach('arm_vm_init_return', 0xfffffe0007bebb3c)
         reach('serial_init', 0xfffffe0007bb9010)
         if mode == 'console':
@@ -98,13 +98,13 @@ def trace_pmu(stream, trace, slide, counters, memory, monitor, blocked, deadline
         counter = slide + 0xfffffe00075bc9d4
         reach('active_cycle_read', 0xfffffe00075bc9d4)
         require(memory(counter, 4) == bytes.fromhex('13f03ad5'), 'Expected PMC0 read')
-        if mode in ('active', 'iokit', 'platform'):
+        if mode in ('active', 'iokit', 'platform', 'md0', 'launchd'):
             from active import trace_active
             def continuation(trace, reach, inspect):
                 from iokit import trace_iokit
                 return trace_iokit(stream, trace, slide, memory, inspect, reach, exception_registers, mode)
             return trace_active(stream, trace, slide, memory, inspect, reach, blocked, exception_registers,
-                                continuation if mode in ('iokit', 'platform') else None)
+                                continuation if mode in ('iokit', 'platform', 'md0', 'launchd') else None)
         require(packet(stream, 'c').startswith(('T05', 'S05')), 'Expected live counter trap')
         regs = unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
         require(regs[32] == blocked and regs[10:12] == (0x6230be61, counter),
