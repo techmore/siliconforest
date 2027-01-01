@@ -2,7 +2,7 @@
 
 This isolated test uses the pinned XNU sources and the existing diagnostic
 configuration from [the kernel check](../../../docs/T6000_KERNEL_CONFIG.md).
-No build recipe or launcher uses this patch. It is for offline compilation only.
+No bootable image or launcher uses this patch. It is for offline compilation only.
 
 Run from the repository root with Python 3, Git, GNU make, clang with the
 Darwin ARM64 target, tcsh, unifdef, awk and sed available.
@@ -32,3 +32,32 @@ and cache assembly still stop a kernel build. The separate
 [early console experiment](../t6000-console/README.md) is intentionally
 not applied here. Entry level, cache helpers, platform services, memory
 carveouts and a bootable T6000 kernel remain unverified.
+
+## Assemble the actual startup object on ARM64 Linux
+
+The separate [startup probe](startup.nix) requires both diagnostic patches
+and the console switch as explicit inputs. It verifies their SHA-256 values
+before building. It uses the checkout's pinned ARM64 Linux toolchain, XNU
+sources and development configuration. Run from the repository root.
+
+```sh
+cd integrations/siliconforest/t6000-kernel
+nix-build startup.nix --no-out-link --max-jobs 1 --cores 5 \
+  --arg selection "$(realpath ../t6000-config/kernel-patches/*.patch)" \
+  --arg console "$(realpath ../t6000-console/kernel-patches/*.patch)" \
+  --argstr consoleFlag DARWIN_LAB_T6000_EARLY_CONSOLE
+```
+
+This builds the normal kernel headers, runs XNU's configuration, MIG and
+`genassym.c`, and selects the real `osfmk/arm64/start.s` object through XNU's
+makefiles. It restricts compilation to the startup target and leaves out the
+kernel link, the kernel-wide compilation database and kernel installation.
+The output includes `assym.s`, `start.o`, `symbols` and `disassembly`.
+The checks require actual boot and CPU offsets, a defined `__start`, an
+unresolved `_arm_init` and the instruction pair for the J314s UART address
+`0x39b200000`. They reject the T8103 UART constant.
+
+The startup experiment opts into the separate early console patch. Without
+it the previous test still checks that startup is rejected. Neither experiment
+validates the loader's entry level or supplies an EL2 handoff, cache helpers,
+the missing private backends, a platform boot path, or a kernel collection.

@@ -1,0 +1,35 @@
+Diagnostic only. Apply after the lab M1 kernel patches in a temporary tree.
+No production recipe should set SF_T6000_CACHE_PROBE.
+
+--- a/src/Kernel/xnu/osfmk/arm64/m1_cache_helpers.inc
++++ b/src/Kernel/xnu/osfmk/arm64/m1_cache_helpers.inc
+@@ -9,4 +9,19 @@
+  */
+-#if !defined(ARM64_BOARD_CONFIG_T8103) || !DARWIN_LAB_M1_BRINGUP || !(DEBUG || DEVELOPMENT)
++#if defined(SF_T6000_CACHE_PROBE)
++#if SF_T6000_CACHE_PROBE != 1 || !defined(ARM64_BOARD_CONFIG_T6000) || defined(ARM64_BOARD_CONFIG_T8103)
++#error "Cache probe requires only the T6000 diagnostic target"
++#endif
++#if !DARWIN_LAB_M1_BRINGUP || !(DEBUG || DEVELOPMENT) || RELEASE || KASAN || APPLEVIRTUALPLATFORM
++#error "Cache probe requires a DEBUG or DEVELOPMENT lab assembly"
++#endif
++#if !HAS_CTRR || !KERNEL_INTEGRITY_CTRR || !PMAP_CS || !PMAP_CS_ENABLE || !XNU_MONITOR || defined(CONFIG_SPTM)
++#error "Cache probe requires the original T6000 protection selectors"
++#endif
++#if !__ARM_42BIT_PA_SPACE__ || !HAS_CLUSTER || MMU_CLINE != 6 || MMU_I_CLINE != 6 || MAX_L2_CLINE != 7
++#error "Unexpected T6000 cache geometry"
++#endif
++#elif defined(ARM64_BOARD_CONFIG_T6000)
++#error "T6000 cache assembly requires SF_T6000_CACHE_PROBE=1"
++#elif !defined(ARM64_BOARD_CONFIG_T8103) || !DARWIN_LAB_M1_BRINGUP || !(DEBUG || DEVELOPMENT)
+ #error "M1 cache wrappers require the explicit native DEBUG or DEVELOPMENT bringup configuration"
+ #endif
+--- a/src/Kernel/xnu/osfmk/arm64/caches_asm.s
++++ b/src/Kernel/xnu/osfmk/arm64/caches_asm.s
+@@ -29,3 +29,6 @@
+ #include <machine/asm.h>
++#if defined(SF_T6000_CACHE_PROBE) && !DARWIN_LAB_M1_BRINGUP
++#error "Cache probe needs the M1 lab wrappers"
++#endif
+ #include <arm64/proc_reg.h>
+ #include <arm/pmap.h>
