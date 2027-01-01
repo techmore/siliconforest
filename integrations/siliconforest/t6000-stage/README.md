@@ -247,7 +247,7 @@ python3 -B test_aura_md0.py "$probe" \
 
 Set `storage` to the graphics-storage lab output. Omit `--display` for
 headless boot arguments. The display test supplies the QEMU lab geometry
-at the DRAM base plus 32 MiB, 3024 by 1964, 12096 bytes per row, display
+at the DRAM base plus 192 MiB, 3024 by 1964, 12096 bytes per row, display
 mode 2 and depth flags 0x1001e. It checks the descriptor and range only.
 It does not render pixels or test display hardware.
 
@@ -301,3 +301,17 @@ and additional lab stop remain. The output contains reports and the
 existing Linux startup test, with no installable bootloader.
 
 For a smaller first-process test, see [the compact root instructions](compact-root.md).
+
+### Offline signature enforcement
+
+On aarch64 Linux, run `out=$(nix-build --no-out-link --option substitute false aura-signature.nix)` and `cat "$out/signature.log"`.
+The build generates disposable Ed25519 seeds in memory and signs a PDSF config
+and end record with Aura's own tool. It builds the file-reader variant with
+enforcement enabled and a lab security version floor of 7. QEMU user mode runs
+the stage's compiled C verifier with the same upstream Rust verification module
+built for hosted ARM64. The test checks exact coverage and the unchanged T8103
+guard on success. It checks modified data, a modified signature, an untrusted
+key, rollback and the wrong record type, plus unsigned, truncated and trailing
+data at the file boundary. Only the verdict log is installed. This covers the
+in-memory verification path. It does not read storage or authenticate a complete
+kernel, root filesystem or preceding boot stage.

@@ -44,7 +44,7 @@ static int check_md0(const char *path, const struct pdsf_item *rd, const struct 
         .devtree_size = length, .video.display = cfg->display};
     CHECK(cfg->display == 0 || cfg->display == 2, "unknown lab display");
     if (cfg->display == 2) {
-        ba.video = (struct boot_video){.base = (1ull << 40) + (32ull << 20), .display = 2,
+        ba.video = (struct boot_video){.base = (1ull << 40) + (192ull << 20), .display = 2,
             .stride = 12096, .width = 3024, .height = 1964, .depth = 0x1001e};
         CHECK(ba.video.base + ba.video.stride * ba.video.height <= l->phys_base, "framebuffer overlaps XNU");
     }

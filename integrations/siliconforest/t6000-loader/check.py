@@ -57,7 +57,9 @@ def topology_tree(defaults=False):
     return adt_build(root)
 
 
-BACKED_VM = ('seed', 'map', 'uart', 'active', 'uart_model', 'console', 'iokit', 'platform', 'md0', 'launchd')
+PANEL_OFFSET = 192 << 20
+PANEL_SIZE = 12096 * 1964
+BACKED_VM = ('seed', 'map', 'uart', 'active', 'uart_model', 'console', 'iokit', 'platform', 'md0', 'launchd', 'amfi')
 BP_MODES = ('bp', *BACKED_VM)
 RESET_VALUES = (0, 0xf00000, 0x2a00000)
 
@@ -394,11 +396,11 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
     pack_into('<HH4x4Q', args, 0, 3, 2, lay['virt_base'], lay['phys_base'], lay['mem_size'], lay['top'])
     pack_into('<QI', args, 96, lay['virt_base'] + lay['adt'] - lay['phys_base'], len(tree))
     if root_file is not None:
-        require(corrected in ('md0', 'launchd'), 'RAM root needs platform trace')
+        require(corrected in ('md0', 'launchd', 'amfi'), 'RAM root needs platform trace')
         args[108:114] = b'rd=md0'
     if panel_dir:
-        require(base + (64 << 20) < lay['phys_base'], 'Panel overlaps managed RAM')
-        pack_into('<6Q', args, 40, base + (32 << 20), 2, 12096, 3024, 1964, 0x1001e)
+        require(base + PANEL_OFFSET + PANEL_SIZE <= lay['phys_base'], 'Panel overlaps managed RAM')
+        pack_into('<6Q', args, 40, base + PANEL_OFFSET, 2, 12096, 3024, 1964, 0x1001e)
         args[114:117] = b' -v'
     if corrected == 'console':
         cmdline = b'debug=8 -enable_kprintf_spam'
@@ -415,7 +417,7 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
                     *([] if reset is None else [f'-DCPU_OVRD_RESET={reset:#x}']),
                     *([] if pmu_site is None else [f'-DPMU_SITE={pmu_site:#x}']),
                     *(['-DBP_RET'] if corrected in BP_MODES else []),
-                    *(['-DACTIVE_PMC'] if corrected in ('active', 'iokit', 'platform', 'md0', 'launchd') else []),
+                    *(['-DACTIVE_PMC'] if corrected in ('active', 'iokit', 'platform', 'md0', 'launchd', 'amfi') else []),
                     *(['-DAIC_PROBE'] if aic_probe else []),
                     *(['-DUART_MODEL'] if corrected in ('uart_model', 'console') else []),
                     *(['-DUART_TX'] if corrected == 'console' else []),
@@ -445,9 +447,9 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
                                  stage2, reset, vector, corrected)
             if panel_dir:
                 with open('panel-ram', 'rb') as f:
-                    f.seek(32 << 20)
-                    frame = f.read(12096 * 1964)
-                require(len(frame) == 12096 * 1964 and frame != frame[:4] * (3024 * 1964),
+                    f.seek(PANEL_OFFSET)
+                    frame = f.read(PANEL_SIZE)
+                require(len(frame) == PANEL_SIZE and frame != frame[:4] * (3024 * 1964),
                         'Incomplete or uniform framebuffer')
                 name = f'panel-{reset:08x}.x2rgb10le'
                 with (panel_dir / name).open('xb') as output:
@@ -481,9 +483,11 @@ def main():
     parser.add_argument('--platform', action='store_true', help='trace AppleARM selection with the provider collection')
     parser.add_argument('--ram-root', type=Path, help='load an unmounted raw ext4 file for md0')
     parser.add_argument('--launchd', action='store_true', help='verify md0 mount and launchd image activation')
+    parser.add_argument('--trace-amfi', action='store_true', help='reproduce the missing AMFI table fault on the pinned lab kernel')
     parser.add_argument('--panel-dir', type=Path, help='new directory for modeled J314s raw frames')
     parser.add_argument("--aic-probe", action="store_true", help="model two read-only J314s AICv2 probe loads")
     args = parser.parse_args()
+    require(not args.trace_amfi or args.launchd, '--trace-amfi requires --launchd')
     require(not args.aic_probe or args.launchd, "--aic-probe requires --launchd")
     if args.panel_dir:
         require(args.launchd, '--panel-dir requires --launchd')
@@ -598,7 +602,11 @@ def main():
                                             'Expected ext4 provider collection')
                                     platform = describe(platform, lay, root_file)
                                 mode = 'launchd' if args.launchd else 'md0' if root_file else 'platform'
+                                if args.trace_amfi:
+                                    mode = 'amfi'
                                 observed['platform'] = run_variant(mode, platform, root_file)
+                                if args.panel_dir:
+                                    lay.update(panel_base=base + PANEL_OFFSET, panel_size=PANEL_SIZE)
                             else:
                                 observed['iokit'] = run_variant('iokit', mapped)
                     if args.uart:

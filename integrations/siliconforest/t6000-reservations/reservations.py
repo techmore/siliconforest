@@ -84,7 +84,20 @@ def spans(report):
     if number('adt') - number('bootargs') != PAGE:
         raise ValueError('expected one BootArgs page')
     names = ('prefix', 'collection', *BOUNDARIES[2:-1])
-    return [*zip(names, points, points[1:]), ('guest_memory', points[0], end)]
+    spans = [*zip(names, points, points[1:]), ('guest_memory', points[0], end)]
+    if 'panel_base' in layout or 'panel_size' in layout:
+        base, size = number('panel_base'), number('panel_size')
+        if size != 12096 * 1964 or base % PAGE or base + size > points[0]:
+            raise ValueError('invalid J314s panel range or overlap with guest memory')
+        spans.append(('panel', base, base + size))
+    else:
+        qemu = report.get('qemu_tcg', {})
+        platform = qemu.get('platform', []) if isinstance(qemu, dict) else None
+        if not isinstance(platform, list) or not all(isinstance(item, dict) for item in platform):
+            raise ValueError('invalid platform captures')
+        if any('panel' in item for item in platform):
+            raise ValueError('legacy capture lacks panel bounds, regenerate the loader report')
+    return spans
 
 
 def check(root, report):

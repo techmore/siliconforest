@@ -81,6 +81,21 @@ class Reservations(unittest.TestCase):
                     self.run_check()
                 path.write_bytes(original)
 
+    def test_panel_below_managed_ram(self):
+        self.report['qemu_tcg'] = {'platform': [{'panel': {}}]}
+        with self.assertRaises(ValueError):
+            self.run_check()
+        self.layout.update(panel_base=hex(P), panel_size=hex(12096 * 1964))
+        with self.assertRaises(ValueError):
+            self.run_check()
+        gap = 2048 * P
+        for key in BOUNDARIES:
+            self.layout[key] = hex(int(self.layout[key], 16) + gap)
+        (self.mem / 'reg').write_bytes(reg((P, gap + 12*P)))
+        self.assertEqual(self.run_check()['status'], 'CONFLICT')
+        (self.node / 'reg').write_bytes(reg((0, P)))
+        self.assertEqual(self.run_check()['status'], 'NO_DT_CONFLICT')
+
     def test_bad_layout(self):
         for key, bad in [('top', hex(14*P)), ('adt', hex(5*P)), ('guest_base', '0x4001'),
                          ('tc', None), ('mem_size', hex(LIMIT-P+1)), ('sepfw', hex(P))]:

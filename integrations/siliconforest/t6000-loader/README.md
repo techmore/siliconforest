@@ -364,8 +364,22 @@ The monitor rejects writes and unrecognized accesses. This does not test
 interrupt delivery. Without the model the first read traps at 0x28e100004.
 
 The 30-bit, double-scale Boot_Video record points to reserved guest memory
-32 MiB above the synthetic DRAM base. The VM uses display mode 2 and
+192 MiB above the synthetic DRAM base. The VM uses display mode 2 and
 verbose boot. Captures contain XNU's actual console pixels, one per reset,
 with hashes in the report. A temporary RAM backing file exists only during
 the test. The private output directory must not already exist. No hardware
 scanout, DCP initialization or GPU acceleration is implied.
+
+### Reproducing the first executable fault
+
+Add `--trace-amfi` to the `--launchd` run above. This is a negative
+control for the matched DEVELOPMENT kernel. The trace follows the Mach-O
+loader, code signature and UBC paths, verifies both ARM64 loads and the
+empty AMFI table, then observes the guest exception before its handler.
+A report ending in `LAUNCHD_AMFI_DATA_ABORT` means the kernel faulted
+before userspace. A new provider requires a separate success test.
+No guest registers are changed to advance execution.
+
+Run [the DT checker](../t6000-reservations/README.md) on the resulting
+report. The panel address is a guest fixture only. Actual display memory
+must come from the firmware handoff on each boot.

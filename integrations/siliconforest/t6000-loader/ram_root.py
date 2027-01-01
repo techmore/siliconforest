@@ -48,3 +48,25 @@ def verify_launch(trace, reach, inspect, memory, device, size):
     reach('exec_mach_imgact', 0xfffffe00078f822c)
     return dict(trace, stop='LAUNCHD_EXEC_ATTEMPT', root='md0', root_bytes=size, device=hex(device),
                 init_path='/sbin/launchd', mount_status=0, total_active_pairs=(inspect()[0] - 33) // 2)
+
+
+def verify_missing_amfi(result, reach, memory, slide, exception):
+    """Negative control for the pinned kernel. Never modify guest state."""
+    reach('load_machfile', 0xfffffe0007995110)
+    reach('parse_machfile', 0xfffffe0007995cac)
+    reach('load_code_signature', 0xfffffe0007998e94)
+    reach('ubc_cs_blob_add', 0xfffffe0007963f34)
+    reach('accelerate_entitlement_queries', 0xfffffe0007965718)
+    site = 0xfffffe0007965738
+    regs = reach('amfi_context_load', site)
+    table = slide + 0xfffffe000727cad0
+    require(memory(slide + site - 4, 8) == bytes.fromhex('096945f928d140f9'),
+            'Expected loads of _amfi and its context callback')
+    require(regs[8] + 0xad0 == table and memory(table, 8) == bytes(8) and regs[9] == 0,
+            'Expected absent AMFI table')
+    reach('amfi_exception', 0xfffffe00075a4000)
+    exc = exception()
+    require(exc['ELR_EL1'] == slide + site and exc['FAR_EL1'] == 0x1a0
+            and exc['ESR_EL1'] >> 26 == 0x25, f'Unexpected AMFI abort: {exc}')
+    result.update(stop='LAUNCHD_AMFI_DATA_ABORT', userspace_started=False,
+                  amfi_table=hex(table), exception={k: hex(v) for k, v in exc.items()})

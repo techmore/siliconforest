@@ -25,3 +25,11 @@ The loader uses fixture geometry. Linux DT cannot establish native memory
 ownership, firmware carveouts absent from the DT, or runtime loader placement.
 Recheck actual launch ranges against the native ADT and live allocations
 before using them. This diagnostic grants no install or boot eligibility.
+
+Panel captures now carry explicit panel_base and panel_size layout fields.
+The display lies below phys_base and would be missed by the guest_memory
+row alone. Regenerate earlier panel reports before checking. The initial
+32 MiB offset intersected two ASC firmware reservations on the observed
+laptop. A 128 MiB alternative crossed SEP firmware. The updated fixture
+uses a 192 MiB offset for simulation only. Never use that offset to select
+a physical framebuffer or to infer that the loader owns those pages.

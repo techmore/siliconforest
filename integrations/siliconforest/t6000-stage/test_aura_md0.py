@@ -30,6 +30,9 @@ def check(probe, kernel, collection, root, report, display=False):
                report['collection_sha256'] == pair['collection_sha256'], 'Wrong trace identity')
     root = prepare(root)
     layout = {k: int(v, 16) for k, v in report['layout'].items()}
+    if display:
+        kc.require(layout.pop('panel_base', None) == (1 << 40) + (192 << 20) and
+                   layout.pop('panel_size', None) == 12096 * 1964, 'Panel layout mismatch')
     tree = topology_tree(defaults=True).ljust(0x5c284, b'\0')
     tree = with_options(with_timer(with_memory_map(with_dram(tree, 1 << 40, 8 << 30), layout)))
     cmd = [probe / 'bin/qemu-aarch64', '-cpu', 'max', probe / 'bin/j314s-inspect', '--j314s-md0', root]
@@ -60,7 +63,7 @@ def check(probe, kernel, collection, root, report, display=False):
     struct.pack_into('<HH4x4Q', expected, 0, 3, 2, layout['virt_base'], layout['phys_base'],
                      layout['mem_size'], layout['top'])
     if display:
-        struct.pack_into('<6Q', expected, 40, (1 << 40) + (32 << 20), 2, 12096, 3024, 1964, 0x1001e)
+        struct.pack_into('<6Q', expected, 40, (1 << 40) + (192 << 20), 2, 12096, 3024, 1964, 0x1001e)
     adt = result.stdout[HEADER.size + len(ba):]
     built, length = adt_parse(adt)
     struct.pack_into('<QI', expected, 96, layout['virt_base'] + layout['adt'] - layout['phys_base'], length)
