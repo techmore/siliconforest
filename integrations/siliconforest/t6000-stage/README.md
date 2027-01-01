@@ -47,3 +47,20 @@ the assembly, boot argument translation or memory log.
 clang -std=c11 -O2 -DPDSF_HOST -ffunction-sections -fdata-sections -Wl,--gc-sections \
   -I../m1-native-boot/b1/src diagnostic.c -o /tmp/sf-j314-stage-check
 ```
+
+## Aurora installer build
+
+The optional Aura build uses the [installer submodule revision](https://github.com/aurora-silicon/aura/tree/11f47bfdc777da4dbbc44524ffe83883099c4c5e)
+for its boot argument layout, chainload header, linker, Makefile and string routines.
+It compiles the same SiliconForest diagnostic and ADT parser as the m1n1 build.
+
+```sh
+out=$(nix-build aura.nix --no-out-link)
+python3 -B ../t6000-emulation/run.py "$out"
+```
+
+The raw Aura diagnostic spans 192 KiB including its stack. Its packed
+relocation section must be empty. Both builds passed the matching tree,
+wrong board, truncated tree and invalid pointer cases using synthetic
+inputs under QEMU. This does not run Aura startup, display initialization,
+storage or the kernel. It is deliberately absent from the install catalog.

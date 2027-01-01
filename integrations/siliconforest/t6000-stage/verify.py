@@ -11,11 +11,15 @@ symbols = {}
 permitted = {"_base", "_text_start", "_vectors_start", "_start", "node_end", "j314_check",
              "property", "child", "address", "j314_stage", "memcpy", "memcmp", "memchr",
              "strlen", "strcmp", "append", "prop_at", "pdsf_adt_size", "matches", "is32"}
+if "_relr_start" in (build / "symbols.txt").read_text():
+    permitted.update({"_init_content_end", "_text_content_start", "_text_content_end"})
 for line in (build / "symbols.txt").read_text().splitlines():
     offset, kind, name = line.split()
     if kind.lower() == "t" and name not in permitted:
         sys.exit("unexpected linked function " + name)
     symbols[name] = int(offset, 16)
+if "_relr_start" in symbols and symbols["_relr_start"] != symbols["_relr_end"]:
+    sys.exit("unexpected packed relocations")
 if symbols["_start"] != 0x800 or symbols["_end"] != len(raw):
     sys.exit("wrong entry or image size")
 if struct.unpack_from("<8sIIQQ", raw, 0x808) != (b"AURALOAD", 1, 0, 0, 0):

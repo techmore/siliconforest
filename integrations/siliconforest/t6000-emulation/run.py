@@ -63,7 +63,7 @@ def packet(stream, cmd):
     return reply.decode('ascii')
 
 
-def observe(vm, stop, log, expected):
+def observe(vm, stop, log, expected, stack):
     with socket.socket(socket.AF_UNIX) as sock:
         sock.settimeout(8)
         deadline = time.monotonic() + 5
@@ -90,13 +90,13 @@ def observe(vm, stop, log, expected):
             require(packet(stream, f'z0,{IMAGE + 0x800:x},4') == 'OK', 'Could not resume')
             regs = hit(IMAGE + stop)
             sp = unpack_from('<Q', regs, 31 * 8)[0]
-            require(IMAGE + 0x50000 <= sp <= IMAGE + 0x70000, 'Stack outside diagnostic')
+            require(IMAGE + stack - 0x20000 <= sp <= IMAGE + stack, 'Stack outside diagnostic')
             result = bytes.fromhex(packet(stream, f'm{IMAGE + log:x},50')).split(b'\0')[0].decode()
             require(result == f'J314S_DIAGNOSTIC {expected} SF_STOPPED', result)
             return result
 
 
-def execute(tree, offset, expected, stop, log):
+def execute(tree, offset, expected, stop, log, stack):
     Path('args').write_bytes(boot_args(len(tree), offset))
     Path('tree').write_bytes(tree)
     args = ['qemu-system-aarch64', '-machine', 'virt', '-accel', 'tcg', '-cpu', 'max',
@@ -108,7 +108,7 @@ def execute(tree, offset, expected, stop, log):
         args.extend(['-device', f'loader,file={filename},addr={address:#x},force-raw=on{cpu}'])
     with subprocess.Popen(args) as vm:
         try:
-            return observe(vm, stop, log, expected)
+            return observe(vm, stop, log, expected, stack)
         finally:
             vm.kill()
 
@@ -129,6 +129,8 @@ def main():
         fit = dict(stage1=first, stage2=len(raw), span=span, spare=first - span)
     symbols = {name: int(off, 16) for off, _, name in
                (line.split() for line in (stage / 'symbols.txt').read_text().splitlines())}
+    stack = symbols['_stack_bot']
+    require(stack == len(raw) and stack in (0x30000, 0x70000), 'Unexpected diagnostic stack')
     loop = pack('<II', 0xd503205f, 0x17ffffff)
     stop = raw.index(loop, symbols['j314_stage'], symbols['memcpy'])
     tree = adt_build(sample())
@@ -139,7 +141,7 @@ def main():
         subprocess.run(['llvm-objcopy', '-O', 'binary', '-j', '.text', 'entry.o', 'entry'], check=True)
         Path('tables').write_bytes(tables())
         Path('stage').write_bytes(raw)
-        results = [execute(t, off, label, stop, symbols['j314_log']) for t, off, label in cases]
+        results = [execute(t, off, label, stop, symbols['j314_log'], stack) for t, off, label in cases]
     print(json.dumps(dict(emulator='QEMU virt TCG', hardware_boot_observed=False,
                           stage_sha256=hashlib.sha256(raw).hexdigest(), synthetic_adt=True, size_check=fit,
                           entry=hex(IMAGE + 0x800), stop=hex(IMAGE + stop), results=results), indent=2))
