@@ -7,27 +7,7 @@ let
   # Aura with the lab entry, CPU, hold, handoff and storage changes, and the same with this check.
   aura = (import ../t6000-stage/aura.nix).src;
   before = (import ../j314s-entry/combined.nix).stages.entry-audit;
-  after = before.overrideAttrs (old: {
-    pname = "siliconforest-j314s-adt-transfer-link";
-    postPatch = old.postPatch + ''
-      install -m644 ${./transfer.h} src/transfer.h
-      install -m644 ${./transfer.c} src/transfer.c
-      python3 ${./overlay.py} src/pdsf_boot.c
-      sed -i '/^BUILD_OBJS :=/i OBJECTS += transfer.o' Makefile
-    '';
-    buildPhase = old.buildPhase + ''
-      grep -q " T j314s_transfer$" build/symbols.txt
-      grep -qE "[[:space:]]bl[[:space:]].*<j314s_transfer>" build/calls.txt
-      # The object may use nothing but string routines.
-      llvm-nm -u build/transfer.o | sed 's/.* //' | sort > build/transfer-imports.txt
-      if grep -vxE 'memcpy|memcmp|memchr|memset|strcmp|strncmp|strlen' build/transfer-imports.txt; then exit 1; fi
-    '';
-    installPhase = old.installPhase + ''
-      cp build/transfer.o "$out/objects/"
-      cp src/transfer.[ch] "$out/src/"
-      cp build/transfer-imports.txt "$out/"
-    '';
-  });
+  after = (import ./apply.nix before).overrideAttrs (_: { pname = "siliconforest-j314s-adt-transfer-link"; });
   trees = pkgs.runCommand "siliconforest-aurora-t6000-trees" { } (
     assert collection != "" || throw "set SF_ADT_COLLECTION to an Aurora device tree checkout";
     pkgs.lib.concatMapStrings (path: ''

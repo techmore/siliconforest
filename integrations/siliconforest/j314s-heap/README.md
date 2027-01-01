@@ -3,7 +3,8 @@
 This offline test runs the signed file reader with Aura's allocator, file
 system code, decompressor and ARM64 loader objects. It compares the existing
 lab stage with a private copy that reserves space for the heap before loading
-the file. Neither image is installed or retained.
+the file and validates the [finished device tree](../j314s-adt-transfer/README.md)
+before any secondary CPU hold. Neither image is installed or retained.
 
 ## Reproduce
 
@@ -27,6 +28,17 @@ python3 -B lab.py "$aura/tools/secboot_sign.py" "$kc/kernel" "$results/compact.e
 Compare the collection and root hashes to the replay report. The script
 signs the supplied bytes with a fresh key. This tests transport integrity
 and does not authenticate their origin. Only the public key goes into Nix.
+
+The local run packs the same kernel and RAM disk twice. The default payload
+uses `cpus=10 sfcpuheld=1`. A separately signed payload uses `cpus=1` and is
+reported under `single_core`. The harness checks the command line and CPU
+nodes in the actual placed bytes. Single-core placement requires exactly
+`cpu0` and zero secondary hold calls. The normal ten-core path expects all
+ten nodes and nine simulated holds.
+
+The synthetic tests also move the running flag from CPU 0 to CPU 9. The
+original loader accepts the inconsistency. The combined build must report
+`CPU_STATE` before sending a hold call.
 
 ## Scope
 

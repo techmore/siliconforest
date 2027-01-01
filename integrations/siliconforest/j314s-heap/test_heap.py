@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / name) for name in ('j314s-handoff', 'j314s-transport', 'm1-native-boot/b1')]
 import test_handoff as handoff
 import test_transport as transport
-from test_b1 import macho_model
+from test_b1 import adt_parse, macho_model
 from test_stage import node, u32, words
 
 PAGE, MIB, GIB = 1 << 14, 1 << 20, 1 << 30
@@ -36,6 +36,12 @@ class Machine(handoff.Boot):
     def complete(tree):
         tree.children.append(node('defaults'))
         tree.find('/arm-io/uart0').set('AAPL,phandle', u32(99))
+        tree.find('/arm-io/uart0').set('compatible', b'uart-1,samsung\0')
+        tree.find('/arm-io').set('device_type', b'soc\0')
+        for i, cpu in enumerate(tree.find('/cpus').children):
+            cpu.set('state', b'waiting\0' if i else b'running\0')
+            cluster = 0 if i < 2 else 1 if i < 6 else 2
+            cpu.set('reg', u32((cluster << 8) + i - (0, 2, 6)[cluster]))
         for path in ('/', '/arm-io'):
             tree.find(path).set('#address-cells', u32(2))
             tree.find(path).set('#size-cells', u32(2))
@@ -66,7 +72,8 @@ class Machine(handoff.Boot):
 class Payload:
     """A signed file on a partition, with what it should turn into."""
 
-    def __init__(self, folder, name, file, kernel, root):
+    def __init__(self, folder, name, file, kernel, root, single=False):
+        self.single = single
         self.folder, self.name, self.root = folder, name, root
         self.size = file.stat().st_size
         self.disk = transport.Disk(folder / f'{name}.img', file.read_bytes())
@@ -121,14 +128,21 @@ def verify(r, payload, machine, adt, dump):
     fields = handoff.model(machine)[1]
     got = [lay[k] for k in ('base', 'guest', 'bootargs', 'adt', 'tc', 'ramdisk', 'top')]
     assert got == [fields[i] for i in (0, 3, 6, 7, 8, 9, 10)], (got, fields)
-    assert (r['el2_bad'], r['root_bad'], r['held']) == (0, 0, 9), r
+    assert (r['el2_bad'], r['root_bad'], r['held']) == (0, 0, 0 if payload.single else 9), r
     assert dump[:len(payload.image)] == payload.image, 'mapped collection'
     for name, at in (('SEPFW', fields[4]), ('TrustCache', lay['tc'])):
         base, size = machine.maps[name]
         if not r['damaged']:
             assert dump[at - lay['guest']:][:size] == firmware(base, size), name
     args = dump[lay['bootargs'] - lay['guest']:]
-    assert args[0x6c:0x6c + 26] == b'rd=md0 cpus=10 sfcpuheld=1', args[0x6c:0x90]
+    command = b'rd=md0 cpus=1' if payload.single else b'rd=md0 cpus=10 sfcpuheld=1'
+    assert args[0x6c:].startswith(command + b'\0'), args[0x6c:0x90]
+    size, = struct.unpack_from('<I', args, 0x68)
+    offset = lay['adt'] - lay['guest']
+    tree, end = adt_parse(dump[offset:offset + size])
+    assert end == size
+    cpus = [cpu.name for cpu in tree.find('/cpus').children]
+    assert cpus == ['cpu%d' % i for i in range(1 if payload.single else 10)], cpus
     assert struct.unpack_from('<4Q', args, 8) == (fields[1], lay['base'], fields[2], lay['top'])
     assert machine.ram <= lay['el2'] < lay['el2'] + PAGE <= heap['layout'] <= lay['base']
     assert heap['end'] <= lay['base']
@@ -164,6 +178,18 @@ class Heap(unittest.TestCase):
         for program in ('before', 'after'):
             r = self.clean(run(program, p, Machine(), pass_gate=False), 'refused')
             self.assertEqual((r['gates'], r['heap']['kernel'], r['layout']['base']), (1, 0, 0))
+
+    def test_wrong_boot_core_stops_before_hold(self):
+        p, machine = self.payload(), Machine()
+        def swap(tree):
+            Machine.complete(tree)
+            tree.find('/cpus/cpu0').set('state', b'waiting\0')
+            tree.find('/cpus/cpu9').set('state', b'running\0')
+        machine.edit = swap
+        self.clean(run('before', p, machine))
+        r = self.clean(run('after', p, machine), 'refused')
+        self.assertIn('J314s transfer refused: CPU_STATE', r['why'])
+        self.assertEqual(r['held'], 0)
 
     def test_firmware_in_the_heaps_way(self):
         p = self.payload()

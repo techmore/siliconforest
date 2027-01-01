@@ -71,10 +71,10 @@ def main(signer, kernel, roots, file_limit):
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(1) as pool:
         tmp = Path(tmp)
 
-        def payload(name, data, root):
+        def payload(name, data, root, single=False):
             file = tmp / name
             file.write_bytes(signed(data))
-            return Payload(tmp, name + '-disk', file, kernel, root)
+            return Payload(tmp, name + '-disk', file, kernel, root, single=single)
 
         for i, path in enumerate(roots):
             disk = path.read_bytes()
@@ -101,6 +101,14 @@ def main(signer, kernel, roots, file_limit):
                 'lab_fixture': ('after', 'lab', 0, dict(extra=0)),
             }
             entry['cases'] = dict(zip(cases, pool.map(one, cases.values())))
+            # First-entry profile: the loader must prune the other nine CPU nodes
+            # and issue no hold calls. This signs a separate temporary file.
+            single_cfg = pack.config_text('rd=md0 cpus=1', bootargs_revision=3, display=2)
+            single = payload(f'single{i}', pack.records(single_cfg, raw, disk, level=1), path, single=True)
+            result = heap.run('after', single, Machine())
+            if result['result'] != 'booted' or result['damaged'] or result['held']:
+                raise ValueError(f'Single-core placement failed: {summary(result, None)}')
+            entry['single_core'] = dict(summary(result, None), file_bytes=single.size, held=result['held'])
             report['roots'].append(entry)
 
         transport.SECTORS = 620 << 8

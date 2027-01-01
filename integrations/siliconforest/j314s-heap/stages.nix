@@ -52,4 +52,4 @@ let
       cp build/{size,symbols}.txt "$out/"
     '';
   });
-in { inherit pkgs; before = stage "before" false; after = stage "after" true; }
+in { inherit pkgs; before = stage "before" false; after = import ../j314s-adt-transfer/apply.nix (stage "after" true); }
