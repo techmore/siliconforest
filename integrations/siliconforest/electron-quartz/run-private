@@ -1,0 +1,24 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Guest only. Set framework search paths for a single process and its children.
+set -eu
+prefix=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
+compat=${SF_FIREFOX_COMPAT:-/usr/local/lib/siliconforest/firefox/160-system1/compat}
+case "${1:-}" in
+  check) ;;
+  signal) app=Signal ;;
+  arduino) app='Arduino IDE' ;;
+  *) echo "usage: $0 {check|signal|arduino}" >&2; exit 2 ;;
+esac
+test -d "$compat/System/Library/Frameworks" || { echo "Missing $compat" >&2; exit 1; }
+export DYLD_FRAMEWORK_PATH="$prefix/Frameworks:$compat/System/Library/Frameworks"
+export DYLD_LIBRARY_PATH="$compat/usr/lib"
+if [ "$1" = check ]; then
+    "$prefix/bin/probe-Quartz"
+    "$prefix/bin/probe-QuickLookUI"
+    echo 'Quartz and QuickLookUI report preview unavailable'
+    exit 0
+fi
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/private/var/run/qemu-desktop}
+export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-0}
+exec "/Applications/$app.app/Contents/MacOS/$app"

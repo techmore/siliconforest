@@ -1,0 +1,27 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# In-guest test only. Abort if the kernel policy does not take effect.
+set -eu
+here=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
+case "${1:-}" in
+    check|chatgpt) ;;
+    *) echo "usage: $0 {check|chatgpt} [private Quartz prefix]" >&2; exit 2 ;;
+esac
+export DYLD_LIBRARY_PATH="$here/lib"
+if [ -n "${2:-}" ]; then
+    compat=${SF_FIREFOX_COMPAT:-/usr/local/lib/siliconforest/firefox/160-system1/compat}
+    "$2/bin/run-private" check
+    export DYLD_FRAMEWORK_PATH="$2/Frameworks:$compat/System/Library/Frameworks"
+    export DYLD_LIBRARY_PATH="$here/lib:$compat/usr/lib"
+fi
+fixture=$(mktemp /private/tmp/sfcg.XXXXXXXX)
+trap 'rm -f "$fixture"' EXIT
+echo test >"$fixture"
+"$here/bin/probe" "$fixture"
+rm -f "$fixture"
+trap - EXIT
+if [ "$1" = chatgpt ]; then
+    export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/private/var/run/qemu-desktop}
+    export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-0}
+    exec /Applications/ChatGPT.app/Contents/MacOS/ChatGPT
+fi
