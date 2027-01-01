@@ -107,3 +107,33 @@ checks for a call to the verifier in T6000 UBC. The separate
 `runtime-validation/kernel.nix` keeps the empty trust lists and missing-provider
 denial. No platform identity is granted. XNU's trusted-helper requirement,
 provider registration and boot trust remain unresolved.
+
+## Typed DER inventory
+
+The optional [DER lookup](runtime-der/lookup.inc) calls XNU's
+`csblob_get_der_entitlements` on an already structurally validated immutable
+blob. XNU checks the SHA-256 hash of the complete slot 7 blob against the
+selected CodeDirectory. The lookup distinguishes a missing key, false,
+true, a borrowed string and an invalid or unsupported dictionary. It checks
+all entries before returning a value. It accepts only the version 1 envelope,
+strictly ascending printable ASCII keys, canonical Boolean values and
+printable ASCII strings in a blob of at most 65535 bytes.
+
+Run from this directory, with LAUNCHD set to the original virt-minimal
+store path ending in /sbin/launchd and RCODESIGN set to the local package store path containing bin/rcodesign.
+
+```sh
+nix-build --no-out-link --option substitute false runtime-der/objects.nix
+nix-build --no-out-link --option substitute false runtime-der/test.nix --argstr launchd "$LAUNCHD" --argstr rcodesign "$RCODESIGN"
+```
+
+The object build adds the lookup to the dylinker validation variant of UBC.
+The host test signs a temporary copy with rcodesign and uses the pinned XNU
+slot getter and slot locator with host structs and OpenSSL under ASan and
+UBSan. It does not run the copy. A matching slot hash establishes consistency
+with the directory only. The test signature has no policy authority.
+
+This is a prerequisite for typed queries. The lookup does not authenticate
+the directory, compare XML against DER, implement the opaque V2 ABI or
+register a provider. No admission or query callback calls it. The unchanged
+launchd has no DER slot and the runtime still rejects images with claims.
