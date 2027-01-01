@@ -38,8 +38,24 @@ static int sf_dispatch(void)
     if (macos_spec)
         return -1;
 #endif
+    bool trial = aura_trial_enabled();
+    size_t paths = 0;
+    static const char prefix[] = "chosen.aurora,trial=";
+    for (size_t i = 0; i < chosen_cnt; i++) {
+        if (!chosen[i])
+            return -1;
+        if (!strncmp(chosen[i], prefix, sizeof(prefix) - 1)) {
+            if (strcmp(chosen[i] + sizeof(prefix) - 1, "m1n1/sf-j314s.bin"))
+                return -1;
+            paths++;
+        }
+    }
+    if (paths != (size_t)trial || kboot_hibernate_resume_boot())
+        return -1;
     const char *esp = sf_partition(chosen, chosen_cnt);
-    if (!esp || pdsf_boot_file(esp) || !next_stage.entry) {
+    if (!esp || (trial ? wdt_arm_trial() != 0 : !wdt_boot_watchdog_armed()))
+        return -1;
+    if (pdsf_boot_file(esp) || !next_stage.entry) {
         next_stage.entry = NULL;
         return -1;
     }

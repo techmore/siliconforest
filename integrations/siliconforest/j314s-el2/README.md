@@ -66,9 +66,19 @@ kernel then starts with no watchdog, although the log says one is armed.
 [watchdog.py](watchdog.py) fixes a private copy by using Aura's
 `wdt_arm_seconds`, which takes ownership and reads the registers back. It goes
 on top of the hold and CPU argument overlays. [test_watchdog.py](test_watchdog.py)
-runs Aura's `wdt.c` and both versions of the loader's block on ordinary memory,
+runs Aura’s `wdt.c`, both stage initialization branches and the final handoff
+block extracted from `main.c` against ordinary memory. It exercises the actual
+configuration parser and watchdog blocks for the three loader variants,
 and [default.nix](default.nix) links the overlay into a complete stage 2 and
 discards the image. Nothing in the release uses the overlay.
+
+The private `j314s-startup` link runs `watchdog.py --startup src/pdsf_boot.c src/pdsf.c`.
+The signed configuration must specify exactly one `wdt`. Plain boots require
+30–170 seconds and an armed Aura boot watchdog. Trials require `wdt=178`,
+matching Aura’s final trial rearm. Resume boots are refused because Aura
+can replace the requested timeout on that path. The ordinary lab overlay
+keeps the original parser. The host test models an already selected trial
+and separate stage state. It does not run trial selection, dispatch, or XNU.
 
 ## Limits
 

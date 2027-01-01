@@ -16,3 +16,13 @@ ARM64 call sites appear in `edges.txt`. These checks do not execute the
 complete firmware, prove a watchdog reset or establish that a physical
 stage one passes the expected variable. The test key is disposable.
 No installation recipe consumes the result.
+
+The trial path requires Aura trial mode and exactly one matching
+`chosen.aurora,trial` variable. The file reader accepts only the exact
+spent marker for `m1n1/sf-j314s.bin` in that mode. An armed marker,
+another update, a second marker or an absent trial marker stops the read.
+A trial re-arms the watchdog before storage access, requires a signed
+`wdt=178` and stops on a failed final re-arm. A plain boot requires
+watchdog ownership and a signed timeout of 30 through 170 seconds.
+Hibernation resume is unsupported. Existing heap fixtures without a
+timeout exercise placement only and cannot serve as startup payloads.

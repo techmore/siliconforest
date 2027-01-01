@@ -24,6 +24,11 @@ int pdsf_boot_file(const char *partition)
     return result;
 }
 
+static bool trial, armed = true, resume;
+static bool aura_trial_enabled(void) { return trial; }
+static int wdt_arm_trial(void) { return armed ? 0 : -1; }
+static bool wdt_boot_watchdog_armed(void) { return armed; }
+static bool kboot_hibernate_resume_boot(void) { return resume; }
 #include "dispatch.h"
 
 static void refused(void)
@@ -50,6 +55,23 @@ int main(void)
         refused();
         *conflicts[i] = false;
     }
+    armed = false;
+    refused();
+    trial = true;
+    refused();
+    chosen_cnt = 2;
+    chosen[1] = "chosen.aurora,trial=m1n1/sf-j314s.bin";
+    refused();
+    armed = true;
+    resume = true;
+    refused();
+    resume = false;
+    trial = false;
+    refused();
+    trial = true;
+    chosen[1] = "chosen.aurora,trial=m1n1/boot.bin.next";
+    refused();
+    chosen[1] = "chosen.aurora,trial=m1n1/sf-j314s.bin";
     assert(sf_dispatch() == -1 && !next_stage.entry && calls == 1);
     set_entry = true;
     result = -1;

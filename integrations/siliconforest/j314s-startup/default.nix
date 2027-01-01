@@ -11,10 +11,15 @@ let
   link = stage.overrideAttrs (old: {
   pname = "siliconforest-j314s-startup-check";
   postPatch = old.postPatch + ''
-    python3 -B ${../j314s-el2/watchdog.py} src/pdsf_boot.c
+    python3 -B ${../j314s-el2/watchdog.py} --startup src/pdsf_boot.c src/pdsf.c
+    cat ${./trial.rs} >> rust/src/chainload.rs
+    python3 -B ${./trial.py}
     cp ${./dispatch.h} src/sf_dispatch.h
     substituteInPlace src/payload.c --replace-fail 'int payload_run(void)' \
       '#if defined(ESP_STAGE2) && defined(SF_J314S_DEVELOPMENT)
+    #include "wdt.h"
+    #include "boot_options.h"
+    #include "kboot.h"
     #include "sf_dispatch.h"
     #endif
     int payload_run(void)' --replace-fail '    if (chainload_spec && boot_spec) {' \
@@ -33,10 +38,12 @@ let
     cp build/{startup,symbols,size,edges}.txt "$out/"
   '';
 });
-in pkgs.runCommandCC "j314s-startup" {} ''
+in pkgs.runCommandCC "j314s-startup" { nativeBuildInputs = [ pkgs.rustc ]; } ''
   cp ${./dispatch.h} dispatch.h
   $CC -std=c11 -Wall -Wextra -Werror -I. ${./test_dispatch.c} -o check
   ./check
+  rustc --test ${./trial.rs} -o marker-test
+  ./marker-test
   mkdir "$out"
   cp ${link}/*.txt "$out/"
 ''

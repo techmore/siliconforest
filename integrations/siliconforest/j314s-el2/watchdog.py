@@ -36,9 +36,46 @@ def overlay(text):
     return text.replace(INCLUDE, '#include "wdt.h"\n' + INCLUDE).replace(OWN, '').replace(CALL, NEW_CALL)
 
 
+PARSED = '        fail("config: %s\\n", err);\n'
+POLICY = r'''    if (kboot_hibernate_resume_boot() ||
+        (aura_trial_enabled() ? cfg.wdt != WDT_TRIAL_SECONDS :
+                                (!wdt_boot_watchdog_armed() || cfg.wdt < 30 || cfg.wdt > 170)))
+        fail("watchdog incompatible with J314s startup mode\n");
+'''
+LIMIT = '''            if (parse_u32(val, vlen, 170, &cfg->wdt) || (cfg->wdt && cfg->wdt < 30)) {
+                *err = "wdt is 0 or 30..170 seconds";'''
+STRICT = '''            if (cfg->wdt || parse_u32(val, vlen, 178, &cfg->wdt) || cfg->wdt < 30 ||
+                (cfg->wdt > 170 && cfg->wdt != 178)) {
+                *err = "expected one wdt of 30..170 seconds or 178 for a trial";'''
+
+
+def startup(loader, parser):
+    """Only the private startup link requires a signed timeout matching Aura's mode."""
+    loader = overlay(loader)
+    if loader.count(PARSED) != 1 or not loader.index(GATE) < loader.index(PARSED) < loader.index(NEW_CALL):
+        raise ValueError('unexpected config parse site')
+    if parser.count(LIMIT) != 1:
+        raise ValueError('unexpected watchdog parser')
+    headers = '#include "boot_options.h"\n#include "kboot.h"\n'
+    return (loader.replace(INCLUDE, headers + INCLUDE).replace(PARSED, PARSED + POLICY),
+            parser.replace(LIMIT, STRICT))
+
+
 if __name__ == '__main__':
-    path = Path(sys.argv[1])
+    import argparse
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--startup', action='store_true')
+    cli.add_argument('loader', type=Path)
+    cli.add_argument('parser', type=Path, nargs='?')
+    args = cli.parse_args()
+    if args.startup != bool(args.parser):
+        cli.error('--startup requires both pdsf_boot.c and pdsf.c')
     try:
-        path.write_text(overlay(path.read_text()))
+        if args.startup:
+            loader, parser = startup(args.loader.read_text(), args.parser.read_text())
+            args.loader.write_text(loader)
+            args.parser.write_text(parser)
+        else:
+            args.loader.write_text(overlay(args.loader.read_text()))
     except ValueError as error:
         sys.exit(str(error))

@@ -31,6 +31,7 @@ in pkgs.runCommandCC "siliconforest-j314s-el2-watchdog-check" { nativeBuildInput
   mkdir -p "$out" t/m1-native-boot/b1/src t/j314s-el2
   cp ${link}/{symbols.txt,calls.txt,size.txt} "$out/"
   cp ${../m1-native-boot/b1/src/pdsf_boot.c} t/m1-native-boot/b1/src/pdsf_boot.c
+  cp ${../m1-native-boot/b1/src}/pdsf.{c,h} t/m1-native-boot/b1/src/
   cp ${./watchdog.py} t/j314s-el2/watchdog.py
   cp ${./watchdog.c} t/j314s-el2/watchdog.c
   cp ${./test_watchdog.py} t/j314s-el2/test_watchdog.py
