@@ -72,9 +72,9 @@ def committed_update(esp):
         return _committed(stage)
 
 
-def _pending(root, stage):
+def _pending(root, stage, marker_name="aura-try"):
     try:
-        marker = _digest(root, 'aura-try', 4096)
+        marker = _digest(root, marker_name, 4096)
         if marker != hashlib.sha256(b'armed\nm1n1/boot.bin.next\n').hexdigest():
             return None
         receipt, entry = _record(stage, 'boot.bin.next.json')
@@ -83,7 +83,7 @@ def _pending(root, stage):
         image = _digest(stage, 'boot.bin.next', 256 << 20)
         if entry.get('sha256') != image:
             return None
-        return {'aura-try': marker, 'm1n1/boot.bin.next': image, 'm1n1/boot.bin.next.json': receipt}
+        return {marker_name: marker, 'm1n1/boot.bin.next': image, 'm1n1/boot.bin.next.json': receipt}
     except (FileNotFoundError, ValueError):
         return None
 
@@ -93,7 +93,54 @@ def pending_update(esp):
         return _pending(root, stage)
 
 
-def _guard(root, stage, *, spent=False, pending=None, committed=None):
+PREFIX = 'sf-deferred-'
+
+
+def _saved_name(update, boot):
+    return PREFIX + hashlib.sha256((boot + update['m1n1/boot.bin.next.json']).encode()).hexdigest()
+
+
+def _deferred(root, stage):
+    names = [n for n in os.listdir(root) if n.lower().startswith(PREFIX)]
+    if not names:
+        return None
+    if len(names) != 1:
+        raise ValueError('multiple saved trial markers')
+    saved = _pending(root, stage, names[0])
+    if not saved or names[0] != _saved_name(saved, _digest(stage, 'boot.bin', 256 << 20)):
+        raise ValueError('saved Aurora trial no longer matches')
+    return saved
+
+
+def deferred_update(esp):
+    with _directory(esp) as root, _directory(esp / 'm1n1') as stage:
+        return _deferred(root, stage)
+
+
+def move_trial(esp, boot, update, *, restore):
+    """Move only a verified Aurora marker. Keep its image and receipt in place."""
+    with _directory(esp) as root, _directory(esp / 'm1n1') as stage:
+        fcntl.flock(root, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if not update or _digest(stage, 'boot.bin', 256 << 20) != boot:
+            raise ValueError('changed Aurora boot or missing update')
+        saved = _saved_name(update, boot)
+        source, dest = (saved, 'aura-try') if restore else ('aura-try', saved)
+        if restore:
+            _guard(root, stage, deferred=update)
+        else:
+            _guard(root, stage, pending=update)
+        _rename_new(root, source, dest)
+        os.fsync(root)
+        expected = dict(update)
+        expected[dest] = expected.pop(source)
+        if _pending(root, stage, dest) != expected:
+            raise ValueError('marker moved but readback failed')
+        return dict(source=source, destination=dest)
+
+
+def _guard(root, stage, *, spent=False, pending=None, committed=None, deferred=None):
+    if _deferred(root, stage) != deferred:
+        raise ValueError('deferred update changed')
     if committed is not None and _committed(stage) != committed:
         raise ValueError("Aurora commit evidence changed")
     if pending is not None and _pending(root, stage) != pending:
@@ -102,6 +149,8 @@ def _guard(root, stage, *, spent=False, pending=None, committed=None):
                              (stage, ('boot.bin.next', 'boot.bin.next.json'))):
         for name in names:
             if pending is not None and name in ("aura-try", "boot.bin.next", "boot.bin.next.json"):
+                continue
+            if deferred and directory == stage and 'm1n1/' + name in deferred:
                 continue
             if committed is not None and name == "boot.bin.next.json":
                 continue
@@ -168,7 +217,7 @@ def _create(directory, name, data, before_publish=None):
     os.fsync(directory)
 
 
-def publish(esp: Path, files: dict[str, bytes], *, arm: bool, pending=None, committed=None) -> dict:
+def publish(esp: Path, files: dict[str, bytes], *, arm: bool, pending=None, committed=None, deferred=None) -> dict:
     """Never replace a file. After any error inspect the ESP before retrying,
     especially if the final marker rename succeeded but its fsync failed.
     """
@@ -191,7 +240,7 @@ def publish(esp: Path, files: dict[str, bytes], *, arm: bool, pending=None, comm
             return fd
 
         stage = child('m1n1')
-        _guard(root, stage, pending=pending, committed=committed)
+        _guard(root, stage, pending=pending, committed=committed, deferred=deferred)
         boot = _digest(stage, 'boot.bin', 256 << 20)
         try:
             sf = child('sf')
@@ -231,7 +280,7 @@ def publish(esp: Path, files: dict[str, bytes], *, arm: bool, pending=None, comm
                 check(path)
             if _digest(stage, 'boot.bin', 256 << 20) != boot:
                 raise ValueError('configured boot changed')
-            _guard(root, stage, pending=pending, committed=committed)
+            _guard(root, stage, pending=pending, committed=committed, deferred=deferred)
 
         if arm:
             _create(root, 'aura-try', MARKER, ready)
@@ -244,13 +293,13 @@ def publish(esp: Path, files: dict[str, bytes], *, arm: bool, pending=None, comm
             'files': expected}
 
 
-def retire(esp, files, boot_digest, *, committed=None):
+def retire(esp, files, boot_digest, *, committed=None, deferred=None):
     """Release a spent SF slot after an attended return. Keep both images."""
     if set(files) != {LOADER, PAYLOAD}:
         raise ValueError('incomplete trial')
     with _directory(esp) as root, _directory(esp / 'm1n1') as stage, _directory(esp / 'sf') as sf:
         fcntl.flock(root, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        _guard(root, stage, spent=True, committed=committed)
+        _guard(root, stage, spent=True, committed=committed, deferred=deferred)
         for directory, path in ((stage, LOADER), (sf, PAYLOAD)):
             if _digest(directory, Path(path).name, len(files[path])) != hashlib.sha256(files[path]).hexdigest():
                 raise ValueError('trial files changed')

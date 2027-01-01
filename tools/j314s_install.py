@@ -246,7 +246,7 @@ def main():
     commands.add_parser('verify').add_argument('out', type=Path)
     commands.add_parser('preflight').add_argument('esp', type=Path)
     commands.add_parser('rehearse', help='exercise the installer on an isolated layout').add_argument('out', type=Path)
-    for action in ('install', 'arm', 'retire'):
+    for action in ('install', 'arm', 'retire', 'defer', 'restore'):
         sub = commands.add_parser(action)
         sub.add_argument('out', type=Path)
         sub.add_argument('--apply', metavar='REVIEWED_PLAN_SHA256', help='require this exact reviewed plan')

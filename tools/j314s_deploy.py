@@ -35,22 +35,29 @@ def contents(path):
 
 def layout(esp, files, action):
     """Inspect without writing. Arming requires an already complete matching installation."""
-    if set(files) != {LOADER, PAYLOAD} or action not in ('install', 'arm', 'retire'):
+    if set(files) != {LOADER, PAYLOAD} or action not in ('install', 'arm', 'retire', 'defer', 'restore'):
         raise ValueError('unknown deployment')
     for directory in (esp, esp / 'm1n1', esp / 'sf'):
         if os.path.lexists(directory) and not stat.S_ISDIR(directory.lstat().st_mode):
             raise ValueError('unexpected directory type')
     boot = digest(contents(esp / BOOT))
     conflicts = [name for name in CONFLICTS if os.path.lexists(esp / name)]
-    pending = transaction.pending_update(esp) if action == "install" else None
+    pending = transaction.pending_update(esp) if action in ("install", "defer") else None
     if pending:
         conflicts = [name for name in conflicts if name not in pending]
+    deferred = transaction.deferred_update(esp)
+    if deferred:
+        conflicts = [name for name in conflicts if name not in deferred]
     committed = None
     if 'm1n1/boot.bin.next.json' in conflicts and 'm1n1/boot.bin.next' not in conflicts:
         committed = transaction.committed_update(esp)
         if committed:
             conflicts.remove('m1n1/boot.bin.next.json')
     reasons = ['Occupied: ' + name for name in conflicts]
+    if action == 'defer' and (not pending or deferred):
+        reasons.append('No eligible pending Aurora update')
+    if action == 'restore' and not deferred:
+        reasons.append('No verified deferred Aurora update')
     if action == 'retire':
         if MARKER in conflicts and contents(esp / MARKER) == transaction.SPENT:
             reasons.remove('Occupied: ' + MARKER)
@@ -63,15 +70,18 @@ def layout(esp, files, action):
             missing.append(name)
         elif contents(path) != data:
             reasons.append('Existing file differs: ' + name)
-    if action != 'install' and missing:
+    if action in ('arm', 'retire', 'defer') and missing:
         reasons.append('Both matching installed files are required')
     fs = os.statvfs(esp)
     if fs.f_flag & os.ST_RDONLY:
         reasons.append('Read-only destination')
     if action != 'retire' and fs.f_bavail * fs.f_frsize < sum(len(files[k]) for k in missing) + 4 * fs.f_frsize:
         reasons.append('Insufficient free space')
+    writes = sorted(missing) if action == 'install' else [MARKER]
+    if action in ('defer', 'restore') and (pending or deferred):
+        writes.append(transaction._saved_name(pending or deferred, boot))
     return dict(action=action, configured_sha256=boot, files={k: digest(v) for k,v in files.items()},
-                missing=sorted(missing), writes=sorted(missing) if action == 'install' else [MARKER],
+                missing=sorted(missing), writes=writes, deferred_update=deferred,
                 preserved_update=pending, committed_update=committed, reasons=reasons)
 
 
@@ -104,6 +114,8 @@ def live(files, action, approval):
             reasons.append('Host inventory mismatch')
         if action == 'arm' and machine['target']['recovery_verified'] is not True:
             reasons.append('Attended recovery remains unverified')
+        if action in ('defer', 'restore') and os.path.lexists('/proc/device-tree/chosen/aurora,trial'):
+            reasons.append('A trial is running')
         token = digest(json.dumps(plan, sort_keys=True).encode())
         result = dict(plan, status='BLOCKED' if reasons else 'PLAN', plan_sha256=token,
                       changed=False, reboot_requested=False)
@@ -111,12 +123,18 @@ def live(files, action, approval):
             return result
         if token != approval:
             raise ValueError('deployment plan changed or approval does not match')
+        deferred = plan['deferred_update']
+        if action in ('defer', 'restore'):
+            receipt = transaction.move_trial(ESP, plan['configured_sha256'],
+                                             deferred or plan['preserved_update'], restore=action == 'restore')
+            return dict(result, status='DEFERRED' if action == 'defer' else 'RESTORED',
+                        changed=True, receipt=receipt)
         committed = plan['committed_update']
         if action == 'retire':
-            receipt = transaction.retire(ESP, files, plan['configured_sha256'], committed=committed)
+            receipt = transaction.retire(ESP, files, plan['configured_sha256'], committed=committed, deferred=deferred)
             return dict(result, status='RETIRED', changed=True, receipt=receipt)
         receipt = transaction.publish(ESP, files, arm=action == 'arm',
-                                      pending=plan['preserved_update'], committed=committed)
+                                      pending=plan['preserved_update'], committed=committed, deferred=deferred)
         return dict(result, status='ARMED' if action == 'arm' else 'INSTALLED',
                     changed=bool(receipt['created']), receipt=receipt)
 

@@ -100,3 +100,33 @@ The read-only activation check exited 77. Aurora had an armed update targeting
 recovery. No SiliconForest boot was attempted. Resolve the Aurora update
 through its own lifecycle before planning a trial. Recheck the actual device
 state each time. These observations are specific to that run.
+
+## Deferring an Aurora update
+
+The J314s checkpoint above preceded a separate deferral. The updater normally
+consumes the marker, renames the candidate to the configured loader, and leaves
+a receipt. The installer accepts a leftover receipt only when the configured
+loader digest matches, the previous loader exists, the candidate is absent and
+Aurora's independently stored attempt matches with a committed result.
+
+To review a reversible deferral or its inverse, use the original verified
+package. Both commands default to inspection.
+
+```sh
+python3 -B tools/j314s_install.py defer "$OUTPUT"
+python3 -B tools/j314s_install.py restore "$OUTPUT"
+```
+
+Apply only the intended operation with its own reviewed plan digest and EFI
+write access. Before deferral, keep a private verified copy of the ESP.
+Deferral renames the armed Aurora marker to a name bound to the configured
+loader and receipt hashes. The configured boot path, update image and receipt
+stay in place. A restart without a trial marker uses the configured loader.
+Avoid staging another Aurora update until the deferred trial is restored.
+Restoration refuses a competing marker, changed candidate or changed loader.
+After a SiliconForest trial, retire its spent marker before restoring Aurora.
+Neither operation changes firmware policy, selects SiliconForest or reboots.
+
+The physical J314s deferral preserved all 34 EFI file hashes, accounting for
+the renamed marker. The restore plan passed without writing. The activation
+check still rejected the current firmware measurements and recovery state.

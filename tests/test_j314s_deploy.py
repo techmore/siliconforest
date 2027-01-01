@@ -129,3 +129,27 @@ class Deployment(unittest.TestCase):
             self.marker.write_bytes(deploy.transaction.SPENT)
             self.assertEqual(self.run_action('retire')['status'], 'RETIRED')
             self.assertEqual(json.loads(receipt.read_text()), entry)
+
+    def test_defer_and_restore(self):
+        import json
+        self.run_action('install')
+        original = b'armed\nm1n1/boot.bin.next\n'
+        self.marker.write_bytes(original)
+        update = self.esp / 'm1n1/boot.bin.next'
+        update.write_bytes(b'queued')
+        receipt = self.esp / 'm1n1/boot.bin.next.json'
+        receipt.write_text(json.dumps(dict(path='m1n1/boot.bin.next', sha256=deploy.digest(b'queued'))))
+        self.assertEqual(self.run_action('defer')['status'], 'DEFERRED')
+        self.assertFalse(self.marker.exists())
+        self.assertEqual(self.run_action('defer')['status'], 'BLOCKED')
+        self.assertEqual(self.run_action('arm')['status'], 'ARMED')
+        self.assertEqual(self.run_action('restore')['status'], 'BLOCKED')
+        self.marker.write_bytes(deploy.transaction.SPENT)
+        self.assertEqual(self.run_action('retire')['status'], 'RETIRED')
+        update.write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            self.run_action('restore')
+        update.write_bytes(b'queued')
+        self.assertEqual(self.run_action('restore')['status'], 'RESTORED')
+        self.assertEqual(self.marker.read_bytes(), original)
+        self.assertEqual(self.boot.read_bytes(), b'original')
