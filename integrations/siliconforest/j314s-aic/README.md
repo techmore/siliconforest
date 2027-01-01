@@ -59,6 +59,30 @@ word boundaries, event read counts, and rejection of banks that overlap
 the event page. The single-die test in `test_aic.py` exercises all 1500
 mask and unmask operations without any external source tree.
 
+## Software-pending delivery rehearsal
+
+The single-die fixture now exercises the interrupt path without injecting
+a list of event words. The UART nub has source index zero. Its one-cell
+Apple interrupt specifier becomes vector 1097, checked against INFO1 before
+indexing. XNU's LP64 IOInterruptController.h uses int32_t for this vector.
+Multiple dies, malformed cells and out-of-range values fail closed.
+
+The register model follows [Aura aic.c](https://github.com/aurora-silicon/aura/blob/11f47bfdc777da4dbbc44524ffe83883099c4c5e/src/aic.c#L226-L237)
+for software assertion and clearing and the Linux driver cited below for
+acknowledgement and masking. With the existing synthetic 1500/2048
+source/capacity pair, source 1097 selects word 34, bit 9. The four offsets
+are 0x4088 (SW_SET), 0x4188 (SW_CLR), 0x4288 (MASK_SET) and 0x4388
+(MASK_CLR). These are fixture calculations, not measurements.
+
+A pending masked line produces no delivery. Unmasking lets the real
+patched handler read the event and automatically mask the line. The
+callback clears the pending bit. The first callback permits rearming.
+The second disables its vector and the line stays masked. The host
+fixture traces all seven writes and five reason reads. The ARM64 offline
+object exposes the bounded software operation on its recording interface.
+The platform probe remains read-only. This does not test hardware routing,
+interrupt injection into an executing guest or concurrent registration.
+
 ## ARM64 IOKit build
 
 On aarch64 Linux, from the repository root, run the pinned release

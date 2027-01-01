@@ -42,6 +42,34 @@ public:
 
     uint32_t count() const { return vectorCount; }
 
+    // The Apple one-cell specifier is one native-endian u32. Only a
+    // single die has an unambiguous local source number in this probe.
+    bool appleVector(const void *data, unsigned length, int32_t &out) const
+    {
+        if (!data || length != sizeof(uint32_t) || (info1 & 0x0f000000u))
+            return false;
+        uint32_t irq;
+        __builtin_memcpy(&irq, data, sizeof(irq));
+        if (irq >= vectorCount) return false;
+        out = static_cast<int32_t>(irq);
+        return true;
+    }
+
+    // Single-die software-pending control for isolated transport tests.
+    // Aura aic_set_sw: SW_SET and SW_CLR precede the two mask banks.
+    // Register spacing follows MAX_IRQ, never the active source count.
+    template<class Registers>
+    bool softwarePending(Registers &regs, uint64_t vector, bool active) const
+    {
+        if (vector >= vectorCount || (info1 & 0x0f000000u))
+            return false;
+        const uint32_t bank = clearOffset - setOffset;
+        const uint32_t base = setOffset - (active ? 2 : 1) * bank;
+        const uint32_t irq = static_cast<uint32_t>(vector);
+        regs.write32(base + 4 * (irq / 32), 1u << (irq % 32));
+        return true;
+    }
+
     // Read once. A nonzero IRQ word has already acknowledged and masked it.
     template<class Registers>
     Kind next(Registers &regs, uint32_t &vector) const

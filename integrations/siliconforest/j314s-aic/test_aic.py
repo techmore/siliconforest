@@ -108,6 +108,14 @@ class AIC(unittest.TestCase):
             assert(layout.next(regs, vector) == Kind::IRQ && vector == 1097);
             assert(layout.count() == 1500);
             for (unsigned i = 0; i < layout.count(); ++i) {
+                int32_t number = -1;
+                assert(layout.appleVector(&i, sizeof(i), number) && number == (int32_t)i);
+                assert(layout.softwarePending(regs, number, true));
+                assert(regs.offset == 0x4000 + (i / 32) * 4);
+                assert(regs.bits == (1u << (i % 32)));
+                assert(layout.softwarePending(regs, number, false));
+                assert(regs.offset == 0x4100 + (i / 32) * 4);
+                assert(regs.bits == (1u << (i % 32)));
                 assert(layout.mask(regs, i, true));
                 assert(regs.offset == 0x4200 + (i / 32) * 4);
                 assert(regs.bits == (1u << (i % 32)));

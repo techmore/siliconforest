@@ -15,6 +15,7 @@ public:
         uint32_t lastOffset, lastBits;
     };
     bool bindFixture(Fixture &, const sf_aic::Range &, uint64_t, IOInterruptVector *, uint32_t);
+    bool setSoftwarePending(const void *specifier, unsigned length, bool active);
     IOReturn handleInterrupt(void *, IOService *, int) APPLE_KEXT_OVERRIDE;
     bool vectorCanBeShared(IOInterruptVectorNumber, IOInterruptVector *) APPLE_KEXT_OVERRIDE;
     int getVectorType(IOInterruptVectorNumber, IOInterruptVector *) APPLE_KEXT_OVERRIDE;
@@ -57,6 +58,15 @@ bool SFJ314sAICOffline::bindFixture(Fixture &data, const sf_aic::Range &translat
     vectors = storage;
     numIRQs = count;
     return true;
+}
+
+// Only the fixture can be bound here. Never publish an unvalidated
+// specifier to IOInterruptController's directly indexed vector array.
+bool SFJ314sAICOffline::setSoftwarePending(const void *specifier, unsigned length, bool active)
+{
+    IOInterruptVectorNumber vector;
+    return fixture && layout.appleVector(specifier, length, vector) &&
+           layout.softwarePending(*this, vector, active);
 }
 
 // Generated from the same pinned, post-SMP source as the host method test.

@@ -42,3 +42,5 @@ references and diagnostics. The tests apply the patch to temporary copies of
 the pinned sources without fuzz, verify placement and remove the expected
 additions to compare against the originals. The last command evaluates the
 separate full kernel recipe. These checks do not link a kernel or test boot.
+
+See the [upstream provider review](upstream.md) for candidate revisions and the distinction between the immediate AMFI fault and protected V2 requirements.
