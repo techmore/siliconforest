@@ -5,8 +5,9 @@ on the 10-core laptop to compare the Linux device tree, AIC, CPU clusters, UART 
 watchdog against this profile. Other configurations can differ. `make plan` reports
 the offline installation decision. The original `check` command still compares with J293.
 
-**Native boot remains blocked.** The release loader expects T8103. The pinned J293
-firmware, reset procedure and recovery records cannot certify T6000. The
+**Native boot remains blocked.** The release loader expects T8103.
+The [offline development stage](../integrations/siliconforest/j314s-startup/) selects J314s directly. Run `make j314s-startup` for the linked call report.
+The pinned J293 firmware, reset procedure and recovery records cannot certify T6000. The
 [recovery assessment](../integrations/siliconforest/j314s-recovery/) lists outstanding checks.
 The [first-core simulation](../integrations/siliconforest/j314s-first-core/) mounts the
 compact root and stops at LAUNCHD_LOAD_PROTECT. It models Apple registers in QEMU.

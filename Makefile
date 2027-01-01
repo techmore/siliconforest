@@ -18,3 +18,7 @@ target-audit:
 # Offline link test. Never flash the output.
 j314s-kernel: target
 	nix-build --no-out-link integrations/siliconforest/t6000-entitlements/runtime-queries/kernel.nix
+
+.PHONY: j314s-startup
+j314s-startup:
+	nix-build --no-out-link integrations/siliconforest/j314s-startup
