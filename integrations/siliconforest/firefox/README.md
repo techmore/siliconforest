@@ -142,3 +142,38 @@ these separately from startup results. A successful warm control does not
 erase startup stalls or qualify twelve repetitions.
 
 The optional `av1_enabled` runtime policy has a strict `SFFX_AV1=0|1` switch. On this M1, disabling AV1 lets sites negotiate hardware VP9/H264/HEVC instead of software AV1; it does not request a lower resolution or frame rate. Explicit `media.av1.enabled` entries outside the launcher's marked `user.js` block win. `SFFX_AV1=1` enables software AV1 when needed for an AV1-only source. Removing the manifest policy removes only that managed block on the next launch. `install-codec-policy.py` admits the matched native comparison and inspected renderer pictures, keeps a checked rollback, and requires an immediate installed-launcher acceptance without a test preference overriding the default. The measured YouTube pair is one clip, not a universal codec quality or panel cadence claim.
+
+## Launching on the QEMU desktop
+
+The installed launcher (`daily-launch.py`, `firefox-sf` in the image) serves two
+desktops. It connects to each compositor socket and uses the first that answers:
+
+| Desktop | Socket | Rendering |
+|---|---|---|
+| `native` (M1, always tried first) | `/private/var/run/gpu-desktop/wayland-0` | unchanged: the runtime manifest's GPU selection |
+| `qemu` (arm64 `virt`) | `/private/var/run/qemu-desktop/wayland-0` | software WebRender, no GPU process, CPU IOSurfaces |
+
+If neither answers, the launcher keeps the native selection and stops with its
+"desktop is unavailable" error. An inherited `XDG_RUNTIME_DIR` is ignored.
+`SFFX_DESKTOP=native|qemu` forces a choice; other values are refused.
+
+For QEMU the launcher drops every `SFFX_GPU_*` switch, `SFFX_IOSURFACE_GPU` and
+`SF_VT_ZERO_COPY`, sets `LIBGL_ALWAYS_SOFTWARE=1`, and writes
+`gfx.webrender.software=true` and `layers.gpu-process.enabled=false` in a marked
+`user.js` block. These are the rendering preferences of the earlier QEMU page
+checks (`../cocoa/guest/firefox-profile/user.js`). Explicit `user.js` choices
+outside the block win. Firefox copies `user.js` values into `prefs.js`, so a
+profile that returns to the M1 has Firefox's defaults written in that block; a
+profile that never ran under QEMU is not changed.
+
+The sandbox is the same on both: the same inserted libraries, and any
+`MOZ_DISABLE_*_SANDBOX` is refused. libsandbox takes the compositor path it
+allows from `XDG_RUNTIME_DIR`, so it follows the selected socket.
+
+`firefox-sf --sf-plan` prints the plan without starting Firefox; for QEMU it
+shows `SFFX_DESKTOP=qemu` and no GPU switches. Host checks:
+`python3 integrations/siliconforest/firefox/test_daily_launch.py -v`. They use
+temporary Unix sockets and stop before `execve`. They do not prove a painted
+window: this launcher path has not yet been run in a QEMU guest. Mozilla's
+bundle is also not in the public image (`docs/release/QEMU.md`), so it must be
+installed there first.

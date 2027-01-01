@@ -3,11 +3,14 @@
 import importlib.util
 import contextlib
 import io
+import itertools
 import sys
 import json
 import os
 from pathlib import Path
+import socket
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -16,7 +19,22 @@ daily = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(daily)
 
 
-class LaunchPlanPolicy(unittest.TestCase):
+class LaunchPlanFixture(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.manifest = dict(target=str(self.root), system_layout=True, private_fonts=True, gpu_presentation=True)
+        self.environment = patch.dict(os.environ, {}, clear=True)
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+
+    def plan(self, args=None):
+        (self.root / 'release.json').write_text(json.dumps(self.manifest))
+        return daily.plan(self.root, args or [])
+
+
+class LaunchPlanPolicy(LaunchPlanFixture):
     def test_image_cache_is_explicit_and_cannot_leak_from_a_shell(self):
         os.environ['SFFX_GPU_IMAGE_CACHE'] = '1'
         _, env = self.plan()
@@ -117,19 +135,6 @@ class LaunchPlanPolicy(unittest.TestCase):
         self.manifest['system_gpu_providers'] = True
         with self.assertRaises(ValueError):
             self.plan()
-
-    def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
-        self.manifest = dict(target=str(self.root), system_layout=True, private_fonts=True, gpu_presentation=True)
-        self.environment = patch.dict(os.environ, {}, clear=True)
-        self.environment.start()
-        self.addCleanup(self.environment.stop)
-
-    def plan(self, args=None):
-        (self.root / 'release.json').write_text(json.dumps(self.manifest))
-        return daily.plan(self.root, args or [])
 
     def test_dry_plan_exports_selected_audio_clock_and_reporter_containment_only(self):
         stream = io.StringIO()
@@ -264,11 +269,152 @@ class LaunchPlanPolicy(unittest.TestCase):
         self.assertNotIn(str(self.root / 'appkit/Frameworks'),env['DYLD_FRAMEWORK_PATH'].split(':'))
 
 
+class DesktopSelection(LaunchPlanFixture):
+    """Real Unix sockets stand in for the two compositors; no guest is started."""
+    def setUp(self):
+        super().setUp()
+        self.manifest.update(system_ui=True, system_gpu_providers=True, native_compositor=True,
+            gpu_vector_compare=True, gpu_cache_lookups=True, gpu_dirty_frames=True,
+            gpu_export_cache=True, gpu_damage=True, gpu_image_cache=True, gpu_render_thread=True,
+            video_override=str(self.root / 'overrides/video-v1/Frameworks'), video_zero_copy=True)
+        self.desktops = {name: self.root / name for name in ['native', 'qemu']}
+        for path in self.desktops.values():
+            path.mkdir()
+        self.clock = itertools.count()  # two launches in one second share a log name
+        self.settings = self.root / 'home/Library/Application Support/Firefox/Profiles/siliconforest/user.js'
+
+    def listen(self, name):
+        server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(server.close)
+        server.bind(str(self.desktops[name] / daily.DISPLAY))
+        server.listen()
+        return server
+
+    def select(self, environment=None):
+        with patch.dict(daily.DESKTOPS, self.desktops):
+            return daily.select_desktop(environment or {})
+
+    def qemu_plan(self):
+        return daily.plan(self.root, [], manifest=self.manifest, desktop='qemu')
+
+    def launch(self, *args, sysname='Darwin'):
+        """Run main() up to execve against a temporary installed runtime."""
+        bundle = self.root / 'bundle'
+        (bundle / 'Contents/MacOS').mkdir(parents=True, exist_ok=True)
+        self.manifest['original_bundle'] = str(bundle)
+        (self.root / 'release.json').write_text(json.dumps(self.manifest))
+        with patch.dict(daily.DESKTOPS, self.desktops), \
+             patch.object(daily, '__file__', str(self.root / 'a/b/c/firefox-sf')), \
+             patch.object(daily.Path, 'home', return_value=self.root / 'home'), \
+             patch.object(daily.os, 'uname', return_value=SimpleNamespace(sysname=sysname)), \
+             patch.object(daily, 'time', SimpleNamespace(time=self.clock.__next__)), \
+             patch.object(daily.os, 'dup2'), patch.object(daily.os, 'chdir'), \
+             patch.object(daily.os, 'execve') as execve, \
+             patch.object(sys, 'argv', ['firefox-sf', *args]):
+            daily.main()
+        return execve
+
+    def test_live_socket_selects_the_desktop_and_native_wins(self):
+        self.assertEqual(self.select(), 'native')
+        self.listen('qemu')
+        self.assertEqual(self.select(), 'qemu')
+        self.assertEqual(self.select({'XDG_RUNTIME_DIR': '/stale'}), 'qemu')
+        self.listen('native')
+        self.assertEqual(self.select(), 'native')
+
+    def test_dead_sockets_do_not_select_a_desktop(self):
+        self.listen('native').close()
+        dead = self.listen('qemu')
+        dead.close()
+        self.assertEqual(self.select(), 'native')
+        (self.desktops['qemu'] / daily.DISPLAY).unlink()
+        self.listen('qemu')
+        self.assertEqual(self.select(), 'qemu')
+
+    def test_explicit_selection_is_strict_and_cannot_leak_into_a_native_plan(self):
+        self.listen('native')
+        self.assertEqual(self.select({'SFFX_DESKTOP': 'qemu'}), 'qemu')
+        self.assertEqual(self.select({'SFFX_DESKTOP': 'native'}), 'native')
+        for value in ['', 'QEMU', '/private/var/run/qemu-desktop']:
+            with self.assertRaises(ValueError):
+                self.select({'SFFX_DESKTOP': value})
+        os.environ['SFFX_DESKTOP'] = 'qemu'
+        self.assertNotIn('SFFX_DESKTOP', self.plan()[1])
+        self.assertEqual(self.qemu_plan()[1]['SFFX_DESKTOP'], 'qemu')
+        with self.assertRaises(ValueError):
+            daily.plan(self.root, [], manifest=self.manifest, desktop='other')
+
+    def test_qemu_plan_changes_only_the_socket_and_rendering_environment(self):
+        os.environ.update(SFFX_GPU_PHASE_TRACE='1', SF_VT_ZERO_COPY='require')
+        native_command, native = self.plan()
+        command, env = self.qemu_plan()
+        self.assertEqual(command, native_command)
+        self.assertEqual(native['XDG_RUNTIME_DIR'], '/private/var/run/gpu-desktop')
+        self.assertEqual(native['SFFX_IOSURFACE_GPU'], '1')
+        self.assertNotIn('LIBGL_ALWAYS_SOFTWARE', native)
+        removed = {k for k in native if k.startswith('SFFX_GPU_')} | {'SFFX_IOSURFACE_GPU', 'SF_VT_ZERO_COPY'}
+        expected = {k: v for k, v in native.items() if k not in removed}
+        expected.update(XDG_RUNTIME_DIR='/private/var/run/qemu-desktop', LIBGL_ALWAYS_SOFTWARE='1',
+                        SFFX_DESKTOP='qemu')
+        self.assertEqual(env, expected)
+        self.assertIn('libsffx-sandbox.dylib', env['DYLD_INSERT_LIBRARIES'])
+
+    def test_qemu_still_refuses_disabled_sandboxes(self):
+        for kind in ['CONTENT', 'GPU', 'RDD', 'SOCKET_PROCESS', 'UTILITY', 'GMP']:
+            with patch.dict(os.environ, {'MOZ_DISABLE_' + kind + '_SANDBOX': '1'}):
+                with self.assertRaises(RuntimeError):
+                    self.qemu_plan()
+
+    def test_main_launches_on_qemu_then_restores_hardware_defaults_on_native(self):
+        self.listen('qemu')
+        env = self.launch().call_args.args[2]
+        self.assertEqual(env['XDG_RUNTIME_DIR'], str(self.desktops['qemu']))
+        self.assertIn('user_pref("gfx.webrender.software",true);', self.settings.read_text())
+        self.assertIn('user_pref("layers.gpu-process.enabled",false);', self.settings.read_text())
+        self.listen('native')
+        env = self.launch().call_args.args[2]
+        self.assertEqual(env['SFFX_GPU_PRESENT'], '1')
+        self.assertIn('user_pref("gfx.webrender.software",false);', self.settings.read_text())
+        self.assertIn('user_pref("layers.gpu-process.enabled",true);', self.settings.read_text())
+
+    def test_main_native_profile_never_mentions_software_rendering(self):
+        self.listen('native')
+        self.launch().assert_called_once()
+        self.assertNotIn('gfx.webrender.software', self.settings.read_text())
+        self.assertNotIn('layers.gpu-process.enabled', self.settings.read_text())
+
+    def test_main_without_a_desktop_fails_before_creating_a_profile(self):
+        with self.assertRaisesRegex(RuntimeError, 'desktop is unavailable'):
+            self.launch()
+        self.assertFalse((self.root / 'home').exists())
+
+    def test_dry_plan_reports_the_qemu_selection_and_leaves_the_native_export_alone(self):
+        for name, shown in [('qemu', True), ('native', False)]:
+            self.listen(name)
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream):
+                self.launch('--sf-plan', sysname='Linux').assert_not_called()
+            result = json.loads(stream.getvalue())
+            self.assertIs(result['sandbox_enabled'], True)
+            self.assertEqual('SFFX_DESKTOP' in result['environment'], shown)
+            self.assertEqual('SFFX_GPU_PRESENT' in result['environment'], not shown)
+
+
 class CompositorPreferenceSafety(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.settings = Path(self.temporary.name) / 'user.js'
+
+    def test_software_policy_keeps_explicit_choices_and_untouched_native_profiles(self):
+        original = b'user_pref("gfx.webrender.software",false);\n'
+        self.settings.write_bytes(original)
+        daily.update_software_preferences(self.settings, False)
+        self.assertEqual(self.settings.read_bytes(), original)
+        daily.update_software_preferences(self.settings, True)
+        self.assertTrue(self.settings.read_bytes().startswith(original))
+        self.assertNotIn(b'gfx.webrender.software",true', self.settings.read_bytes())
+        self.assertIn(b'user_pref("layers.gpu-process.enabled",false);', self.settings.read_bytes())
 
     def test_codec_default_and_switch_back_preserve_explicit_choices(self):
         original = b'// existing profile\nuser_pref("browser.zoom.full",false);\n'

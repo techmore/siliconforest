@@ -18,6 +18,58 @@ PLATFORM_BEGIN = '// BEGIN SiliconForest window and GL defaults\n'
 PLATFORM_END = '// END SiliconForest window and GL defaults\n'
 CODEC_BEGIN = '// BEGIN SiliconForest hardware video preference\n'
 CODEC_END = '// END SiliconForest hardware video preference\n'
+SOFTWARE_BEGIN = '// BEGIN SiliconForest QEMU software rendering\n'
+SOFTWARE_END = '// END SiliconForest QEMU software rendering\n'
+# The M1 session (m1-storage/system/sf-session) and the QEMU `virt` session
+# (qemu-dev/guest/qemu-desktop-session.in) each own one compositor socket.
+DESKTOPS = {'native': Path('/private/var/run/gpu-desktop'),
+            'qemu': Path('/private/var/run/qemu-desktop')}
+DISPLAY = 'wayland-0'
+
+
+def check_display(display):
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+        probe.settimeout(1)
+        probe.connect(str(display))
+
+
+def select_desktop(environment):
+    """Choose by live compositor; an inherited XDG_RUNTIME_DIR is never trusted."""
+    override = environment.get('SFFX_DESKTOP')
+    if override is not None:
+        if override not in DESKTOPS:
+            raise ValueError('SFFX_DESKTOP must be native or qemu')
+        return override
+    for name in ['native', 'qemu']:  # a live M1 desktop always wins
+        try:
+            check_display(DESKTOPS[name] / DISPLAY)
+        except OSError:
+            continue
+        return name
+    return 'native'
+
+
+def use_software_rendering(env):
+    """QEMU has no GPU: CPU surfaces and Mesa's software driver, same providers."""
+    for name in list(env):
+        if name.startswith('SFFX_GPU_') or name in ['SFFX_IOSURFACE_GPU', 'SF_VT_ZERO_COPY']:
+            del env[name]
+    # The SFFX_ name makes the selection visible in --sf-plan.
+    env.update(SFFX_DESKTOP='qemu', LIBGL_ALWAYS_SOFTWARE='1')
+
+
+def update_software_preferences(settings, software):
+    """Ask for software WebRender in the parent process, as the QEMU checks do.
+
+    Firefox copies user.js into prefs.js, so deleting our block would leave its
+    values active. A profile that returns to the M1 gets Firefox's defaults
+    written back; one that never ran under QEMU is not touched.
+    """
+    if not software and (not settings.exists() or SOFTWARE_BEGIN.encode() not in settings.read_bytes()):
+        return 'unmanaged'
+    return update_managed_preferences(settings,
+        {'gfx.webrender.software': software, 'layers.gpu-process.enabled': not software},
+        SOFTWARE_BEGIN, SOFTWARE_END)
 
 
 def av1_preference(manifest, environment):
@@ -130,7 +182,9 @@ def selected_profile(args):
     return None
 
 
-def plan(root, args, manifest=None):
+def plan(root, args, manifest=None, desktop='native'):
+    if desktop not in DESKTOPS:
+        raise ValueError('Unknown desktop selection')
     args = list(args)
     # Preserve the caller's interpretation before changing to the bundle's
     # directory. A relative profile must never end up in the original bundle.
@@ -174,6 +228,7 @@ def plan(root, args, manifest=None):
                 not graphics.is_relative_to(root / 'overrides') or graphics == root / 'overrides'):
             raise ValueError('Graphics cohort requires system UI and a versioned private runtime prefix')
     env = os.environ.copy()
+    env.pop('SFFX_DESKTOP', None)
     env['MOZ_CRASHREPORTER_DISABLE'] = '1'
     env.update(diagnostic.get('environment',{}))
     compositor = native_compositor_preference(manifest, env)
@@ -306,9 +361,11 @@ def plan(root, args, manifest=None):
     env.update(DYLD_FRAMEWORK_PATH=':'.join(map(str, frames)),
         DYLD_LIBRARY_PATH=':'.join(map(str, libraries)) + ':/usr/local/lib/mesa-asahi',
         DYLD_INSERT_LIBRARIES=str(root / 'sandbox/libsffx-sandbox.dylib') + ':' + str(root / 'io/libsffx-io-policy.dylib'),
-        XDG_RUNTIME_DIR='/private/var/run/gpu-desktop',
-        WAYLAND_DISPLAY='wayland-0', SFFX_IO_POLICY='default',
+        XDG_RUNTIME_DIR=str(DESKTOPS[desktop]),
+        WAYLAND_DISPLAY=DISPLAY, SFFX_IO_POLICY='default',
         SFFX_IOSURFACE_SERVICE='org.siliconforest.iosurfaced.sffx.' + str(os.getpid()))
+    if desktop == 'qemu':
+        use_software_rendering(env)
     observer = env.get('SFFX_DIAGNOSTIC_OBSERVER')
     if observer:
         observers = observer.split(':')
@@ -353,7 +410,8 @@ def main():
             raise RuntimeError('Unexpected installed runtime path')
     arguments = sys.argv[1:]
     dry = arguments[:1] == ['--sf-plan']
-    command, env = plan(root, arguments[1:] if dry else arguments)
+    desktop = select_desktop(os.environ)
+    command, env = plan(root, arguments[1:] if dry else arguments, desktop=desktop)
     if dry:
         print(json.dumps(dict(command=command, environment={k: v for k, v in env.items()
             if k.startswith(('DYLD_', 'SFFX_')) or k in {'MOZ_CRASHREPORTER_DISABLE', 'SF_AU_NORMALIZE_HAL_CLOCK', 'SF_VT_ZERO_COPY'}}, sandbox_enabled=True), indent=2))
@@ -364,9 +422,7 @@ def main():
     # a long connection retry followed by an unreachable, headless parent.
     display = Path(env['XDG_RUNTIME_DIR']) / env['WAYLAND_DISPLAY']
     try:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
-            probe.settimeout(1)
-            probe.connect(str(display))
+        check_display(display)
     except OSError as error:
         raise RuntimeError('Firefox desktop is unavailable: ' + str(display)) from error
     manifest = json.loads((root / 'release.json').read_text())
@@ -388,6 +444,7 @@ def main():
     update_platform_preferences(settings)
     update_compositor_preference(settings, native_compositor_preference(manifest, os.environ))
     update_codec_preference(settings, av1_preference(manifest, os.environ))
+    update_software_preferences(settings, desktop == 'qemu')
     logs = (Path.home() / 'Library/Logs/SiliconForest/Firefox') if manifest.get('system_layout') else root / 'logs'
     logs.mkdir(mode=0o700, parents=True, exist_ok=True)
     fd = os.open(logs / ('firefox-%d-%d.log' % (time.time(), os.getpid())), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
