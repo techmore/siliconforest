@@ -8,19 +8,25 @@ has been attempted.
 
 ```sh
 out=$(nix-build --no-out-link)
-cat "$out/tests.txt" "$out/gate.txt"
+cat "$out/tests.txt" "$out/gate.txt" "$out/combined.txt"
 ```
 
 The build adds [handoff.c](handoff.c) and [its call sites](stage.py) alongside the
-[strict secondary hold](../j314s-hold/README.md) in a private copy of the
-loader. It links a complete
-Aura stage 2 from the same pinned revision as the
+[strict secondary hold](../j314s-hold/README.md) and
+[ten-core parser](../j314s-cpuargs/README.md) in a private copy of the
+loader. It links a complete Aura stage 2 from the same pinned revision as the
 [stage link check](../t6000-stage/README.md). It checks that the loader calls
 the handoff and CPU hold routines in the same binary. The disassembly is
 saved in `calls.txt`. The handoff object may import only the tree parser, the layout
 routine and string functions. The image is then discarded. The unchanged
 T8103 check still comes first. `gate` runs the patched loader object with
 chip 0x6000 and requires that refusal.
+
+[test_combined.py](test_combined.py) runs the same loader object with
+valid and malformed CPU arguments. A simulated T6000 must always stop
+at the chip check. To exercise parsing separately, the QEMU harness changes
+the simulated chip ID after that check and supplies a deliberately invalid
+kernel. Valid arguments reach kernel validation. No CPU is started.
 
 ## Rules
 
@@ -73,6 +79,6 @@ not the firmware's own record and does not show that a native boot would work.
 2. Validate the [stop-only diagnostic](../t6000-stage/README.md) against
    the same boot. It now accepts an offset usable base within its 32 GiB
    lab limit and checks the range against the Apple tree.
-3. The loader still needs its T8103 check, eight-CPU limit and file transport
-   dealt with. See the [stage notes](../t6000-stage/README.md).
+3. The release loader still has the T8103 restriction and eight-CPU limit.
+   Payload transport also needs hardware validation. See the [stage notes](../t6000-stage/README.md).
 4. XNU's mapping of the framebuffer, and visible output, are untested.

@@ -11,6 +11,9 @@ let
       cp ${../j314s-hold/overlay.py} overlay.py
       cp ${../j314s-hold/strict.inc} strict.inc
       python3 overlay.py src/pdsf_boot.c
+      cp ${../j314s-cpuargs/overlay.py} cpuargs.py
+      cp ${../j314s-cpuargs/cpuargs.inc} cpuargs.inc
+      python3 cpuargs.py src/pdsf_boot.c
       python3 ${./stage.py} src/pdsf_boot.c
       sed -i '/^BUILD_OBJS :=/i OBJECTS += handoff.o' Makefile
     '';
@@ -20,7 +23,7 @@ let
         grep -q " T $sym$" build/symbols.txt
         grep -qE "[[:space:]]bl[[:space:]].*<$sym>" build/calls.txt
       done
-      for sym in sf_finish_hold smp_has_pending_calls smp_start_secondaries smp_call4; do
+      for sym in pdsf_cmdline_cpus sf_finish_hold smp_has_pending_calls smp_start_secondaries smp_call4; do
         grep -qE "[[:space:]]bl[[:space:]].*<$sym>" build/calls.txt
       done
       grep -q ID_AA64PFR0_EL1 build/calls.txt
@@ -54,6 +57,13 @@ in pkgs.runCommandCC "siliconforest-j314s-handoff-check" { nativeBuildInputs = [
   cp -r ${../m1-native-boot/b1} $t/m1-native-boot/b1
   cp ${../t6000-stage/test_stage.py} $t/t6000-stage/test_stage.py
   cp ${./test_handoff.py} $t/j314s-handoff/test_handoff.py
+  mkdir "$t/j314s-cpuargs" "$t/j314s-hold"
+  cp ${../j314s-cpuargs}/{test_cpuargs.py,overlay.py,cpuargs.inc} "$t/j314s-cpuargs/"
+  cp ${../j314s-hold}/{overlay.py,strict.inc} "$t/j314s-hold/"
+  cc -O2 -no-pie -I${stage}/src ${../j314s-cpuargs/stage.c} ${stage}/objects/{pdsf_boot,pdsf}.o \
+    -Wl,--unresolved-symbols=ignore-all -o combined
+  SF_STAGES="$PWD" SF_QEMU="$out/bin/qemu-aarch64" PYTHONPATH="$PWD/$t/j314s-cpuargs" \
+    python3 -B ${./test_combined.py} -v > "$out/combined.txt" 2>&1 || { cat "$out/combined.txt"; exit 1; }
   # Independent cases, run side by side with a log each. xargs fails when any of them does.
   mkdir logs
   grep -o "def test_[a-z_]*" $t/j314s-handoff/test_handoff.py | sed "s/def //" > cases
