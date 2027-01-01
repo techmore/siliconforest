@@ -103,3 +103,31 @@ J314s secondary slots, the J293 boundary, malformed pages, stale and
 cross-CPU acknowledgements, and double retirement. It cannot verify CPU
 ordering or hardware state. The real loader still restricts startup to
 T8103 and its eight-slot plan.
+
+### ARM64 Aura loader and graphics collection
+
+Run this from this directory on AArch64 Linux with a matching kernel,
+IOGraphicsFamily fileset and early-boot JSON from
+[the QEMU harness](../t6000-loader/README.md). Set `j` to the lab artifact
+directory. No kernel build or device is required.
+
+```sh
+j=../../../../results/j314s
+probe=$(nix-build aura-handoff.nix --no-out-link)
+python3 -B test_aura_handoff.py "$probe" \
+  "$j/lab/System/Library/Kernels/kernel.development.t6000" \
+  "$j/graphics/kernel" "$j/graphics-early-boot.json"
+```
+
+The user-mode QEMU test links the actual Aura ARM64 loader.o from
+aura-loader.nix. Section garbage collection removes startup, EL2 and SMP
+functions. The test verifies the mapped bytes against an independent
+Mach-O model and compares every layout field, physical entry and boot
+argument pointer against the matching trace. It rejects missing graphics,
+incorrect input digests and mismatched addresses. Firmware, ADT and RAM
+root sizes are fixture reservations. No payload is executed.
+
+An offline match leaves two independent restrictions in pdsf_boot.c.
+Startup accepts only T8103. The J293 eight-CPU parser rejects the ten-CPU
+request accepted by the J314s parser. The test verifies both restrictions
+remain in place and checks that rd=md0 fails without a RAM root record.
