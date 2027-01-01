@@ -1,0 +1,48 @@
+--- a/src/Kernel/Extensions/SFArmPlatformExpert/SFAppleAIC.cpp
++++ b/src/Kernel/Extensions/SFArmPlatformExpert/SFAppleAIC.cpp
+@@ -247,22 +247,15 @@
+ IOReturn
+ SFAppleAIC::handleInterrupt(void * /*refCon*/, IOService * /*nub*/, int /*source*/)
+ {
++	if (!layout.count() || layout.count() != numIRQs)
++		return kIOReturnNotReady;
+ 	for (;;) {
+-		uint32_t event = read32(kAICEvent);
+-		uint32_t type  = kAICEventType(event);
+-
+-		if (type == kAICEventTypeSpurious) {
++		uint32_t irq = 0;
++		const sf_aic::Kind kind = layout.next(*this, irq);
++		if (kind == sf_aic::Kind::None)
+ 			break;
+-		}
+-		if (type != kAICEventTypeExtInt) {
+-			/* IPIs and timer events are not delivered through this path. */
+-			continue;
+-		}
+-
+-		uint32_t irq = kAICEventNum(event);
+-		if (irq >= numIRQs) {
++		if (kind != sf_aic::Kind::IRQ || irq >= numIRQs)
+ 			continue;
+-		}
+ 
+ 		IOInterruptVector *vector = &vectors[irq];
+ 		vector->interruptActive = 1;
+@@ -331,14 +324,14 @@
+ SFAppleAIC::disableVectorHard(IOInterruptVectorNumber vectorNumber,
+     IOInterruptVector * /*vector*/)
+ {
+-	write32(kAICIntMaskSet(vectorNumber / 32), 1u << (vectorNumber % 32));
++	layout.mask(*this, vectorNumber, true);
+ }
+ 
+ void
+ SFAppleAIC::enableVector(IOInterruptVectorNumber vectorNumber,
+     IOInterruptVector * /*vector*/)
+ {
+-	write32(kAICIntMaskClr(vectorNumber / 32), 1u << (vectorNumber % 32));
++	layout.mask(*this, vectorNumber, false);
+ }
+ 
+ bool

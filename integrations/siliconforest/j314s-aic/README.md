@@ -31,6 +31,33 @@ Linux's second mapping. Test the public references from the repository root
 with `SF_ADT_COLLECTION=../aurora-adt python3 -B integrations/siliconforest/j314s-aic/test_aurora_adt.py`
 using [Aurora's pinned collection](https://github.com/aurora-silicon/adt-collection/tree/95ab72681e49537014eccc4dcb8ae57774313e9b).
 
+## Emulated interrupt delivery
+
+`AICv2.h` accepts the translated J314s Apple range and a caller-supplied
+register interface. It reads INFO1 and INFO3 after validating the event
+location. Active sources determine the vector count. Capacity determines
+the spacing of the five bitmap banks after each die's configuration words.
+The layout must fit below the event offset. A failed probe invalidates
+the previous layout. Vector numbers are dense across active dies in this
+fixture. This is a local indexing convention, not an Apple DT encoding.
+
+`test_driver.py` verifies the pinned driver hash, applies the platform,
+SMP and v1 guard patches to a temporary copy, then applies
+`driver-methods.patch` to the interrupt methods. This last patch is **only
+for the host fixture**. It relies on the class and register interface in
+`emulated.cpp` and cannot be applied as a standalone kext upgrade.
+The original handler's registration checks, software disable handling
+and barrier calls run with synthetic vectors. The fixture traces calls
+to the barrier without modeling concurrent CPUs.
+
+The synthetic two-die case uses 1500 sources per die and 2048 slots.
+UART 1097 dispatches to vectors 1097 and 2597. Only the first is
+unmasked after dispatch because the second handler disables its vector.
+The test also checks an unregistered interrupt, malformed events, mask
+word boundaries, event read counts, and rejection of banks that overlap
+the event page. The single-die test in `test_aic.py` exercises all 1500
+mask and unmask operations without any external source tree.
+
 ## Checks from the repository root
 
 Use Python 3, Git and a C++11 compiler. The final two inputs are optional.
@@ -39,14 +66,17 @@ renamed upstream tree containing src/Kernel.
 
 ```sh
 python3 -B integrations/siliconforest/j314s-aic/test_aic.py -v
+SF_AIC_BASE=/path/to/renamed-source SF_ADT_COLLECTION=../aurora-adt \
+  python3 -B -m unittest discover -s integrations/siliconforest/j314s-aic -v
 SF_J314S_LIVE=1 SF_AIC_BASE=/path/to/renamed-source \
   python3 -B integrations/siliconforest/j314s-aic/test_aic.py -v
 ```
 
-The helper also compiled freestanding to an ARM64 Mach-O object with
-Clang 21.1.8. Remaining work includes ADT translation, validating hardware
-limits, mapping and ordering event reads, per-die vector routing, source
-configuration, masking and interrupt acknowledgement. No native boot was tried.
+The layout, probe, event and mask methods also compiled freestanding to
+an ARM64 Mach-O object with Clang 21.1.8. Native work still includes ADT
+translation, checking real hardware limits, IOKit vector allocation,
+ordered mapping and access, and source configuration. No live MMIO,
+controller initialization or native boot was attempted.
 
 ## Evidence
 

@@ -24,10 +24,24 @@ def compile_test(body):
         subprocess.run([os.environ.get("CXX", "c++"), "-Wall", "-Wextra", "-Werror",
                         "-std=c++11", "-fno-exceptions", "-fno-rtti", "-I", HERE,
                         "-x", "c++", "-", "-o", exe],
-                       input='#include "AICEvent.h"\n#include <assert.h>\n'
+                       input='#include "AICv2.h"\n#include <assert.h>\n'
                              'using namespace sf_aic;\nint main(){\n' + body + '\n}\n',
                        text=True, check=True)
         subprocess.run([exe], check=True)
+
+
+def prepare_driver(work):
+    src = (Path(os.environ["SF_AIC_BASE"]) / DRIVER).read_bytes()
+    if hashlib.sha256(src).hexdigest() != "e27c91d527e90c486aa0fde56ffe84bfde33371275c40e56161e8163a42c4eb9":
+        raise ValueError("unrecognized SFAppleAIC source")
+    target = Path(work) / DRIVER
+    target.parent.mkdir(parents=True)
+    target.write_bytes(src)
+    for patch in [HERE.parent / "m1-bringup-platform/platform.patch",
+                  next((HERE.parent / "m1-smp/platform-patches").glob("0004-*")),
+                  HERE / "require-aic-v1.patch"]:
+        subprocess.run(["git", "apply", "--include=" + str(DRIVER), patch], cwd=work, check=True)
+    return target
 
 
 class AIC(unittest.TestCase):
@@ -72,6 +86,38 @@ class AIC(unittest.TestCase):
             assert(!selectAppleEvent(2, 1, apple, 1, 0xc000, sel));
         """)
 
+    def test_v2_single_die_banks(self):
+        compile_test("""
+            struct Registers {
+                uint32_t offset, bits;
+                uint32_t read32(uint32_t off) {
+                    if (off == 4) return 1500;
+                    if (off == 12) return 2048;
+                    assert(off == 0xc000);
+                    return 0x10000 | 1097;
+                }
+                void write32(uint32_t off, uint32_t data) {
+                    offset = off;
+                    bits = data;
+                }
+            } regs = {};
+            const Range apple = {0x28e100000ULL, 0x50000};
+            AICv2 layout;
+            assert(layout.probe(regs, 2, 1, &apple, 1, 0xc000));
+            uint32_t vector = 0;
+            assert(layout.next(regs, vector) == Kind::IRQ && vector == 1097);
+            assert(layout.count() == 1500);
+            for (unsigned i = 0; i < layout.count(); ++i) {
+                assert(layout.mask(regs, i, true));
+                assert(regs.offset == 0x4200 + (i / 32) * 4);
+                assert(regs.bits == (1u << (i % 32)));
+                assert(layout.mask(regs, i, false));
+                assert(regs.offset == 0x4300 + (i / 32) * 4);
+                assert(regs.bits == (1u << (i % 32)));
+            }
+            assert(!layout.mask(regs, 1500, false));
+        """)
+
     def test_events(self):
         compile_test("""
             EventRegister sel = {};
@@ -99,17 +145,8 @@ class AIC(unittest.TestCase):
 
     @unittest.skipUnless(os.getenv("SF_AIC_BASE"), "optional renamed upstream source")
     def test_driver_guard(self):
-        src = (Path(os.environ["SF_AIC_BASE"]) / DRIVER).read_bytes()
-        self.assertEqual(hashlib.sha256(src).hexdigest(),
-                         "e27c91d527e90c486aa0fde56ffe84bfde33371275c40e56161e8163a42c4eb9")
         with tempfile.TemporaryDirectory() as work:
-            target = Path(work) / DRIVER
-            target.parent.mkdir(parents=True)
-            target.write_bytes(src)
-            for patch in [HERE.parent / "m1-bringup-platform/platform.patch",
-                          next((HERE.parent / "m1-smp/platform-patches").glob("0004-*")),
-                          HERE / "require-aic-v1.patch"]:
-                subprocess.run(["git", "apply", "--include=" + str(DRIVER), patch], cwd=work, check=True)
+            target = prepare_driver(work)
             code = target.read_text()
             guard = 'memcmp(compat->getBytesNoCopy(), "aic,1", sizeof("aic,1"))'
             self.assertIn('compat == NULL || compat->getLength() != sizeof("aic,1")', code)
