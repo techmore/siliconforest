@@ -99,3 +99,16 @@ python3 -B test_shutdown.py --programs programs --trees "$HOME/Projects/siliconf
   the reset.
 - Only this Aura revision is covered, not the m1n1 in the release build.
 - A pass is not evidence of a J314s boot.
+
+## Check the actual reset mapping
+
+Run `python3 -B check_ans.py` on J314s Linux. It follows the NVMe reset and
+power-domain references to the same provider, checks its label and computes
+the address from the two register ranges. Linux alone returns 77 (incomplete).
+With `--stdin` supply the packed firmware ADT on standard input. The checker
+also resolves Aura's die-zero ANS2 entry through devices and ps-regs or
+ps-groups. Both sides must resolve to 0x28e5803b8. Only fixed hardware facts
+and check statuses are printed. Keep the raw firmware tree private.
+
+Run `python3 -B test_ans.py` for independent fixtures. Address agreement
+does not demonstrate reset or DMA quiescence. No register is accessed.
