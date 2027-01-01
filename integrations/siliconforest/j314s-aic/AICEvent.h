@@ -32,6 +32,19 @@ inline bool selectEvent(unsigned version, unsigned cells, const Range *ranges,
     return false;
 }
 
+// J314s Apple DT, after translation through /arm-io/ranges. The event
+// offset comes from the live aic-iack-offset property, not a Linux DT index.
+inline bool selectAppleEvent(unsigned version, unsigned cells, const Range *ranges,
+                             unsigned count, uint64_t iackOffset, EventRegister &out)
+{
+    if (!ranges || version != 2 || cells != 1 || count != 1 ||
+        ranges[0].base != 0x28e100000ULL || ranges[0].size != 0x50000 ||
+        iackOffset != 0xc000)
+        return false;
+    out = {0, static_cast<uint32_t>(iackOffset)};
+    return true;
+}
+
 enum class Kind { None, IRQ, Unsupported, Invalid };
 struct Event {
     Kind kind;

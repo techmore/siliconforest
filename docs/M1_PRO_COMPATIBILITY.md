@@ -45,10 +45,17 @@ The AIC rows are the ones to respect most. The driver finds the controller throu
 without checking its version. By source reading, nothing in it would stop on an AICv2, and its
 initial target writes at `0x3000` would land in the per-interrupt configuration array there.
 
+## Apple device tree check
+
+Four Aurora J314s references and the live Apple device tree agree on the
+AICv2 layout. Apple describes a single range and an event offset of 0xc000.
+The translated event address is 0x28e10c000, matching Linux's second range.
+The [offline checks](../integrations/siliconforest/j314s-aic/README.md)
+also cover the CPU layout. These results do not demonstrate interrupt delivery.
+
 ## Not established
 
-- The Apple device tree of a J314s. The kernel boots from that one, not from Linux's. The AIC
-  version string, register lists, `/arm-io` ranges, `cpu-impl-reg` and the MCC layout are unread.
+- The T6000 MCC register layout and carveout decoding.
 - The iBoot and OS firmware profile, and with it the GPU, SMC and DCP firmware interfaces.
 - External reset and recovery on this machine. No boot experiment is justified without them.
 - Other assumptions. The table covers the memory, AIC, device tree and boot constants found by

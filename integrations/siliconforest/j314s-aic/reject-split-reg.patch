@@ -1,9 +1,0 @@
---- a/src/Kernel/Extensions/SFArmPlatformExpert/SFAppleAIC.cpp
-+++ b/src/Kernel/Extensions/SFArmPlatformExpert/SFAppleAIC.cpp
-@@ -111,3 +111,5 @@
- 	OSData *reg = OSDynamicCast(OSData, aicNode->getProperty("reg"));
--	if (reg == NULL || reg->getLength() < 2 * sizeof(uint64_t)) {
-+	/* This driver implements only the single-range AICv1 layout. Never
-+	 * ignore an extra range and program the v1 mask and target registers. */
-+	if (reg == NULL || reg->getLength() != 2 * sizeof(uint64_t)) {
- 		IOLog("SFAppleAIC: interrupt controller has no usable reg property\n");

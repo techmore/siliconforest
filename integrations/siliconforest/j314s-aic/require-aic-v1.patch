@@ -1,0 +1,14 @@
+--- a/src/Kernel/Extensions/SFArmPlatformExpert/SFAppleAIC.cpp
++++ b/src/Kernel/Extensions/SFArmPlatformExpert/SFAppleAIC.cpp
+@@ -111,3 +111,11 @@
++	/* Apple's J314s ADT describes v2 as a SINGLE range, while J293
++	 * has two. Require the actual controller version before mapping. */
++	OSData *compat = OSDynamicCast(OSData, aicNode->getProperty("compatible"));
++	if (compat == NULL || compat->getLength() != sizeof("aic,1") ||
++	    memcmp(compat->getBytesNoCopy(), "aic,1", sizeof("aic,1")) != 0) {
++		IOLog("SFAppleAIC: requires an AICv1 controller\n");
++		return false;
++	}
+ 	OSData *reg = OSDynamicCast(OSData, aicNode->getProperty("reg"));
+ 	if (reg == NULL || reg->getLength() < 2 * sizeof(uint64_t)) {
+ 		IOLog("SFAppleAIC: interrupt controller has no usable reg property\n");

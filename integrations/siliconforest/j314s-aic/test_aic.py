@@ -57,6 +57,21 @@ class AIC(unittest.TestCase):
     def test_live(self):
         self.check_inventory(inventory(), True)
 
+    def test_apple_event(self):
+        compile_test("""
+            EventRegister sel = {};
+            Range apple[] = {{0x28e100000ULL, 0x50000}};
+            assert(selectAppleEvent(2, 1, apple, 1, 0xc000, sel));
+            assert(apple[sel.range].base + sel.offset == 0x28e10c000ULL);
+            assert(!selectAppleEvent(1, 1, apple, 1, 0xc000, sel));
+            assert(!selectAppleEvent(2, 4, apple, 1, 0xc000, sel));
+            assert(!selectAppleEvent(2, 1, apple, 2, 0xc000, sel));
+            assert(!selectAppleEvent(2, 1, apple, 1, 0x2004, sel));
+            assert(!selectAppleEvent(2, 1, apple, 1, 0x10000c000ULL, sel));
+            apple[0].size = 0xc000;
+            assert(!selectAppleEvent(2, 1, apple, 1, 0xc000, sel));
+        """)
+
     def test_events(self):
         compile_test("""
             EventRegister sel = {};
@@ -93,10 +108,12 @@ class AIC(unittest.TestCase):
             target.write_bytes(src)
             for patch in [HERE.parent / "m1-bringup-platform/platform.patch",
                           next((HERE.parent / "m1-smp/platform-patches").glob("0004-*")),
-                          HERE / "reject-split-reg.patch"]:
+                          HERE / "require-aic-v1.patch"]:
                 subprocess.run(["git", "apply", "--include=" + str(DRIVER), patch], cwd=work, check=True)
             code = target.read_text()
-            guard = "reg->getLength() != 2 * sizeof(uint64_t)"
+            guard = 'memcmp(compat->getBytesNoCopy(), "aic,1", sizeof("aic,1"))'
+            self.assertIn('compat == NULL || compat->getLength() != sizeof("aic,1")', code)
+            self.assertIn("reg->getLength() < 2 * sizeof(uint64_t)", code)
             self.assertLess(code.index(guard), code.index("*outPhys ="))
             self.assertLess(code.index(guard), code.index("IOMemoryDescriptor::withPhysicalAddress"))
 

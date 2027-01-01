@@ -17,13 +17,19 @@ an external interrupt. The hardware count is unknown on this machine.
 Tests supply synthetic words, including all 65,536 possible source numbers
 with a two-die configuration. They do not read or acknowledge any interrupts.
 
-`reject-split-reg.patch` applies to SFAppleAIC.cpp after m1-bringup-platform
+`require-aic-v1.patch` applies to SFAppleAIC.cpp after m1-bringup-platform
 and m1-smp 0004. The old driver unconditionally writes AICv1 target and mask
-registers. This change refuses a register property containing more or less
-than a single pair before the driver can map anything. A single pair cannot
-establish a controller version. Verify both generations' Apple device tree
-properties before adopting this guard. Its test checks patch application and
-source ordering only. No kext was built.
+registers. The guard requires the exact NUL-terminated compatible string
+`aic,1` before mapping. Counting ranges would misidentify both controllers.
+The J293 Apple tree has two pairs and the J314s has one. The guard test
+checks patch application and source ordering only. No kext was built.
+
+`selectAppleEvent` takes translated Apple ranges. On the J314s the
+`aic,2` range starts at 0x28e100000 and spans 0x50000 bytes. The
+`aic-iack-offset` value of 0xc000 selects the same event address as
+Linux's second mapping. Test the public references from the repository root
+with `SF_ADT_COLLECTION=../aurora-adt python3 -B integrations/siliconforest/j314s-aic/test_aurora_adt.py`
+using [Aurora's pinned collection](https://github.com/aurora-silicon/adt-collection/tree/95ab72681e49537014eccc4dcb8ae57774313e9b).
 
 ## Checks from the repository root
 

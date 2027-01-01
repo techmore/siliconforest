@@ -1,0 +1,49 @@
+# J314s stage 2 diagnostic
+
+This opt-in build stops after checking the Apple device tree. It is for
+offline inspection. It does not change the release image, installer or
+machine eligibility. No native execution has been demonstrated.
+
+```sh
+cd integrations/siliconforest/t6000-stage
+CC=clang python3 -B test_stage.py -v
+out=$(nix-build --no-out-link)
+python3 -B verify.py "$out"
+```
+
+The Nix override inherits the [release stage 2](../../../release/boot-stages.nix)
+source, patches and post-patch setup. It uses the pinned omacom/m1n1
+121fcbf35d4501814b58ca5347926a4173b6a512 raw linker, entry convention,
+boot argument structure, string routines and Makefile. Its complete object
+list is entry.o, diagnostic.o and string.o. The diagnostic includes the
+release [bounded tree parser](../m1-native-boot/b1/src/pdsf.c) and drops
+unreferenced code at link time. It has no normal startup, storage, payload
+reader, device initialization, secondary CPU start, watchdog access,
+relocation support or XNU handoff. The watchdog may still be running.
+
+The ELF and raw diagnostic use a private stack. Entry assumes the same
+trusted, accessible boot_args pointer provided to m1n1. The C stage checks
+the boot argument revision, expected physical base and ADT range before
+parsing up to 4 MiB. It records a fixed status in its own RAM at j314_log
+and waits indefinitely on both match and rejection. There is no console
+or persistent log. The linker check enforces the entry offset, empty runtime
+relocation and GOT ranges, linked function list and terminal loops.
+The disassembly omits the linker script's padded empty relocation section.
+No boot.bin or installer artifact is produced.
+
+The [J314s metadata tests](../j314s-aic/test_aurora_adt.py) document the
+Aurora restore trees and live Apple properties behind the layout checks.
+The parser checks exact target and SoC strings, one translated AIC range,
+the 64-bit event offset, UART range and interrupt, first watchdog range,
+and CPU IDs and clusters. Device register addresses are compared as numbers
+only. The Linux split AIC layout cannot substitute for this Apple layout.
+
+For a separately authorized Apple ADT stream, compile the same parser as an
+unprivileged host tool. It reads standard input only and emits a fixed label.
+A match returns 0 and a rejection returns 77. The host path does not exercise
+the assembly, boot argument translation or memory log.
+
+```sh
+clang -std=c11 -O2 -DPDSF_HOST -ffunction-sections -fdata-sections -Wl,--gc-sections \
+  -I../m1-native-boot/b1/src diagnostic.c -o /tmp/sf-j314-stage-check
+```

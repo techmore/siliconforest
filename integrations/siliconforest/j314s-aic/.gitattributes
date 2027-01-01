@@ -1,2 +1,2 @@
 # Unified diff context lines prepend one space to the original indentation.
-reject-split-reg.patch whitespace=-space-before-tab
+require-aic-v1.patch whitespace=-space-before-tab
