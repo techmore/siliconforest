@@ -50,3 +50,23 @@ For each run record the source revision, image identity, accelerator, app
 version, elapsed times, results and paths to logs or screenshots. Distinguish
 host checks, guest checks and native hardware results. A browser page load
 does not establish desktop app support.
+
+## Laptop controls after the first browser session
+
+Keep the main work area clear. Place power, network, Bluetooth and the clock
+in a compact top bar, with details and actions available on click. Keep
+application launchers separate from these indicators.
+
+- **Power**. Show the laptop battery percentage, charging state and external
+  power. Test transitions on AC and battery. Keep mouse battery readings
+  separate. Show unavailable data explicitly. Track lid sleep and resume
+  independently from display blanking.
+- **Network**. Report the VM's Ethernet link and verify name resolution and
+  HTTPS independently. On J314s, verify the radio and firmware before enabling
+  Wi-Fi scan, join and reconnect. Never infer guest Wi-Fi from host connectivity.
+- **Bluetooth**. Verify controller discovery, mouse pairing and reconnect, then
+  headset audio. Preserve host input devices during VM tests.
+
+In QEMU, label any host telemetry as host data and keep it read-only. Hide
+radio controls without a guest device. Validate driver support separately on
+each physical board before calling these controls functional.
