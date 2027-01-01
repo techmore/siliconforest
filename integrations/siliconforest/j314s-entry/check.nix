@@ -16,7 +16,12 @@ let
     (import ../j314s-handoff/overlay.nix { inherit pkgs; stage = original; }).overrideAttrs (old: {
       patches = (old.patches or []) ++ [ ../j314s-shutdown/nvme-t6000-handoff.patch ];
       patchFlags = [ "-p1" "--fuzz=0" ];
+      # Apply last because the CPU overlays anchor on the original watchdog helper.
+      postPatch = old.postPatch + ''
+        python3 ${../j314s-el2/watchdog.py} src/pdsf_boot.c
+      '';
       installPhase = old.installPhase + ''
+        grep -qE "[[:space:]]bl[[:space:]].*<wdt_arm_seconds>" build/calls.txt
         cp build/handoff.o "$out/objects/"
         cp build/{size,calls}.txt "$out/"
         grep -q 'retaining DMA resources until reboot' src/nvme.c

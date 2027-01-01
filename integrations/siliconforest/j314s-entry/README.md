@@ -68,8 +68,9 @@ The signing key is made during the build and only its public half is kept.
 ## Combined Aura link
 
 Run the same comparison with the [CPU count](../j314s-cpuargs/README.md),
-[secondary hold](../j314s-hold/README.md), [memory placement](../j314s-handoff/README.md)
-and [storage shutdown](../j314s-shutdown/README.md) changes in each dispatch
+[secondary hold](../j314s-hold/README.md), [memory placement](../j314s-handoff/README.md),
+[storage shutdown](../j314s-shutdown/README.md) and
+[watchdog handoff](../j314s-el2/README.md) changes in each dispatch
 build. The stock comparison builds stay unchanged.
 
 ```sh
@@ -78,7 +79,7 @@ cat "$out/tests.txt" "$out"/cpu-*.txt "$out/refusal-enforce.txt"
 ```
 
 The audit and enforce builds must agree on the loader source. The build
-checks the linked calls for placement and CPU hold and saves disassembly
+checks the linked calls for placement, CPU hold and watchdog arming and saves disassembly
 and size reports. The entry tests exercise the in-memory payload path.
 A separate test uses each build's loader object to exercise the CPU parser
 with a simulated chip change after the gate and an invalid kernel.
