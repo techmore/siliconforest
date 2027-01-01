@@ -1,0 +1,42 @@
+--- a/src/Kernel/xnu/bsd/kern/ubc_subr.c
++++ b/src/Kernel/xnu/bsd/kern/ubc_subr.c
+@@ -84,6 +84,7 @@
+ #include <stdatomic.h>
+ #include <libkern/amfi/amfi.h>
+ #include "sf_lab_provider.h"
++#include "sf_snapshot.h"
+ 
+ extern void Debugger(const char *message);
+ 
+@@ -4764,6 +4765,7 @@
+ 	off_t blob_end_offset = 0;
+ 	boolean_t record_mtime = false;
+ 	kern_return_t kr = KERN_DENIED;
++	struct sf_mac_receipt mac_receipt = {0};
+ 	errno_t error = -1;
+ 
+ #if HAS_APPLE_PAC
+@@ -4873,6 +4875,7 @@
+ 	unsigned int cs_flags = tmp_blob.csb_flags;
+ 	unsigned int signer_type = tmp_blob.csb_signer_type;
+ 
++	sf_mac_receipt_begin(&mac_receipt, vp, &tmp_blob);
+ 	error = mac_vnode_check_signature(
+ 		vp,
+ 		&tmp_blob,
+@@ -4881,6 +4884,7 @@
+ 		&signer_type,
+ 		flags,
+ 		platform);
++	sf_mac_receipt_complete(&mac_receipt, error, cs_flags, signer_type);
+ 
+ 	if (error != 0) {
+ 		printf("validation of code signature failed through MACF policy: %d\n", error);
+@@ -5174,6 +5178,7 @@
+ 	error = 0;      /* success ! */
+ 
+ out:
++	sf_mac_receipt_end(&mac_receipt);
+ 	if (error) {
+ 		if (error != EAGAIN) {
+ 			printf("check_signature[pid: %d]: error = %d\n", proc_getpid(current_proc()), error);

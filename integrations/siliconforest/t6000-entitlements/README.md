@@ -70,3 +70,8 @@ isolated copy of kern_trustcache.c. It provides seven callback implementations
 for offline testing. No callback table is published. Linking still needs an
 authenticated module pin source and the Image4 load path. The preflight
 continues to reject the unmodified runtime.
+
+The [snapshot object builds](runtime-snapshot/README.md) add the missing
+vnode verifier and bind the context callback to a completed MAC check.
+The enforced variant also checks the signed-code configuration of the
+loader and process policy. Neither variant registers a provider.
