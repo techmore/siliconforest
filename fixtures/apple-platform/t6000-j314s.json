@@ -1,0 +1,119 @@
+{
+ "schema_version": 1,
+ "provenance": {
+  "kind": "Hand-selected facts transcribed from public Linux device tree sources; not a capture of any machine",
+  "source": "https://github.com/torvalds/linux/tree/v6.16/arch/arm64/boot/dts/apple",
+  "license": "GPL-2.0+ OR MIT",
+  "sha256": {
+   "t6000.dtsi": "1766c296ba08a4dac631ff8b65c7b18817383263949aa35b9a9e5d0682627754",
+   "t600x-common.dtsi": "99884cbca85af3f9da634a718833967b07aa00a8d39e1ddced1adb8497052600",
+   "t600x-die0.dtsi": "7c45295258acccff2adac03dacc1d909abfbb6c061042e4eb413dac511e3096c",
+   "t600x-dieX.dtsi": "426a433fd59b465e31484bbc56f86d08d0eb0f0493b671ef6148c791cad571ed",
+   "t600x-j314-j316.dtsi": "bf09867ac3a7831f352e01328020396c19c51c2314d7b14af7b6a6a5cf70db82",
+   "t6000-j314s.dts": "b16b8337a1ac045992224df05c5e7e1bfa4f8242d111628a492493452d3c1d73"
+  },
+  "memory": "The 8 GiB placeholder of the source, which the boot loader replaces",
+  "midr_parts": "v6.16 arch/arm64/include/asm/cputype.h, APPLE_CPU_PART_M1_*_PRO"
+ },
+ "midr_parts": ["0x24", "0x25"],
+ "nodes": {
+  "": {
+   "compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+   "#address-cells": [2],
+   "#size-cells": [2]
+  },
+  "memory@10000000000": {
+   "device_type": ["memory"],
+   "reg": [256, 0, 2, 0]
+  },
+  "cpus": {
+   "#address-cells": [2],
+   "#size-cells": [0]
+  },
+  "cpus/cpu@0": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,icestorm"],
+   "reg": [0, 0]
+  },
+  "cpus/cpu@1": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,icestorm"],
+   "reg": [0, 1]
+  },
+  "cpus/cpu@10100": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 65792]
+  },
+  "cpus/cpu@10101": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 65793]
+  },
+  "cpus/cpu@10102": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 65794]
+  },
+  "cpus/cpu@10103": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 65795]
+  },
+  "cpus/cpu@10200": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 66048]
+  },
+  "cpus/cpu@10201": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 66049]
+  },
+  "cpus/cpu@10202": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 66050]
+  },
+  "cpus/cpu@10203": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 66051]
+  },
+  "soc": {
+   "#address-cells": [2],
+   "#size-cells": [2]
+  },
+  "soc/interrupt-controller@28e100000": {
+   "compatible": ["apple,t6000-aic", "apple,aic2"],
+   "#interrupt-cells": [4],
+   "reg": [2, 2383413248, 0, 49152, 2, 2383462400, 0, 4]
+  },
+  "soc/power-management@28e080000": {
+   "compatible": ["apple,t6000-pmgr", "apple,pmgr", "syscon", "simple-mfd"],
+   "reg": [2, 2382888960, 0, 16384]
+  },
+  "soc/watchdog@2922b0000": {
+   "compatible": ["apple,t6000-wdt", "apple,wdt"],
+   "reg": [2, 2452291584, 0, 16384],
+   "interrupts": [0, 0, 631, 4]
+  },
+  "soc/iommu@39b004000": {
+   "compatible": ["apple,t6000-dart"],
+   "reg": [3, 2600484864, 0, 16384]
+  },
+  "soc/pinctrl@39b028000": {
+   "compatible": ["apple,t6000-pinctrl", "apple,pinctrl"],
+   "reg": [3, 2600632320, 0, 16384]
+  },
+  "soc/i2c@39b040000": {
+   "compatible": ["apple,t6000-i2c", "apple,i2c"],
+   "reg": [3, 2600730624, 0, 16384]
+  },
+  "soc/serial@39b200000": {
+   "compatible": ["apple,s5l-uart"],
+   "reg": [3, 2602565632, 0, 4096],
+   "interrupts": [0, 0, 1097, 4]
+  }
+ }
+}

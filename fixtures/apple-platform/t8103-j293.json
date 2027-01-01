@@ -1,0 +1,106 @@
+{
+ "schema_version": 1,
+ "provenance": {
+  "kind": "Hand-selected facts transcribed from public Linux device tree sources; not a capture of any machine",
+  "source": "https://github.com/torvalds/linux/tree/v6.16/arch/arm64/boot/dts/apple",
+  "license": "GPL-2.0+ OR MIT",
+  "sha256": {
+   "t8103.dtsi": "0433e5b1c06d0deb78d0aa1ed1ef984c13db10947c284eec7962160796e6eb4a",
+   "t8103-jxxx.dtsi": "f8a4fef6569dc30c5f3f7883647b5865cf25700f1fcb6457662c00f38087ac79",
+   "t8103-j293.dts": "cc48babbb10401cdc344c037a1c6822d22ee38d946455bb15079fe0967b78401"
+  },
+  "memory": "The 8 GiB placeholder of the source, which the boot loader replaces",
+  "midr_parts": "v6.16 arch/arm64/include/asm/cputype.h, APPLE_CPU_PART_M1_*"
+ },
+ "midr_parts": ["0x22", "0x23"],
+ "nodes": {
+  "": {
+   "compatible": ["apple,j293", "apple,t8103", "apple,arm-platform"],
+   "#address-cells": [2],
+   "#size-cells": [2]
+  },
+  "memory@800000000": {
+   "device_type": ["memory"],
+   "reg": [8, 0, 2, 0]
+  },
+  "cpus": {
+   "#address-cells": [2],
+   "#size-cells": [0]
+  },
+  "cpus/cpu@0": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,icestorm"],
+   "reg": [0, 0]
+  },
+  "cpus/cpu@1": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,icestorm"],
+   "reg": [0, 1]
+  },
+  "cpus/cpu@2": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,icestorm"],
+   "reg": [0, 2]
+  },
+  "cpus/cpu@3": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,icestorm"],
+   "reg": [0, 3]
+  },
+  "cpus/cpu@10100": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 65792]
+  },
+  "cpus/cpu@10101": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 65793]
+  },
+  "cpus/cpu@10102": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 65794]
+  },
+  "cpus/cpu@10103": {
+   "device_type": ["cpu"],
+   "compatible": ["apple,firestorm"],
+   "reg": [0, 65795]
+  },
+  "soc": {
+   "#address-cells": [2],
+   "#size-cells": [2]
+  },
+  "soc/interrupt-controller@23b100000": {
+   "compatible": ["apple,t8103-aic", "apple,aic"],
+   "#interrupt-cells": [3],
+   "reg": [2, 990904320, 0, 32768]
+  },
+  "soc/iommu@235004000": {
+   "compatible": ["apple,t8103-dart"],
+   "reg": [2, 889208832, 0, 16384]
+  },
+  "soc/i2c@235010000": {
+   "compatible": ["apple,t8103-i2c", "apple,i2c"],
+   "reg": [2, 889257984, 0, 16384]
+  },
+  "soc/serial@235200000": {
+   "compatible": ["apple,s5l-uart"],
+   "reg": [2, 891289600, 0, 4096],
+   "interrupts": [0, 605, 4]
+  },
+  "soc/power-management@23b700000": {
+   "compatible": ["apple,t8103-pmgr", "apple,pmgr", "syscon", "simple-mfd"],
+   "reg": [2, 997195776, 0, 81920]
+  },
+  "soc/pinctrl@23c100000": {
+   "compatible": ["apple,t8103-pinctrl", "apple,pinctrl"],
+   "reg": [2, 1007681536, 0, 1048576]
+  },
+  "soc/watchdog@23d2b0000": {
+   "compatible": ["apple,t8103-wdt", "apple,wdt"],
+   "reg": [2, 1026228224, 0, 16384],
+   "interrupts": [0, 338, 4]
+  }
+ }
+}
