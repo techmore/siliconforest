@@ -44,3 +44,13 @@ additions to compare against the originals. The last command evaluates the
 separate full kernel recipe. These checks do not link a kernel or test boot.
 
 See the [upstream provider review](upstream.md) for candidate revisions and the distinction between the immediate AMFI fault and protected V2 requirements.
+
+## Executable integrity work
+
+The [launchd checker](codedirectory/README.md) and [claims parser](claims/README.md)
+work together on one immutable Mach-O snapshot. The [reference check](trust/README.md)
+also covers dyld. The [full payload test](../t6000-stage/README.md#full-compact-payload-under-an-ephemeral-lab-key)
+runs that comparison on the same root it signs. These checks run outside
+XNU. An absent entitlement slot is not evidence that an executable is
+authorized. Neither a locally measured hash nor a newly generated test key
+can replace a trusted boot policy. No registration is performed here.

@@ -31,6 +31,25 @@ int debug_printf(const char *format, ...)
 
 int main(void)
 {
+#ifdef SF_FULL_RECORDS
+    static u8 blob[64 << 20];
+    const char *name = "complete-lab-payload";
+    size_t n = fread(blob, 1, sizeof blob, stdin);
+    CHECK(n && feof(stdin) && !ferror(stdin));
+    CHECK(sf_file_envelope(blob, n, false));
+    u8 *payload = NULL;
+    int result = secboot_check_payloads(blob, &payload);
+    if (result) {
+        CHECK(!aura_pdsf_verified_end() && !strcmp(verdict, "bad-signature"));
+        return 2;
+    }
+    CHECK(!strcmp(verdict, "verified") && payload == blob + 4096 &&
+          aura_pdsf_verified_end() == blob + n);
+    cur_boot_args.phys_base = (u64)blob;
+    cur_boot_args.mem_size = n;
+    cur_boot_args.top_of_kernel_data = (u64)blob + n;
+    CHECK(aura_pdsf_start(payload, blob + n) < 0 && rejected_chip == 1);
+#else
     static u8 blob[65536];
     static const struct { const char *file, *expect; } tests[] = {
         {"lab-good", "verified"},
@@ -73,5 +92,6 @@ int main(void)
             printf("%s %s\n", name, verdict);
         }
     }
+#endif
     return 0;
 }

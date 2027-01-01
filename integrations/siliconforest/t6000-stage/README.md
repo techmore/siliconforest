@@ -315,3 +315,29 @@ key, rollback and the wrong record type, plus unsigned, truncated and trailing
 data at the file boundary. Only the verdict log is installed. This covers the
 in-memory verification path. It does not read storage or authenticate a complete
 kernel, root filesystem or preceding boot stage.
+
+### Full compact payload under an ephemeral lab key
+
+From this directory on the ARM64 lab host with debugfs, Nix and Python,
+use the same kernel collection, compact image and reports from the display
+handoff test. Supply the matching virt-minimal BaseSystem output as an
+independent comparison tree. Use Aura revision 11f47bfdc777da4dbbc44524ffe83883099c4c5e.
+
+```sh
+python3 -B signed-root.py "$aura/tools/secboot_sign.py" "$kc/kernel" \
+  "$results/compact.ext4" "$results/panel192-launch.json" \
+  "$results/panel192-handoff.json" "$basesystem"
+```
+
+The check compares launchd and dyld in a private snapshot to the reference
+tree and verifies their CodeDirectory page hashes. It packs the same bytes,
+generates a new disposable key and builds a hosted ARM64 verifier with just
+the public key. A fresh key requires a new build each time. The snapshot
+and signed bytes stay outside the Nix store. No deployable payload is saved.
+The original ten small fixtures still run when no publicKey is provided.
+
+A passing run authenticates the configuration, collection and RAM disk under
+that test key and observes rejection of a one-bit change in each record.
+It must also observe the production chip restriction. The key is generated
+after reading the inputs and cannot authenticate their origin. This does
+not supply XNU with a trusted signing identity or an AMFI policy.
