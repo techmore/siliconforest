@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+if [[ $# != 2 ]]; then
+  echo 'usage: check-imports /path/to/Codex-Framework /path/to/private-prefix' >&2
+  exit 2
+fi
+lib="$2/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration"
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+export LC_ALL=C
+llvm-nm -um "$1" | awk '/from DiskArbitration\)/ {print $3}' | sort -u > "$temp/needs"
+llvm-nm -gjU "$lib" | sort -u > "$temp/exports"
+llvm-nm -uj "$lib" > "$temp/imports"
+test -s "$temp/needs"
+comm -23 "$temp/needs" "$temp/exports" > "$temp/missing"
+if test -s "$temp/missing"; then cat "$temp/missing" >&2; exit 1; fi
+grep -qx _getfsstat "$temp/imports"
+if grep -E '^_(mount|unmount|ioctl|open|openat|write|pwrite|system|execve|posix_spawn)$' "$temp/imports"; then
+  echo 'unexpected device, mutation or process API' >&2
+  exit 1
+fi
+echo "Matched $(wc -l < "$temp/needs") DiskArbitration imports"

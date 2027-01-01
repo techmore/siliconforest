@@ -84,3 +84,20 @@ one path update, DNS-SD readiness followed by cancellation, and a successful
 sandbox denial check. Network alone advanced the launch to CoreMediaIO.
 Adding the empty media inventory advanced it to missing MediaAccessibility.framework
 (exit 134). No window or login was reached.
+
+## Private ARM64 compatibility tests
+
+For the bundled CLI, use the [private Security build](cli-security/README.md)
+alone with an empty home in a disposable guest. The original executable
+reported codex-cli 0.180.0-alpha.5.1. The version, help and features list
+commands returned zero. No login, network request or agent session was tested.
+
+For Desktop, copy only the contents of Frameworks from media-access, extra,
+haptics, coreml, intents, disk and links into a disposable copy of the Network
+prefix. Keep its bin/probe intact. Run each additional probe from its original
+directory with DYLD_FRAMEWORK_PATH pointing to the merged Frameworks.
+The Intents probe passed without donation. DiskArbitration refused all three
+mutating operations but saw no device-backed mounts, so enumeration remains
+untested (exit 77). The desktop launch with run-private passed the sandbox
+denial check and reached LocalAuthenticationEmbeddedUI (missing, exit 134).
+No app window or sign-in was observed.
