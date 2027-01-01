@@ -1,0 +1,3061 @@
+{
+ "schema": 1,
+ "root": "root.2j0LaB",
+ "classified": true,
+ "apps": [
+  {
+   "id": "brave",
+   "name": "Brave",
+   "version": "159.1.101.68",
+   "overlay": false,
+   "status": "surveyed",
+   "survey": "brave.json",
+   "survey_sha256": "daac43b0fcfa941347012c5a7df39ea1d155147f214e86c4ee1e9f5e49e8ae05",
+   "images": 26,
+   "unreadable_images": 0,
+   "fingerprint": "59c387b5c5e6e07f78e4cb1b7f43132d5bb04dbe92205446bfb2cb75dedce0b7",
+   "launch_images": [
+    "Contents/MacOS/Brave Browser",
+    "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Libraries/libaperitif.dylib",
+    "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework"
+   ],
+   "unresolved_links": [],
+   "absent_libraries": [
+    "/usr/lib/libsandbox.1.dylib",
+    "/System/Library/Frameworks/Quartz.framework/Versions/A/Quartz",
+    "/System/Library/Frameworks/Network.framework/Versions/A/Network",
+    "/System/Library/Frameworks/CoreMediaIO.framework/Versions/A/CoreMediaIO",
+    "/System/Library/Frameworks/MediaAccessibility.framework/Versions/A/MediaAccessibility",
+    "/System/Library/Frameworks/SecurityInterface.framework/Versions/A/SecurityInterface",
+    "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+    "/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration",
+    "/System/Library/Frameworks/SafariServices.framework/Versions/A/SafariServices",
+    "/System/Library/Frameworks/NetworkExtension.framework/Versions/A/NetworkExtension",
+    "/System/Library/Frameworks/LocalAuthenticationEmbeddedUI.framework/Versions/A/LocalAuthenticationEmbeddedUI",
+    "/usr/lib/libpmenergy.dylib",
+    "/usr/lib/libpmsample.dylib"
+   ],
+   "blocking": [
+    {
+     "library": "/usr/lib/libsandbox.1.dylib",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Libraries/libaperitif.dylib",
+     "class": "library-absent",
+     "symbols": [
+      "_sandbox_apply"
+     ]
+    },
+    {
+     "library": "/usr/lib/libobjc.A.dylib",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_objc_claimAutoreleasedReturnValue"
+     ]
+    },
+    {
+     "library": "/usr/lib/libresolv.9.dylib",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_res_9_getservers"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AVFoundation.framework/Versions/A/AVFoundation",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_AVSampleBufferAudioRenderer",
+      "_OBJC_CLASS_$_AVSampleBufferRenderSynchronizer",
+      "_OBJC_CLASS_$_AVCapturePhotoOutput",
+      "_OBJC_CLASS_$_AVCapturePhotoSettings",
+      "_OBJC_CLASS_$_AVSampleBufferDisplayLayer"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AudioHardwareCreateAggregateDevice",
+      "_AudioHardwareDestroyAggregateDevice",
+      "_AudioObjectAddPropertyListenerBlock",
+      "_AudioObjectRemovePropertyListenerBlock",
+      "_OBJC_CLASS_$_CATapDescription"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_MTLBlitPassDescriptor",
+      "_MTLCommonCounterSetTimestamp",
+      "_MTLCommonCounterTimestamp"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreMediaIO.framework/Versions/A/CoreMediaIO",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_CMIOObjectGetPropertyData"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_NSURLQuarantinePropertiesKey",
+      "_NSURLContentTypeKey",
+      "_NSURLEffectiveIconKey",
+      "_NSURLIsExcludedFromBackupKey",
+      "_NSURLFileSizeKey",
+      "_NSURLHasHiddenExtensionKey",
+      "_CFStringIsHyphenationAvailableForLocale",
+      "_CFStringGetHyphenationLocationBeforeIndex"
+     ]
+    },
+    {
+     "library": "/usr/lib/libSystem.B.dylib",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_responsibility_get_pid_responsible_for_pid",
+      "___atomic_store",
+      "___atomic_load",
+      "__dirhelper",
+      "_getmntinfo_r_np",
+      "_sandbox_extension_issue_file",
+      "_APP_SANDBOX_READ",
+      "_APP_SANDBOX_READ_WRITE",
+      "_sandbox_extension_consume",
+      "_sandbox_extension_release"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_NSAccessibilityRemoteUIElement",
+      "_OBJC_CLASS_$_NSPreviewRepresentingActivityItem",
+      "_NSTouchBarItemIdentifierCandidateList",
+      "_OBJC_CLASS_$_NSCandidateListTouchBarItem",
+      "_NSPasteboardNameDrag",
+      "_NSWritingDirectionAttributeName",
+      "_OBJC_CLASS_$_NSGroupTouchBarItem",
+      "_NSApplicationLaunchUserNotificationKey",
+      "_OBJC_CLASS_$_NSColorSampler",
+      "_NSPasteboardNameGeneral",
+      "_NSHTMLTextDocumentType",
+      "_NSDocumentTypeDocumentAttribute",
+      "_NSAccessibilityChildrenInNavigationOrderAttribute",
+      "_NSAccessibilityTabButtonSubrole",
+      "_NSAccessibilityRequiredAttribute",
+      "_NSAccessibilityUnignoredChildren",
+      "_NSAccessibilitySearchIdentifiersKey",
+      "_NSAccessibilitySearchTextKey",
+      "_NSAccessibilitySearchResultsLimitKey",
+      "_NSAccessibilitySearchDirectionPrevious",
+      "_NSAccessibilitySearchDirectionNext",
+      "_NSAccessibilitySearchDirectionKey",
+      "_NSAccessibilitySearchCurrentElementKey",
+      "_NSAccessibilityLayoutChangedNotification",
+      "_NSAccessibilityIdentifierAttribute",
+      "_NSWorkspaceScreensDidWakeNotification",
+      "_NSWorkspaceScreensDidSleepNotification",
+      "__NSAppendToKillRing",
+      "__NSInitializeKillRing",
+      "__NSYankFromKillRing",
+      "__NSNewKillRingSequence",
+      "__NSSetKillRingToYankedState"
+     ]
+    },
+    {
+     "library": "/usr/lib/libsandbox.1.dylib",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_sandbox_free_params",
+      "_sandbox_create_params",
+      "_sandbox_set_param",
+      "_sandbox_free_profile",
+      "_sandbox_compile_string"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AVFAudio.framework/Versions/A/AVFAudio",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_AVSpeechSynthesisVoice",
+      "_OBJC_CLASS_$_AVSpeechSynthesizer",
+      "_OBJC_CLASS_$_AVSpeechUtterance"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Vision.framework/Versions/A/Vision",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_VNDetectBarcodesRequest",
+      "_OBJC_CLASS_$_VNDetectFaceLandmarksRequest",
+      "_VNBarcodeSymbologyAztec",
+      "_VNBarcodeSymbologyCode128",
+      "_VNBarcodeSymbologyCode39FullASCIIChecksum",
+      "_VNBarcodeSymbologyCode39FullASCII",
+      "_VNBarcodeSymbologyCode39Checksum",
+      "_VNBarcodeSymbologyCode39",
+      "_VNBarcodeSymbologyCode93i",
+      "_VNBarcodeSymbologyCode93",
+      "_VNBarcodeSymbologyUPCE",
+      "_VNBarcodeSymbologyDataMatrix",
+      "_VNBarcodeSymbologyEAN13",
+      "_VNBarcodeSymbologyEAN8",
+      "_VNBarcodeSymbologyI2of5Checksum",
+      "_VNBarcodeSymbologyI2of5",
+      "_VNBarcodeSymbologyITF14",
+      "_VNBarcodeSymbologyPDF417",
+      "_VNBarcodeSymbologyQR"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreImage.framework/Versions/A/CoreImage",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_CIDetector"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Security.framework/Versions/A/Security",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_SecCodeSignerAddSignatureWithErrors",
+      "_SecCodeSignerCreate",
+      "_kSecCodeSignerEntitlements",
+      "_kSecCodeSignerIdentity",
+      "_kSecCodeSignerFlags",
+      "_SecKeychainItemFreeContent",
+      "_SecACLSetContents",
+      "_SecACLCopyContents",
+      "_SecKeychainItemCreateFromContent",
+      "_SecAccessCopyACLList",
+      "_SecAccessCreate",
+      "_SecKeychainGetStatus",
+      "_SecKeychainItemCopyKeychain",
+      "_SecKeychainCopyDefault",
+      "_SecCodeCheckValidity",
+      "_SecCodeCopyGuestWithAttributes",
+      "_kSecGuestAttributeAudit",
+      "_SecKeychainAddCallback",
+      "_SecCodeCopySelf",
+      "_AuthorizationExecuteWithPrivileges",
+      "_kSecGuestAttributeDynamicCodeInfoPlist",
+      "_kSecGuestAttributeDynamicCode",
+      "_kSecGuestAttributePid",
+      "_kSecCFErrorResourceMissing",
+      "_kSecCFErrorResourceAltered"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CGContextShowGlyphsAtPositions",
+      "_CGColorCreateCopyByMatchingToColorSpace",
+      "_CGColorSpaceCopyName",
+      "_CGSSetWindowAlpha",
+      "_CGSSetWindowWarp",
+      "_CGEventCreateNextEvent",
+      "_CGSGetEventPort",
+      "_CGDisplayUsesForceToGray",
+      "_CGSSetWindowCaptureExcludeShape",
+      "_CGRegionCreateWithRect",
+      "_CGPDFPageGetRotationAngle",
+      "_CGFontRenderingGetFontSmoothingDisabled"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_NSUniqueIDSpecifier",
+      "_OBJC_CLASS_$_NSScriptClassDescription",
+      "_OBJC_CLASS_$_NSScriptCommand",
+      "_NSKeyedArchiveRootObjectKey",
+      "_NSDebugDescriptionErrorKey"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CallNextEventHandler",
+      "_AEProcessEvent",
+      "_ReceiveNextEvent",
+      "_LMGetKbdLast"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libFoundation.dylib"
+     ],
+     "symbols": [
+      "_OBJC_CLASS_$_NSUserActivity"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AERemoveEventHandler",
+      "_AEInstallEventHandler",
+      "_AEDisposeDesc",
+      "_AESendMessage",
+      "_AECreateAppleEvent",
+      "_AECreateDesc",
+      "_AEPutParamDesc",
+      "_AEGetParamDesc",
+      "__kLSOpenOptionBackgroundLaunchKey",
+      "_kLSSharedFileListLoginItemHidden",
+      "_LSSharedFileListItemCopyProperty",
+      "__LSSetApplicationLaunchServicesServerConnectionStatus",
+      "_MDItemSetAttribute",
+      "__CSCheckFixDisable"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AudioToolbox.framework/Versions/A/AudioToolbox",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AudioFileSetProperty",
+      "_AudioFileInitializeWithCallbacks",
+      "_AudioFileWritePackets",
+      "_AudioFileClose"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/SafariServices.framework/Versions/A/SafariServices",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_SFUniversalLink"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_DASessionUnscheduleFromRunLoop",
+      "_DADiskEject",
+      "_DADiskUnmount",
+      "_DASessionScheduleWithRunLoop",
+      "_DADiskCopyIOMedia",
+      "_DADiskCopyWholeDisk",
+      "_DADiskCreateFromBSDName",
+      "_DASessionCreate",
+      "_DADissenterGetStatus",
+      "_DADissenterGetStatusString",
+      "_DADiskUnclaim",
+      "_DADiskClaim",
+      "_DADissenterCreate",
+      "_kDADiskDescriptionVolumeUUIDKey",
+      "_DADiskCopyDescription",
+      "_DARegisterDiskDescriptionChangedCallback",
+      "_kDADiskDescriptionWatchVolumePath",
+      "_DARegisterDiskDisappearedCallback",
+      "_DARegisterDiskAppearedCallback",
+      "_kDADiskDescriptionMatchVolumeMountable",
+      "_kDADiskDescriptionDeviceRevisionKey",
+      "_kDADiskDescriptionMediaRemovableKey",
+      "_kDADiskDescriptionVolumeNameKey",
+      "_kDADiskDescriptionDeviceModelKey",
+      "_kDADiskDescriptionDeviceVendorKey",
+      "_kDADiskDescriptionMediaSizeKey",
+      "_kDADiskDescriptionVolumePathKey",
+      "_kDADiskDescriptionMediaBSDNameKey"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/NetworkExtension.framework/Versions/A/NetworkExtension",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_NEVPNStatusDidChangeNotification",
+      "_OBJC_CLASS_$_NEVPNManager",
+      "_OBJC_CLASS_$_NEOnDemandRuleConnect",
+      "_OBJC_CLASS_$_NEVPNProtocolIKEv2",
+      "_OBJC_CLASS_$_NEProxySettings"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Network.framework/Versions/A/Network",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_nw_browser_cancel",
+      "_nw_browser_set_state_changed_handler",
+      "_nw_browser_set_browse_results_changed_handler",
+      "_nw_browser_set_queue",
+      "_nw_browser_create",
+      "_nw_parameters_create_secure_tcp",
+      "__nw_parameters_configure_protocol_default_configuration",
+      "__nw_parameters_configure_protocol_disable",
+      "_nw_browse_descriptor_create_bonjour_service",
+      "_nw_browser_start",
+      "_nw_endpoint_get_bonjour_service_name",
+      "_nw_browse_result_copy_endpoint",
+      "_nw_browse_result_get_changes",
+      "_nw_error_get_error_code",
+      "_nw_path_monitor_cancel",
+      "_nw_path_monitor_start",
+      "_nw_path_monitor_set_queue",
+      "_nw_path_monitor_set_update_handler",
+      "_nw_path_monitor_create",
+      "_nw_path_enumerate_interfaces",
+      "_nw_path_get_status",
+      "_nw_interface_get_type"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libFoundation.dylib"
+     ],
+     "symbols": [
+      "_OBJC_CLASS_$_NSNetServiceBrowser",
+      "_OBJC_CLASS_$_NSNetService",
+      "_NSURLSessionTaskPriorityHigh",
+      "_OBJC_CLASS_$_NSURLSessionConfiguration",
+      "_OBJC_CLASS_$_NSURLSession",
+      "_OBJC_CLASS_$_NSMutableURLRequest",
+      "_OBJC_METACLASS_$_NSURLProtocol",
+      "_OBJC_CLASS_$_NSURLProtocol",
+      "_OBJC_CLASS_$_NSHTTPURLResponse",
+      "_OBJC_CLASS_$_NSURLRequest"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/LocalAuthenticationEmbeddedUI.framework/Versions/A/LocalAuthenticationEmbeddedUI",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_LAAuthenticationView"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreText.framework/Versions/A/CoreText",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CTFontDescriptorIsSystemUIFont",
+      "_CTFontCopyVariationAxesInternal"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreVideo.framework/Versions/A/CoreVideo",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CVDisplayLinkGetCurrentTime"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AXUIElementGetTypeID",
+      "_AXUIElementCopyAttributeValue",
+      "_AXValueGetValue",
+      "_AXValueGetType",
+      "_AXValueGetTypeID",
+      "_AXUIElementCopyAttributeNames",
+      "_AXUIElementCopyParameterizedAttributeNames",
+      "_AXUIElementCopyParameterizedAttributeValue",
+      "_AXValueCreate",
+      "_AXUIElementSetAttributeValue",
+      "_AXUIElementCopyActionNames",
+      "_AXUIElementPerformAction",
+      "_AXObserverAddNotification",
+      "_AXObserverGetRunLoopSource",
+      "_AXObserverCreateWithInfoCallback",
+      "_AXUIElementCreateApplication",
+      "_SetApplicationIsDaemon",
+      "_PMPrinterGetIndexedPrinterResolution",
+      "_PMPrinterGetPrinterResolutionCount",
+      "_PMPrinterGetID",
+      "_PMSessionCopyDestinationFormat",
+      "_PMPageFormatCreateDataRepresentation",
+      "_PMPrintSettingsCreateDataRepresentation",
+      "_PMPaperGetPPDPaperName",
+      "_PMPaperGetHeight",
+      "_PMPaperGetWidth",
+      "_PMPaperCreateCustom",
+      "_PMPaperGetMargins",
+      "_PMGetPageFormatPaper",
+      "_PMPrinterGetPaperList",
+      "_PMSetDuplex",
+      "_PMSetCollate",
+      "_PMSessionSetCurrentPMPrinter",
+      "_PMPrinterCreateFromPrinterID",
+      "_PMPrinterSetOutputResolution",
+      "_PMCopyPageFormat",
+      "_PMCreatePageFormatWithPMPaper",
+      "_PMPrintSettingsSetValue",
+      "_PMCopyPrintSettings",
+      "_PMPageFormatCreateWithDataRepresentation",
+      "_PMPrintSettingsCreateWithDataRepresentation"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/IOBluetooth.framework/Versions/A/IOBluetooth",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_IOBluetoothPreferenceSetControllerPowerState",
+      "_OBJC_CLASS_$_IOBluetoothHostController",
+      "_OBJC_CLASS_$_IOBluetoothDeviceInquiry",
+      "_OBJC_CLASS_$_IOBluetoothRFCOMMChannel",
+      "_OBJC_CLASS_$_IOBluetoothL2CAPChannel",
+      "_OBJC_CLASS_$_IOBluetoothSDPServiceRecord",
+      "_OBJC_CLASS_$_IOBluetoothSDPUUID"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_MIDIInputPortCreateWithProtocol",
+      "_MIDIEventListInit",
+      "_MIDISendEventList",
+      "_MIDIEventListAdd",
+      "_kMIDIPropertyDriverVersion"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/MediaAccessibility.framework/Versions/A/MediaAccessibility",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_kMACaptionAppearanceSettingsChangedNotification",
+      "_MACaptionAppearanceCopyFontDescriptorForStyle",
+      "_MACaptionAppearanceGetWindowRoundedCornerRadius",
+      "_MACaptionAppearanceGetWindowOpacity",
+      "_MACaptionAppearanceCopyWindowColor",
+      "_MACaptionAppearanceGetTextEdgeStyle",
+      "_MACaptionAppearanceGetRelativeCharacterSize",
+      "_MACaptionAppearanceGetBackgroundOpacity",
+      "_MACaptionAppearanceCopyBackgroundColor",
+      "_MACaptionAppearanceGetForegroundOpacity",
+      "_MACaptionAppearanceCopyForegroundColor"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/SecurityInterface.framework/Versions/A/SecurityInterface",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_SFCertificatePanel"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/MediaPlayer.framework/Versions/A/MediaPlayer",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_MPNowPlayingInfoPropertyCurrentPlaybackDate"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_IOSurfaceSetPurgeable"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/GameController.framework/Versions/A/GameController",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_GCDualSenseGamepad",
+      "_OBJC_CLASS_$_GCDualShockGamepad",
+      "_OBJC_CLASS_$_GCXboxGamepad"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_MLModel",
+      "_OBJC_CLASS_$_MLModelConfiguration",
+      "_OBJC_CLASS_$_MLMultiArray",
+      "_OBJC_CLASS_$_MLFeatureValue",
+      "_OBJC_CLASS_$_MLPredictionOptions"
+     ]
+    },
+    {
+     "library": "/usr/lib/libcups.2.dylib",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_ippGetCollection",
+      "_ippGetRange",
+      "_pwgMediaForSize",
+      "_ippGetInteger",
+      "_ippAddInteger",
+      "_ippAddCollection",
+      "_ippAddRange",
+      "_ippNew",
+      "_ippAddCollections",
+      "_ippDeleteAttribute",
+      "_ippGetResolution",
+      "_httpConnect2",
+      "_ippGetName",
+      "_ippNextAttribute",
+      "_ippGetGroupTag",
+      "_ippFirstAttribute",
+      "_ippGetStatusCode",
+      "_ippSetVersion",
+      "_cupsLastErrorString",
+      "_ippValidateAttributes",
+      "_cupsFindDestSupported",
+      "_cupsFindDestDefault",
+      "_cupsLocalizeDestValue",
+      "_cupsSendRequest",
+      "_ippAddBoolean",
+      "_cupsWriteRequestData",
+      "_cupsGetResponse",
+      "_cupsCancelJob2",
+      "_cupsUser",
+      "_ippCopyAttribute",
+      "_cupsUserAgent"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_CATransformLayer"
+     ]
+    }
+   ],
+   "lazy": [],
+   "weak": [
+    {
+     "library": "/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "symbols": [
+      "_AudioHardwareCreateProcessTap",
+      "_AudioHardwareDestroyProcessTap"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_MTLLogStateDescriptor",
+      "_OBJC_CLASS_$_MTLCommandQueueDescriptor"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_SCScreenshotManager"
+     ]
+    },
+    {
+     "library": "/usr/lib/libSystem.B.dylib",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "symbols": [
+      "_posix_spawn_file_actions_addchdir"
+     ]
+    },
+    {
+     "library": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "symbols": [
+      "_SLSGetDisplayLink"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "symbols": [
+      "_OBJC_CLASS_$__NSThemeWidget",
+      "_OBJC_CLASS_$_NSNextStepFrame",
+      "_OBJC_METACLASS_$_NSNextStepFrame"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+     "image": "Contents/Frameworks/Brave Browser Framework.framework/Versions/159.1.101.68/Brave Browser Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_MLComputePlan",
+      "_OBJC_CLASS_$_MLCPUComputeDevice",
+      "_OBJC_CLASS_$_MLGPUComputeDevice",
+      "_OBJC_CLASS_$_MLNeuralEngineComputeDevice"
+     ]
+    }
+   ],
+   "weak_absent_libraries": [
+    "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight"
+   ],
+   "elsewhere": {
+    "blocking": 12,
+    "absent_libraries": 1
+   }
+  },
+  {
+   "id": "signal",
+   "name": "Signal",
+   "version": "8.39.3",
+   "overlay": false,
+   "status": "surveyed",
+   "survey": "signal-root.json",
+   "survey_sha256": "3f9baadd30db0d7b991d9aa8ef343f2846d557a48e244d2515af8ae98e683bda",
+   "images": 21,
+   "unreadable_images": 0,
+   "fingerprint": "73b2aba1eb670a9092013b03682d307dd3338f9f94fd079fa749b8ac5568d842",
+   "launch_images": [
+    "Contents/MacOS/Signal",
+    "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+    "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+    "Contents/Frameworks/ReactiveObjC.framework/Versions/A/ReactiveObjC",
+    "Contents/Frameworks/Mantle.framework/Versions/A/Mantle",
+    "Contents/Frameworks/Electron Framework.framework/Libraries/libffmpeg.dylib"
+   ],
+   "unresolved_links": [],
+   "absent_libraries": [
+    "/System/Library/Frameworks/Quartz.framework/Versions/A/Quartz",
+    "/System/Library/Frameworks/QuickLookUI.framework/Versions/A/QuickLookUI",
+    "/System/Library/Frameworks/SecurityInterface.framework/Versions/A/SecurityInterface",
+    "/System/Library/Frameworks/StoreKit.framework/Versions/A/StoreKit",
+    "/System/Library/Frameworks/Network.framework/Versions/A/Network",
+    "/System/Library/Frameworks/CoreMediaIO.framework/Versions/A/CoreMediaIO",
+    "/System/Library/Frameworks/MediaAccessibility.framework/Versions/A/MediaAccessibility",
+    "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+    "/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration",
+    "/usr/lib/libpmenergy.dylib",
+    "/usr/lib/libpmsample.dylib",
+    "/usr/lib/libsandbox.1.dylib"
+   ],
+   "blocking": [
+    {
+     "library": "/usr/lib/libobjc.A.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_objc_claimAutoreleasedReturnValue"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/QuickLookUI.framework/Versions/A/QuickLookUI",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_QLPreviewPanel"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Security.framework/Versions/A/Security",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_SecCodeCopyPath",
+      "_SecCodeCopyStaticCode",
+      "_SecCodeCopyGuestWithAttributes",
+      "_kSecGuestAttributeAudit",
+      "_SecCodeCheckValidity",
+      "_SecCodeCopySelf",
+      "_kSecGuestAttributeDynamicCodeInfoPlist",
+      "_kSecGuestAttributeDynamicCode",
+      "_kSecGuestAttributePid",
+      "_SecKeychainAddCallback"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AXIsProcessTrustedWithOptions",
+      "_kAXTrustedCheckOptionPrompt",
+      "_PMPrinterCreateFromPrinterID",
+      "_AXUIElementGetTypeID",
+      "_AXUIElementCopyAttributeValue",
+      "_AXValueGetValue",
+      "_AXValueGetType",
+      "_AXValueGetTypeID",
+      "_AXUIElementCopyAttributeNames",
+      "_AXUIElementCopyParameterizedAttributeNames",
+      "_AXUIElementCopyParameterizedAttributeValue",
+      "_AXValueCreate",
+      "_AXUIElementSetAttributeValue",
+      "_AXUIElementCopyActionNames",
+      "_AXUIElementPerformAction",
+      "_AXObserverAddNotification",
+      "_AXObserverGetRunLoopSource",
+      "_AXObserverCreateWithInfoCallback",
+      "_AXUIElementCreateApplication",
+      "_SetApplicationIsDaemon",
+      "_PMPrinterGetIndexedPrinterResolution",
+      "_PMPrinterGetPrinterResolutionCount",
+      "_PMPrinterGetID",
+      "_PMSessionCopyDestinationFormat",
+      "_PMPageFormatCreateDataRepresentation",
+      "_PMPrintSettingsCreateDataRepresentation",
+      "_PMPaperGetPPDPaperName",
+      "_PMPaperGetHeight",
+      "_PMPaperGetWidth",
+      "_PMPaperCreateCustom",
+      "_PMPaperGetMargins",
+      "_PMGetPageFormatPaper",
+      "_PMPrinterGetPaperList",
+      "_PMSetDuplex",
+      "_PMSetCollate",
+      "_PMSessionSetCurrentPMPrinter",
+      "_PMPrinterSetOutputResolution",
+      "_PMCopyPageFormat",
+      "_PMCreatePageFormatWithPMPaper",
+      "_PMPrintSettingsSetValue",
+      "_PMCopyPrintSettings",
+      "_PMPageFormatCreateWithDataRepresentation",
+      "_PMPrintSettingsCreateWithDataRepresentation"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libFoundation.dylib"
+     ],
+     "symbols": [
+      "_OBJC_CLASS_$_NSMutableURLRequest",
+      "_OBJC_METACLASS_$_NSURLProtocol",
+      "_OBJC_CLASS_$_NSURLProtocol",
+      "_OBJC_CLASS_$_NSHTTPURLResponse",
+      "_OBJC_CLASS_$_NSURLSessionConfiguration",
+      "_OBJC_CLASS_$_NSURLSession",
+      "_OBJC_CLASS_$_NSURLRequest"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libFoundation.dylib"
+     ],
+     "symbols": [
+      "_OBJC_CLASS_$_NSUserActivity"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "__LSSetApplicationLaunchServicesServerConnectionStatus",
+      "__CSCheckFixDisable",
+      "_AERemoveEventHandler",
+      "_AEInstallEventHandler",
+      "_AEDisposeDesc",
+      "_AESendMessage",
+      "_AECreateAppleEvent",
+      "_AECreateDesc",
+      "_AEPutParamDesc",
+      "_AEGetParamDesc"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_NSApplicationLaunchUserNotificationKey",
+      "_OBJC_CLASS_$_NSSliderTouchBarItem",
+      "_OBJC_CLASS_$_NSGroupTouchBarItem",
+      "_OBJC_CLASS_$_NSScrubber",
+      "_OBJC_CLASS_$_NSScrubberTextItemView",
+      "_OBJC_CLASS_$_NSScrubberImageItemView",
+      "_OBJC_CLASS_$_NSScrubberSelectionStyle",
+      "_OBJC_CLASS_$_NSScrubberItemView",
+      "_OBJC_CLASS_$_NSAccessibilityRemoteUIElement",
+      "_OBJC_CLASS_$_NSPreviewRepresentingActivityItem",
+      "_NSTouchBarItemIdentifierCandidateList",
+      "_OBJC_CLASS_$_NSCandidateListTouchBarItem",
+      "_NSWorkspaceScreensDidWakeNotification",
+      "_NSWorkspaceScreensDidSleepNotification",
+      "_NSPasteboardNameDrag",
+      "_NSWritingDirectionAttributeName",
+      "_NSHTMLTextDocumentType",
+      "_NSDocumentTypeDocumentAttribute",
+      "_NSAccessibilityChildrenInNavigationOrderAttribute",
+      "_NSAccessibilityTabButtonSubrole",
+      "_NSAccessibilityRequiredAttribute",
+      "_NSAccessibilityUnignoredChildren",
+      "_NSAccessibilitySearchIdentifiersKey",
+      "_NSAccessibilitySearchTextKey",
+      "_NSAccessibilitySearchResultsLimitKey",
+      "_NSAccessibilitySearchDirectionPrevious",
+      "_NSAccessibilitySearchDirectionNext",
+      "_NSAccessibilitySearchDirectionKey",
+      "_NSAccessibilitySearchCurrentElementKey",
+      "_NSAccessibilityLayoutChangedNotification",
+      "__NSSetKillRingToYankedState",
+      "__NSInitializeKillRing",
+      "__NSAppendToKillRing",
+      "__NSYankFromKillRing",
+      "__NSNewKillRingSequence",
+      "_OBJC_CLASS_$_NSColorSampler"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/StoreKit.framework/Versions/A/StoreKit",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_SKPaymentQueue",
+      "_OBJC_CLASS_$_SKProductsRequest",
+      "_OBJC_CLASS_$_SKMutablePayment"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/SecurityInterface.framework/Versions/A/SecurityInterface",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_SFCertificateTrustPanel",
+      "_OBJC_CLASS_$_SFCertificatePanel"
+     ]
+    },
+    {
+     "library": "/usr/lib/libSystem.B.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_getsectdata",
+      "___atomic_store",
+      "___atomic_load",
+      "_responsibility_get_pid_responsible_for_pid",
+      "_sandbox_extension_issue_file",
+      "_APP_SANDBOX_READ",
+      "_APP_SANDBOX_READ_WRITE",
+      "_sandbox_extension_consume",
+      "_sandbox_extension_release"
+     ]
+    },
+    {
+     "library": "/usr/lib/libresolv.9.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_res_9_getservers"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AVFoundation.framework/Versions/A/AVFoundation",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_AVSampleBufferAudioRenderer",
+      "_OBJC_CLASS_$_AVSampleBufferRenderSynchronizer",
+      "_OBJC_CLASS_$_AVCapturePhotoOutput",
+      "_OBJC_CLASS_$_AVCapturePhotoSettings",
+      "_OBJC_CLASS_$_AVSampleBufferDisplayLayer"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AudioHardwareCreateAggregateDevice",
+      "_AudioHardwareDestroyAggregateDevice",
+      "_AudioObjectAddPropertyListenerBlock",
+      "_AudioObjectRemovePropertyListenerBlock",
+      "_OBJC_CLASS_$_CATapDescription"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_MTLBlitPassDescriptor",
+      "_MTLCommonCounterSetTimestamp",
+      "_MTLCommonCounterTimestamp"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreMediaIO.framework/Versions/A/CoreMediaIO",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_CMIOObjectGetPropertyData"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AVFAudio.framework/Versions/A/AVFAudio",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_AVSpeechSynthesisVoice",
+      "_OBJC_CLASS_$_AVSpeechSynthesizer",
+      "_OBJC_CLASS_$_AVSpeechUtterance"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Vision.framework/Versions/A/Vision",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_VNDetectBarcodesRequest",
+      "_OBJC_CLASS_$_VNDetectFaceLandmarksRequest",
+      "_VNBarcodeSymbologyAztec",
+      "_VNBarcodeSymbologyCode128",
+      "_VNBarcodeSymbologyCode39FullASCIIChecksum",
+      "_VNBarcodeSymbologyCode39FullASCII",
+      "_VNBarcodeSymbologyCode39Checksum",
+      "_VNBarcodeSymbologyCode39",
+      "_VNBarcodeSymbologyCode93i",
+      "_VNBarcodeSymbologyCode93",
+      "_VNBarcodeSymbologyUPCE",
+      "_VNBarcodeSymbologyDataMatrix",
+      "_VNBarcodeSymbologyEAN13",
+      "_VNBarcodeSymbologyEAN8",
+      "_VNBarcodeSymbologyI2of5Checksum",
+      "_VNBarcodeSymbologyI2of5",
+      "_VNBarcodeSymbologyITF14",
+      "_VNBarcodeSymbologyPDF417",
+      "_VNBarcodeSymbologyQR"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreImage.framework/Versions/A/CoreImage",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_CIDetector"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CGContextShowGlyphsAtPositions",
+      "_CGColorCreateCopyByMatchingToColorSpace",
+      "_CGColorSpaceCopyName",
+      "_CGDisplayUsesForceToGray",
+      "_CGSSetWindowAlpha",
+      "_CGSSetWindowWarp",
+      "_CGSSetWindowCaptureExcludeShape",
+      "_CGRegionCreateWithRect",
+      "_CGFontRenderingGetFontSmoothingDisabled",
+      "_CGPDFPageGetRotationAngle"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Network.framework/Versions/A/Network",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_nw_path_monitor_cancel",
+      "_nw_path_monitor_start",
+      "_nw_path_monitor_set_queue",
+      "_nw_path_monitor_set_update_handler",
+      "_nw_path_monitor_create",
+      "_nw_path_enumerate_interfaces",
+      "_nw_path_get_status",
+      "_nw_interface_get_type"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_NSURLIsExcludedFromBackupKey",
+      "_NSURLFileSizeKey",
+      "_NSURLContentTypeKey",
+      "_NSURLHasHiddenExtensionKey",
+      "_CFStringIsHyphenationAvailableForLocale",
+      "_CFStringGetHyphenationLocationBeforeIndex"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreText.framework/Versions/A/CoreText",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CTFontDescriptorIsSystemUIFont",
+      "_CTFontCopyVariationAxesInternal"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreVideo.framework/Versions/A/CoreVideo",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CVDisplayLinkGetCurrentTime"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_LMGetKbdLast",
+      "_AEProcessEvent",
+      "_ReceiveNextEvent"
+     ]
+    },
+    {
+     "library": "/usr/lib/libsandbox.1.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_sandbox_create_params",
+      "_sandbox_free_params",
+      "_sandbox_set_param",
+      "_sandbox_free_profile",
+      "_sandbox_compile_string"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_NSKeyedArchiveRootObjectKey"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/IOBluetooth.framework/Versions/A/IOBluetooth",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_IOBluetoothPreferenceSetControllerPowerState",
+      "_OBJC_CLASS_$_IOBluetoothHostController",
+      "_OBJC_CLASS_$_IOBluetoothDeviceInquiry",
+      "_OBJC_CLASS_$_IOBluetoothRFCOMMChannel",
+      "_OBJC_CLASS_$_IOBluetoothL2CAPChannel",
+      "_OBJC_CLASS_$_IOBluetoothSDPServiceRecord",
+      "_OBJC_CLASS_$_IOBluetoothSDPUUID"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_MIDIInputPortCreateWithProtocol",
+      "_MIDIEventListInit",
+      "_MIDISendEventList",
+      "_MIDIEventListAdd",
+      "_kMIDIPropertyDriverVersion"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/MediaAccessibility.framework/Versions/A/MediaAccessibility",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_kMACaptionAppearanceSettingsChangedNotification"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/MediaPlayer.framework/Versions/A/MediaPlayer",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_MPNowPlayingInfoPropertyCurrentPlaybackDate"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_IOSurfaceSetPurgeable"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/GameController.framework/Versions/A/GameController",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_GCDualSenseGamepad",
+      "_OBJC_CLASS_$_GCDualShockGamepad",
+      "_OBJC_CLASS_$_GCXboxGamepad"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_MLModel",
+      "_OBJC_CLASS_$_MLModelConfiguration",
+      "_OBJC_CLASS_$_MLMultiArray",
+      "_OBJC_CLASS_$_MLFeatureValue",
+      "_OBJC_CLASS_$_MLPredictionOptions"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_CATransformLayer"
+     ]
+    },
+    {
+     "library": "/usr/lib/libcups.2.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_ippGetCollection",
+      "_ippGetRange",
+      "_pwgMediaForSize",
+      "_ippGetInteger",
+      "_ippAddInteger",
+      "_ippAddCollection",
+      "_ippAddRange",
+      "_ippNew",
+      "_ippAddCollections",
+      "_ippDeleteAttribute",
+      "_ippGetResolution",
+      "_httpConnect2",
+      "_ippGetName",
+      "_ippNextAttribute",
+      "_ippGetGroupTag",
+      "_ippFirstAttribute",
+      "_ippGetStatusCode",
+      "_ippSetVersion",
+      "_cupsLastErrorString",
+      "_ippValidateAttributes",
+      "_cupsFindDestSupported",
+      "_cupsFindDestDefault",
+      "_cupsLocalizeDestValue",
+      "_cupsSendRequest",
+      "_ippAddBoolean",
+      "_cupsWriteRequestData",
+      "_cupsGetResponse",
+      "_cupsCancelJob2",
+      "_cupsUser",
+      "_ippCopyAttribute",
+      "_cupsUserAgent"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_DASessionUnscheduleFromRunLoop",
+      "_DASessionScheduleWithRunLoop",
+      "_DARegisterDiskDescriptionChangedCallback",
+      "_kDADiskDescriptionWatchVolumePath",
+      "_DARegisterDiskDisappearedCallback",
+      "_DARegisterDiskAppearedCallback",
+      "_kDADiskDescriptionMatchVolumeMountable",
+      "_DASessionCreate",
+      "_DADiskCopyWholeDisk",
+      "_DADiskCreateFromBSDName",
+      "_DADiskUnmount",
+      "_DADiskCopyDescription",
+      "_kDADiskDescriptionDeviceRevisionKey",
+      "_kDADiskDescriptionMediaRemovableKey",
+      "_kDADiskDescriptionVolumeUUIDKey",
+      "_kDADiskDescriptionVolumeNameKey",
+      "_kDADiskDescriptionDeviceModelKey",
+      "_kDADiskDescriptionDeviceVendorKey",
+      "_kDADiskDescriptionMediaSizeKey",
+      "_kDADiskDescriptionVolumePathKey",
+      "_kDADiskDescriptionMediaBSDNameKey",
+      "_DADiskEject"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Security.framework/Versions/A/Security",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "_SecRequirementCopyData",
+      "_SecRequirementCreateWithData"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "_NSURLIsWritableKey"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libFoundation.dylib"
+     ],
+     "symbols": [
+      "_NSURLSessionDownloadTaskResumeData"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_NSURLConnection"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ServiceManagement.framework/Versions/A/ServiceManagement",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "_SMJobSubmit",
+      "_kSMErrorDomainLaunchd"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_NSFileCoordinator"
+     ]
+    },
+    {
+     "library": "/usr/lib/libSystem.B.dylib",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "__c_locale"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+     "image": "Contents/Frameworks/ReactiveObjC.framework/Versions/A/ReactiveObjC",
+     "class": "no-export",
+     "symbols": [
+      "_NSFileHandleReadCompletionNotification",
+      "_NSFileHandleNotificationDataItem"
+     ]
+    }
+   ],
+   "lazy": [],
+   "weak": [
+    {
+     "library": "/System/Library/Frameworks/Accessibility.framework/Versions/A/Accessibility",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "symbols": [
+      "_AXAnimatedImagesEnabled"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/QuickLookThumbnailing.framework/Versions/A/QuickLookThumbnailing",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_QLThumbnailGenerationRequest",
+      "_OBJC_CLASS_$_QLThumbnailGenerator"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "symbols": [
+      "_AudioHardwareCreateProcessTap",
+      "_AudioHardwareDestroyProcessTap"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_MTLLogStateDescriptor",
+      "_OBJC_CLASS_$_MTLCommandQueueDescriptor"
+     ]
+    },
+    {
+     "library": "/usr/lib/libSystem.B.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "symbols": [
+      "_posix_spawn_file_actions_addchdir"
+     ]
+    },
+    {
+     "library": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "symbols": [
+      "_SLSGetDisplayLink"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_SCScreenshotManager"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "symbols": [
+      "_OBJC_CLASS_$__NSThemeWidget",
+      "_OBJC_CLASS_$_NSNextStepFrame",
+      "_OBJC_METACLASS_$_NSNextStepFrame"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+     "image": "Contents/Frameworks/Electron Framework.framework/Electron Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_MLComputePlan",
+      "_OBJC_CLASS_$_MLCPUComputeDevice",
+      "_OBJC_CLASS_$_MLGPUComputeDevice",
+      "_OBJC_CLASS_$_MLNeuralEngineComputeDevice"
+     ]
+    }
+   ],
+   "weak_absent_libraries": [
+    "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight",
+    "/System/Library/Frameworks/QuickLookThumbnailing.framework/Versions/A/QuickLookThumbnailing"
+   ],
+   "elsewhere": {
+    "blocking": 6,
+    "absent_libraries": 0
+   }
+  },
+  {
+   "id": "chatgpt",
+   "name": "ChatGPT",
+   "version": "26.1218.102019",
+   "overlay": false,
+   "status": "surveyed",
+   "survey": "chatgpt-root.json",
+   "survey_sha256": "6d8d5b3d44cb50019fa97b1f2adf2af6cce65899a05137a36570ffe8b3953fbf",
+   "images": 92,
+   "unreadable_images": 0,
+   "fingerprint": "afacdef38cf12a9f416a1fbb2381cae7ff6b28b09c52305a9c0e235886b22d7d",
+   "launch_images": [
+    "Contents/MacOS/ChatGPT",
+    "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Libraries/libaperitif.dylib",
+    "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework"
+   ],
+   "unresolved_links": [],
+   "absent_libraries": [
+    "/usr/lib/libsandbox.1.dylib",
+    "/System/Library/Frameworks/Quartz.framework/Versions/A/Quartz",
+    "/System/Library/Frameworks/Network.framework/Versions/A/Network",
+    "/System/Library/Frameworks/CoreMediaIO.framework/Versions/A/CoreMediaIO",
+    "/System/Library/Frameworks/MediaAccessibility.framework/Versions/A/MediaAccessibility",
+    "/System/Library/Frameworks/SecurityInterface.framework/Versions/A/SecurityInterface",
+    "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+    "/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration",
+    "/System/Library/Frameworks/Intents.framework/Versions/A/Intents",
+    "/System/Library/Frameworks/SafariServices.framework/Versions/A/SafariServices",
+    "/System/Library/Frameworks/LocalAuthenticationEmbeddedUI.framework/Versions/A/LocalAuthenticationEmbeddedUI",
+    "/usr/lib/libpmenergy.dylib",
+    "/usr/lib/libpmsample.dylib"
+   ],
+   "blocking": [
+    {
+     "library": "/usr/lib/libsandbox.1.dylib",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Libraries/libaperitif.dylib",
+     "class": "library-absent",
+     "symbols": [
+      "_sandbox_apply"
+     ]
+    },
+    {
+     "library": "/usr/lib/libobjc.A.dylib",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_objc_claimAutoreleasedReturnValue"
+     ]
+    },
+    {
+     "library": "/usr/lib/libresolv.9.dylib",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_res_9_getservers"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AVFoundation.framework/Versions/A/AVFoundation",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_AVSampleBufferAudioRenderer",
+      "_OBJC_CLASS_$_AVSampleBufferRenderSynchronizer",
+      "_OBJC_CLASS_$_AVCapturePhotoOutput",
+      "_OBJC_CLASS_$_AVCapturePhotoSettings",
+      "_OBJC_CLASS_$_AVSampleBufferDisplayLayer"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AudioHardwareCreateAggregateDevice",
+      "_AudioHardwareDestroyAggregateDevice",
+      "_AudioObjectAddPropertyListenerBlock",
+      "_AudioObjectRemovePropertyListenerBlock",
+      "_OBJC_CLASS_$_CATapDescription"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_MTLBlitPassDescriptor",
+      "_MTLCommonCounterSetTimestamp",
+      "_MTLCommonCounterTimestamp"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreMediaIO.framework/Versions/A/CoreMediaIO",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_CMIOObjectGetPropertyData"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_NSURLQuarantinePropertiesKey",
+      "_NSURLContentTypeKey",
+      "_NSURLIsExcludedFromBackupKey",
+      "_NSURLFileSizeKey",
+      "_NSURLHasHiddenExtensionKey",
+      "_CFStringIsHyphenationAvailableForLocale",
+      "_CFStringGetHyphenationLocationBeforeIndex"
+     ]
+    },
+    {
+     "library": "/usr/lib/libSystem.B.dylib",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_responsibility_get_pid_responsible_for_pid",
+      "___atomic_store",
+      "___atomic_load",
+      "_getsectdata",
+      "__dirhelper",
+      "_sandbox_extension_issue_file",
+      "_APP_SANDBOX_READ",
+      "_APP_SANDBOX_READ_WRITE",
+      "_sandbox_extension_consume",
+      "_sandbox_extension_release"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_NSAccessibilityRemoteUIElement",
+      "_OBJC_CLASS_$_NSPreviewRepresentingActivityItem",
+      "_NSTouchBarItemIdentifierCandidateList",
+      "_OBJC_CLASS_$_NSCandidateListTouchBarItem",
+      "_NSPasteboardNameDrag",
+      "_NSWritingDirectionAttributeName",
+      "_NSApplicationLaunchUserNotificationKey",
+      "_OBJC_CLASS_$_NSColorSampler",
+      "_OBJC_CLASS_$_NSGroupTouchBarItem",
+      "_NSPasteboardNameGeneral",
+      "_NSHTMLTextDocumentType",
+      "_NSDocumentTypeDocumentAttribute",
+      "_NSAccessibilityChildrenInNavigationOrderAttribute",
+      "_NSAccessibilityTabButtonSubrole",
+      "_NSAccessibilityRequiredAttribute",
+      "_NSAccessibilityUnignoredChildren",
+      "_NSAccessibilitySearchIdentifiersKey",
+      "_NSAccessibilitySearchTextKey",
+      "_NSAccessibilitySearchResultsLimitKey",
+      "_NSAccessibilitySearchDirectionPrevious",
+      "_NSAccessibilitySearchDirectionNext",
+      "_NSAccessibilitySearchDirectionKey",
+      "_NSAccessibilitySearchCurrentElementKey",
+      "_NSAccessibilityLayoutChangedNotification",
+      "_NSAccessibilityIdentifierAttribute",
+      "_NSWorkspaceScreensDidWakeNotification",
+      "_NSWorkspaceScreensDidSleepNotification",
+      "__NSAppendToKillRing",
+      "__NSInitializeKillRing",
+      "__NSYankFromKillRing",
+      "__NSNewKillRingSequence",
+      "__NSSetKillRingToYankedState"
+     ]
+    },
+    {
+     "library": "/usr/lib/libsandbox.1.dylib",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_sandbox_free_params",
+      "_sandbox_create_params",
+      "_sandbox_set_param",
+      "_sandbox_free_profile",
+      "_sandbox_compile_string"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AVFAudio.framework/Versions/A/AVFAudio",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_AVSpeechSynthesisVoice",
+      "_OBJC_CLASS_$_AVSpeechSynthesizer",
+      "_OBJC_CLASS_$_AVSpeechUtterance"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Vision.framework/Versions/A/Vision",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_VNDetectBarcodesRequest",
+      "_OBJC_CLASS_$_VNDetectFaceLandmarksRequest",
+      "_VNBarcodeSymbologyAztec",
+      "_VNBarcodeSymbologyCode128",
+      "_VNBarcodeSymbologyCode39FullASCIIChecksum",
+      "_VNBarcodeSymbologyCode39FullASCII",
+      "_VNBarcodeSymbologyCode39Checksum",
+      "_VNBarcodeSymbologyCode39",
+      "_VNBarcodeSymbologyCode93i",
+      "_VNBarcodeSymbologyCode93",
+      "_VNBarcodeSymbologyUPCE",
+      "_VNBarcodeSymbologyDataMatrix",
+      "_VNBarcodeSymbologyEAN13",
+      "_VNBarcodeSymbologyEAN8",
+      "_VNBarcodeSymbologyI2of5Checksum",
+      "_VNBarcodeSymbologyI2of5",
+      "_VNBarcodeSymbologyITF14",
+      "_VNBarcodeSymbologyPDF417",
+      "_VNBarcodeSymbologyQR"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreImage.framework/Versions/A/CoreImage",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_CIDetector"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Security.framework/Versions/A/Security",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_SecCodeSignerAddSignatureWithErrors",
+      "_SecCodeSignerCreate",
+      "_kSecCodeSignerEntitlements",
+      "_kSecCodeSignerIdentity",
+      "_kSecCodeSignerFlags",
+      "_SecKeychainItemFreeContent",
+      "_SecACLSetContents",
+      "_SecACLCopyContents",
+      "_SecKeychainItemCreateFromContent",
+      "_SecAccessCopyACLList",
+      "_SecAccessCreate",
+      "_SecKeychainGetStatus",
+      "_SecKeychainItemCopyKeychain",
+      "_SecKeychainCopyDefault",
+      "_SecKeychainAddCallback",
+      "_SecCodeCheckValidity",
+      "_SecCodeCopyGuestWithAttributes",
+      "_kSecGuestAttributeAudit",
+      "_SecCodeCopySelf",
+      "_AuthorizationExecuteWithPrivileges",
+      "_kSecGuestAttributeDynamicCodeInfoPlist",
+      "_kSecGuestAttributeDynamicCode",
+      "_kSecGuestAttributePid",
+      "_kSecCFErrorResourceMissing",
+      "_kSecCFErrorResourceAltered"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CGPathCreateWithRoundedRect",
+      "_CGContextShowGlyphsAtPositions",
+      "_CGPathCreateWithRect",
+      "_CGSessionCopyCurrentDictionary",
+      "_CGSSetWindowAlpha",
+      "_CGSSetWindowWarp",
+      "_CGColorCreateCopyByMatchingToColorSpace",
+      "_CGColorSpaceCopyName",
+      "_CGEventCreateNextEvent",
+      "_CGSGetEventPort",
+      "_CGDisplayUsesForceToGray",
+      "_CGSSetWindowCaptureExcludeShape",
+      "_CGRegionCreateWithRect",
+      "_CGPDFPageGetRotationAngle",
+      "_CGFontRenderingGetFontSmoothingDisabled"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_CAKeyframeAnimation",
+      "_OBJC_CLASS_$_CAGradientLayer",
+      "_OBJC_CLASS_$_CATransformLayer"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Intents.framework/Versions/A/Intents",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_INImage",
+      "_OBJC_CLASS_$_INPersonHandle",
+      "_OBJC_CLASS_$_INPerson",
+      "_OBJC_CLASS_$_INSendMessageIntent",
+      "_OBJC_CLASS_$_INInteraction"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AEProcessEvent",
+      "_ReceiveNextEvent",
+      "_CallNextEventHandler",
+      "_LMGetKbdLast"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AERemoveEventHandler",
+      "_AEInstallEventHandler",
+      "_AEDisposeDesc",
+      "_AESendMessage",
+      "_AECreateAppleEvent",
+      "_AECreateDesc",
+      "_AEPutParamDesc",
+      "_AEGetParamDesc"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libFoundation.dylib"
+     ],
+     "symbols": [
+      "_OBJC_CLASS_$_NSUserActivity"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "__kLSOpenOptionBackgroundLaunchKey",
+      "_kLSSharedFileListLoginItemHidden",
+      "_LSSharedFileListItemCopyProperty",
+      "_MDItemSetAttribute",
+      "__LSSetApplicationLaunchServicesServerConnectionStatus",
+      "__CSCheckFixDisable"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_NSUniqueIDSpecifier",
+      "_OBJC_CLASS_$_NSScriptClassDescription",
+      "_OBJC_CLASS_$_NSScriptCommand",
+      "_NSKeyedArchiveRootObjectKey",
+      "_NSDebugDescriptionErrorKey"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AudioToolbox.framework/Versions/A/AudioToolbox",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AudioFileSetProperty",
+      "_AudioFileInitializeWithCallbacks",
+      "_AudioFileWritePackets",
+      "_AudioFileClose"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/SafariServices.framework/Versions/A/SafariServices",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_SFUniversalLink"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_DASessionUnscheduleFromRunLoop",
+      "_DADiskEject",
+      "_DADiskUnmount",
+      "_DASessionScheduleWithRunLoop",
+      "_DADiskCopyIOMedia",
+      "_DADiskCopyWholeDisk",
+      "_DADiskCreateFromBSDName",
+      "_DASessionCreate",
+      "_DADissenterGetStatus",
+      "_DADissenterGetStatusString",
+      "_DADiskUnclaim",
+      "_DADiskClaim",
+      "_DADissenterCreate",
+      "_DARegisterDiskDescriptionChangedCallback",
+      "_kDADiskDescriptionWatchVolumePath",
+      "_DARegisterDiskDisappearedCallback",
+      "_DARegisterDiskAppearedCallback",
+      "_kDADiskDescriptionMatchVolumeMountable",
+      "_DADiskCopyDescription",
+      "_kDADiskDescriptionDeviceRevisionKey",
+      "_kDADiskDescriptionMediaRemovableKey",
+      "_kDADiskDescriptionVolumeUUIDKey",
+      "_kDADiskDescriptionVolumeNameKey",
+      "_kDADiskDescriptionDeviceModelKey",
+      "_kDADiskDescriptionDeviceVendorKey",
+      "_kDADiskDescriptionMediaSizeKey",
+      "_kDADiskDescriptionVolumePathKey",
+      "_kDADiskDescriptionMediaBSDNameKey"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AXIsProcessTrustedWithOptions",
+      "_kAXTrustedCheckOptionPrompt",
+      "_AXUIElementGetTypeID",
+      "_AXUIElementCopyAttributeValue",
+      "_AXValueGetValue",
+      "_AXValueGetType",
+      "_AXValueGetTypeID",
+      "_AXUIElementCopyAttributeNames",
+      "_AXUIElementCopyParameterizedAttributeNames",
+      "_AXUIElementCopyParameterizedAttributeValue",
+      "_AXValueCreate",
+      "_AXUIElementSetAttributeValue",
+      "_AXUIElementCopyActionNames",
+      "_AXUIElementPerformAction",
+      "_AXObserverAddNotification",
+      "_AXObserverGetRunLoopSource",
+      "_AXObserverCreateWithInfoCallback",
+      "_AXUIElementCreateApplication",
+      "_SetApplicationIsDaemon",
+      "_PMPrinterGetIndexedPrinterResolution",
+      "_PMPrinterGetPrinterResolutionCount",
+      "_PMPrinterGetID",
+      "_PMSessionCopyDestinationFormat",
+      "_PMPageFormatCreateDataRepresentation",
+      "_PMPrintSettingsCreateDataRepresentation",
+      "_PMPaperGetPPDPaperName",
+      "_PMPaperGetHeight",
+      "_PMPaperGetWidth",
+      "_PMPaperCreateCustom",
+      "_PMPaperGetMargins",
+      "_PMGetPageFormatPaper",
+      "_PMPrinterGetPaperList",
+      "_PMSetDuplex",
+      "_PMSetCollate",
+      "_PMSessionSetCurrentPMPrinter",
+      "_PMPrinterCreateFromPrinterID",
+      "_PMPrinterSetOutputResolution",
+      "_PMCopyPageFormat",
+      "_PMCreatePageFormatWithPMPaper",
+      "_PMPrintSettingsSetValue",
+      "_PMCopyPrintSettings",
+      "_PMPageFormatCreateWithDataRepresentation",
+      "_PMPrintSettingsCreateWithDataRepresentation"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Network.framework/Versions/A/Network",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_nw_browser_cancel",
+      "_nw_browser_set_state_changed_handler",
+      "_nw_browser_set_browse_results_changed_handler",
+      "_nw_browser_set_queue",
+      "_nw_browser_create",
+      "_nw_parameters_create_secure_tcp",
+      "__nw_parameters_configure_protocol_default_configuration",
+      "__nw_parameters_configure_protocol_disable",
+      "_nw_browse_descriptor_create_bonjour_service",
+      "_nw_browser_start",
+      "_nw_endpoint_get_bonjour_service_name",
+      "_nw_browse_result_copy_endpoint",
+      "_nw_browse_result_get_changes",
+      "_nw_error_get_error_code",
+      "_nw_path_monitor_cancel",
+      "_nw_path_monitor_start",
+      "_nw_path_monitor_set_queue",
+      "_nw_path_monitor_set_update_handler",
+      "_nw_path_monitor_create",
+      "_nw_path_enumerate_interfaces",
+      "_nw_path_get_status",
+      "_nw_interface_get_type"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libFoundation.dylib"
+     ],
+     "symbols": [
+      "_OBJC_CLASS_$_NSNetServiceBrowser",
+      "_OBJC_CLASS_$_NSNetService",
+      "_OBJC_METACLASS_$_NSURLProtocol",
+      "_OBJC_CLASS_$_NSURLProtocol",
+      "_OBJC_CLASS_$_NSHTTPURLResponse",
+      "_OBJC_CLASS_$_NSURLSessionConfiguration",
+      "_OBJC_CLASS_$_NSURLSession",
+      "_OBJC_CLASS_$_NSMutableURLRequest",
+      "_OBJC_CLASS_$_NSURLRequest"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/LocalAuthenticationEmbeddedUI.framework/Versions/A/LocalAuthenticationEmbeddedUI",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_LAAuthenticationView"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreText.framework/Versions/A/CoreText",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CTFontDescriptorIsSystemUIFont",
+      "_CTFontCopyVariationAxesInternal"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreVideo.framework/Versions/A/CoreVideo",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CVDisplayLinkGetCurrentTime"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/IOBluetooth.framework/Versions/A/IOBluetooth",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_IOBluetoothPreferenceSetControllerPowerState",
+      "_OBJC_CLASS_$_IOBluetoothHostController",
+      "_OBJC_CLASS_$_IOBluetoothDeviceInquiry",
+      "_OBJC_CLASS_$_IOBluetoothRFCOMMChannel",
+      "_OBJC_CLASS_$_IOBluetoothL2CAPChannel",
+      "_OBJC_CLASS_$_IOBluetoothSDPServiceRecord",
+      "_OBJC_CLASS_$_IOBluetoothSDPUUID"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_MIDIInputPortCreateWithProtocol",
+      "_MIDIEventListInit",
+      "_MIDISendEventList",
+      "_MIDIEventListAdd",
+      "_kMIDIPropertyDriverVersion"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/MediaAccessibility.framework/Versions/A/MediaAccessibility",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_kMACaptionAppearanceSettingsChangedNotification",
+      "_MACaptionAppearanceCopyFontDescriptorForStyle",
+      "_MACaptionAppearanceGetWindowRoundedCornerRadius",
+      "_MACaptionAppearanceGetWindowOpacity",
+      "_MACaptionAppearanceCopyWindowColor",
+      "_MACaptionAppearanceGetTextEdgeStyle",
+      "_MACaptionAppearanceGetRelativeCharacterSize",
+      "_MACaptionAppearanceGetBackgroundOpacity",
+      "_MACaptionAppearanceCopyBackgroundColor",
+      "_MACaptionAppearanceGetForegroundOpacity",
+      "_MACaptionAppearanceCopyForegroundColor"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/SecurityInterface.framework/Versions/A/SecurityInterface",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_SFCertificatePanel"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/MediaPlayer.framework/Versions/A/MediaPlayer",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_MPNowPlayingInfoPropertyCurrentPlaybackDate"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_IOSurfaceSetPurgeable"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/GameController.framework/Versions/A/GameController",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_GCDualSenseGamepad",
+      "_OBJC_CLASS_$_GCDualShockGamepad",
+      "_OBJC_CLASS_$_GCXboxGamepad"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_MLModel",
+      "_OBJC_CLASS_$_MLModelConfiguration",
+      "_OBJC_CLASS_$_MLMultiArray",
+      "_OBJC_CLASS_$_MLFeatureValue",
+      "_OBJC_CLASS_$_MLPredictionOptions"
+     ]
+    },
+    {
+     "library": "/usr/lib/libcups.2.dylib",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "class": "no-export",
+     "symbols": [
+      "_ippGetCollection",
+      "_ippGetRange",
+      "_pwgMediaForSize",
+      "_ippGetInteger",
+      "_ippAddInteger",
+      "_ippAddCollection",
+      "_ippAddRange",
+      "_ippNew",
+      "_ippAddCollections",
+      "_ippDeleteAttribute",
+      "_ippGetResolution",
+      "_httpConnect2",
+      "_ippGetName",
+      "_ippNextAttribute",
+      "_ippGetGroupTag",
+      "_ippFirstAttribute",
+      "_ippGetStatusCode",
+      "_ippSetVersion",
+      "_cupsLastErrorString",
+      "_ippValidateAttributes",
+      "_cupsFindDestSupported",
+      "_cupsFindDestDefault",
+      "_cupsLocalizeDestValue",
+      "_cupsSendRequest",
+      "_ippAddBoolean",
+      "_cupsWriteRequestData",
+      "_cupsGetResponse",
+      "_cupsCancelJob2",
+      "_cupsUser",
+      "_ippCopyAttribute",
+      "_cupsUserAgent"
+     ]
+    }
+   ],
+   "lazy": [],
+   "weak": [
+    {
+     "library": "/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "symbols": [
+      "_AudioHardwareCreateProcessTap",
+      "_AudioHardwareDestroyProcessTap"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_MTLLogStateDescriptor",
+      "_OBJC_CLASS_$_MTLCommandQueueDescriptor"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_SCScreenshotManager"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/QuickLookThumbnailing.framework/Versions/A/QuickLookThumbnailing",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_QLThumbnailGenerationRequest",
+      "_OBJC_CLASS_$_QLThumbnailGenerator"
+     ]
+    },
+    {
+     "library": "/usr/lib/libSystem.B.dylib",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "symbols": [
+      "_thread_selfcounts",
+      "_posix_spawn_file_actions_addchdir"
+     ]
+    },
+    {
+     "library": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "symbols": [
+      "_SLSGetDisplayLink"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "symbols": [
+      "_OBJC_CLASS_$__NSThemeWidget",
+      "_OBJC_CLASS_$_NSNextStepFrame",
+      "_OBJC_METACLASS_$_NSNextStepFrame"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+     "image": "Contents/Frameworks/Codex Framework.framework/Versions/159.0.8154.113/Codex Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_MLComputePlan",
+      "_OBJC_CLASS_$_MLCPUComputeDevice",
+      "_OBJC_CLASS_$_MLGPUComputeDevice",
+      "_OBJC_CLASS_$_MLNeuralEngineComputeDevice"
+     ]
+    }
+   ],
+   "weak_absent_libraries": [
+    "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight",
+    "/System/Library/Frameworks/QuickLookThumbnailing.framework/Versions/A/QuickLookThumbnailing"
+   ],
+   "elsewhere": {
+    "blocking": 3763,
+    "absent_libraries": 36
+   }
+  },
+  {
+   "id": "claude",
+   "name": "Claude",
+   "version": null,
+   "overlay": false,
+   "status": "unavailable",
+   "reason": "no native Mac bundle or survey in the lab; the Linux build cannot stand in for it"
+  },
+  {
+   "id": "t3-code",
+   "name": "T3 Code",
+   "version": "0.1.18",
+   "overlay": false,
+   "status": "surveyed",
+   "survey": "t3.json",
+   "survey_sha256": "bd5864780875b83d1d1b365369600f76f3ca5dc81eee361c593ea059dc2f66bf",
+   "images": 40,
+   "unreadable_images": 0,
+   "fingerprint": "7a5211648205c1dcd6a1f7a2ac11ea1cb28781dfbf982ad86d8c8c48101ce545",
+   "launch_images": [
+    "Contents/MacOS/T3 Code (Beta)",
+    "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+    "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+    "Contents/Frameworks/ReactiveObjC.framework/Versions/A/ReactiveObjC",
+    "Contents/Frameworks/Mantle.framework/Versions/A/Mantle",
+    "Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib"
+   ],
+   "unresolved_links": [],
+   "absent_libraries": [
+    "/System/Library/Frameworks/Quartz.framework/Versions/A/Quartz",
+    "/System/Library/Frameworks/QuickLookUI.framework/Versions/A/QuickLookUI",
+    "/System/Library/Frameworks/SecurityInterface.framework/Versions/A/SecurityInterface",
+    "/System/Library/Frameworks/StoreKit.framework/Versions/A/StoreKit",
+    "/System/Library/Frameworks/Network.framework/Versions/A/Network",
+    "/System/Library/Frameworks/CoreMediaIO.framework/Versions/A/CoreMediaIO",
+    "/System/Library/Frameworks/MediaAccessibility.framework/Versions/A/MediaAccessibility",
+    "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+    "/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration",
+    "/usr/lib/libpmenergy.dylib",
+    "/usr/lib/libpmsample.dylib",
+    "/usr/lib/libsandbox.1.dylib"
+   ],
+   "blocking": [
+    {
+     "library": "/usr/lib/libobjc.A.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_objc_claimAutoreleasedReturnValue"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/QuickLookUI.framework/Versions/A/QuickLookUI",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_QLPreviewPanel"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Security.framework/Versions/A/Security",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_SecCodeCopyPath",
+      "_SecCodeCopyStaticCode",
+      "_SecCodeCopyGuestWithAttributes",
+      "_kSecGuestAttributeAudit",
+      "_SecCodeCheckValidity",
+      "_SecCodeCopySelf",
+      "_kSecGuestAttributeDynamicCodeInfoPlist",
+      "_kSecGuestAttributeDynamicCode",
+      "_kSecGuestAttributePid",
+      "_SecKeychainAddCallback"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AXIsProcessTrustedWithOptions",
+      "_kAXTrustedCheckOptionPrompt",
+      "_PMPrinterCreateFromPrinterID",
+      "_AXObserverAddNotification",
+      "_AXObserverGetRunLoopSource",
+      "_AXObserverCreateWithInfoCallback",
+      "_AXUIElementCreateApplication",
+      "_AXUIElementGetTypeID",
+      "_AXUIElementCopyAttributeValue",
+      "_AXValueGetValue",
+      "_AXValueGetType",
+      "_AXValueGetTypeID",
+      "_AXUIElementCopyAttributeNames",
+      "_AXUIElementCopyParameterizedAttributeNames",
+      "_AXUIElementCopyParameterizedAttributeValue",
+      "_AXValueCreate",
+      "_AXUIElementSetAttributeValue",
+      "_AXUIElementCopyActionNames",
+      "_AXUIElementPerformAction",
+      "_SetApplicationIsDaemon",
+      "_PMPrinterGetIndexedPrinterResolution",
+      "_PMPrinterGetPrinterResolutionCount",
+      "_PMPrinterGetID",
+      "_PMSessionCopyDestinationFormat",
+      "_PMPageFormatCreateDataRepresentation",
+      "_PMPrintSettingsCreateDataRepresentation",
+      "_PMPaperGetPPDPaperName",
+      "_PMPaperGetHeight",
+      "_PMPaperGetWidth",
+      "_PMPaperCreateCustom",
+      "_PMPaperGetMargins",
+      "_PMGetPageFormatPaper",
+      "_PMPrinterGetPaperList",
+      "_PMSetDuplex",
+      "_PMSetCollate",
+      "_PMSessionSetCurrentPMPrinter",
+      "_PMPrinterSetOutputResolution",
+      "_PMCopyPageFormat",
+      "_PMCreatePageFormatWithPMPaper",
+      "_PMPrintSettingsSetValue",
+      "_PMCopyPrintSettings",
+      "_PMPageFormatCreateWithDataRepresentation",
+      "_PMPrintSettingsCreateWithDataRepresentation"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libFoundation.dylib"
+     ],
+     "symbols": [
+      "_OBJC_CLASS_$_NSMutableURLRequest",
+      "_OBJC_METACLASS_$_NSURLProtocol",
+      "_OBJC_CLASS_$_NSURLProtocol",
+      "_OBJC_CLASS_$_NSHTTPURLResponse",
+      "_OBJC_CLASS_$_NSURLSessionConfiguration",
+      "_OBJC_CLASS_$_NSURLSession"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libFoundation.dylib"
+     ],
+     "symbols": [
+      "_OBJC_CLASS_$_NSUserActivity"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "__LSSetApplicationLaunchServicesServerConnectionStatus",
+      "__CSCheckFixDisable",
+      "_AERemoveEventHandler",
+      "_AEInstallEventHandler",
+      "_AEDisposeDesc",
+      "_AESendMessage",
+      "_AECreateAppleEvent",
+      "_AECreateDesc",
+      "_AEPutParamDesc",
+      "_AEGetParamDesc"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_NSApplicationLaunchUserNotificationKey",
+      "_OBJC_CLASS_$_NSSliderTouchBarItem",
+      "_OBJC_CLASS_$_NSGroupTouchBarItem",
+      "_OBJC_CLASS_$_NSScrubber",
+      "_OBJC_CLASS_$_NSScrubberTextItemView",
+      "_OBJC_CLASS_$_NSScrubberImageItemView",
+      "_OBJC_CLASS_$_NSScrubberSelectionStyle",
+      "_OBJC_CLASS_$_NSScrubberItemView",
+      "_OBJC_CLASS_$_NSAccessibilityRemoteUIElement",
+      "_OBJC_CLASS_$_NSPreviewRepresentingActivityItem",
+      "_NSTouchBarItemIdentifierCandidateList",
+      "_OBJC_CLASS_$_NSCandidateListTouchBarItem",
+      "_NSWorkspaceScreensDidWakeNotification",
+      "_NSWorkspaceScreensDidSleepNotification",
+      "_NSPasteboardNameDrag",
+      "_NSWritingDirectionAttributeName",
+      "_NSHTMLTextDocumentType",
+      "_NSDocumentTypeDocumentAttribute",
+      "_NSAccessibilityChildrenInNavigationOrderAttribute",
+      "_NSAccessibilityTabButtonSubrole",
+      "_NSAccessibilityRequiredAttribute",
+      "_NSAccessibilityUnignoredChildren",
+      "_NSAccessibilitySearchIdentifiersKey",
+      "_NSAccessibilitySearchTextKey",
+      "_NSAccessibilitySearchResultsLimitKey",
+      "_NSAccessibilitySearchDirectionPrevious",
+      "_NSAccessibilitySearchDirectionNext",
+      "_NSAccessibilitySearchDirectionKey",
+      "_NSAccessibilitySearchCurrentElementKey",
+      "_NSAccessibilityLayoutChangedNotification",
+      "__NSSetKillRingToYankedState",
+      "__NSInitializeKillRing",
+      "__NSAppendToKillRing",
+      "__NSYankFromKillRing",
+      "__NSNewKillRingSequence",
+      "_OBJC_CLASS_$_NSColorSampler"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/StoreKit.framework/Versions/A/StoreKit",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_SKPaymentQueue",
+      "_OBJC_CLASS_$_SKProductsRequest",
+      "_OBJC_CLASS_$_SKMutablePayment"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/SecurityInterface.framework/Versions/A/SecurityInterface",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_SFCertificateTrustPanel",
+      "_OBJC_CLASS_$_SFCertificatePanel"
+     ]
+    },
+    {
+     "library": "/usr/lib/libSystem.B.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_getsectdata",
+      "___atomic_store",
+      "___atomic_load",
+      "_responsibility_get_pid_responsible_for_pid",
+      "_sandbox_extension_issue_file",
+      "_APP_SANDBOX_READ",
+      "_APP_SANDBOX_READ_WRITE",
+      "_sandbox_extension_consume",
+      "_sandbox_extension_release"
+     ]
+    },
+    {
+     "library": "/usr/lib/libresolv.9.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_res_9_getservers"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AVFoundation.framework/Versions/A/AVFoundation",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_AVSampleBufferAudioRenderer",
+      "_OBJC_CLASS_$_AVSampleBufferRenderSynchronizer",
+      "_OBJC_CLASS_$_AVCapturePhotoOutput",
+      "_OBJC_CLASS_$_AVCapturePhotoSettings",
+      "_OBJC_CLASS_$_AVSampleBufferDisplayLayer"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_AudioHardwareCreateAggregateDevice",
+      "_AudioHardwareDestroyAggregateDevice",
+      "_AudioObjectAddPropertyListenerBlock",
+      "_AudioObjectRemovePropertyListenerBlock",
+      "_OBJC_CLASS_$_CATapDescription"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_MTLBlitPassDescriptor",
+      "_MTLCommonCounterSetTimestamp",
+      "_MTLCommonCounterTimestamp"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreMediaIO.framework/Versions/A/CoreMediaIO",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_CMIOObjectGetPropertyData"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AVFAudio.framework/Versions/A/AVFAudio",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_AVSpeechSynthesisVoice",
+      "_OBJC_CLASS_$_AVSpeechSynthesizer",
+      "_OBJC_CLASS_$_AVSpeechUtterance"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Vision.framework/Versions/A/Vision",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_VNDetectBarcodesRequest",
+      "_OBJC_CLASS_$_VNDetectFaceLandmarksRequest",
+      "_VNBarcodeSymbologyAztec",
+      "_VNBarcodeSymbologyCode128",
+      "_VNBarcodeSymbologyCode39FullASCIIChecksum",
+      "_VNBarcodeSymbologyCode39FullASCII",
+      "_VNBarcodeSymbologyCode39Checksum",
+      "_VNBarcodeSymbologyCode39",
+      "_VNBarcodeSymbologyCode93i",
+      "_VNBarcodeSymbologyCode93",
+      "_VNBarcodeSymbologyUPCE",
+      "_VNBarcodeSymbologyDataMatrix",
+      "_VNBarcodeSymbologyEAN13",
+      "_VNBarcodeSymbologyEAN8",
+      "_VNBarcodeSymbologyI2of5Checksum",
+      "_VNBarcodeSymbologyI2of5",
+      "_VNBarcodeSymbologyITF14",
+      "_VNBarcodeSymbologyPDF417",
+      "_VNBarcodeSymbologyQR"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreImage.framework/Versions/A/CoreImage",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_CIDetector"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CGContextShowGlyphsAtPositions",
+      "_CGColorCreateCopyByMatchingToColorSpace",
+      "_CGColorSpaceCopyName",
+      "_CGDisplayUsesForceToGray",
+      "_CGSSetWindowAlpha",
+      "_CGSSetWindowWarp",
+      "_CGSSetWindowCaptureExcludeShape",
+      "_CGRegionCreateWithRect",
+      "_CGFontRenderingGetFontSmoothingDisabled",
+      "_CGPDFPageGetRotationAngle"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Network.framework/Versions/A/Network",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_nw_path_monitor_cancel",
+      "_nw_path_monitor_start",
+      "_nw_path_monitor_set_queue",
+      "_nw_path_monitor_set_update_handler",
+      "_nw_path_monitor_create",
+      "_nw_path_get_status"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_NSURLIsExcludedFromBackupKey",
+      "_NSURLFileSizeKey",
+      "_NSURLContentTypeKey",
+      "_NSURLHasHiddenExtensionKey",
+      "_CFStringIsHyphenationAvailableForLocale",
+      "_CFStringGetHyphenationLocationBeforeIndex"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreText.framework/Versions/A/CoreText",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CTFontDescriptorIsSystemUIFont",
+      "_CTFontCopyVariationAxesInternal"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreVideo.framework/Versions/A/CoreVideo",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_CVDisplayLinkGetCurrentTime"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_LMGetKbdLast",
+      "_AEProcessEvent",
+      "_ReceiveNextEvent"
+     ]
+    },
+    {
+     "library": "/usr/lib/libsandbox.1.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_sandbox_create_params",
+      "_sandbox_free_params",
+      "_sandbox_set_param",
+      "_sandbox_free_profile",
+      "_sandbox_compile_string"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_NSKeyedArchiveRootObjectKey"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/IOBluetooth.framework/Versions/A/IOBluetooth",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_IOBluetoothPreferenceSetControllerPowerState",
+      "_OBJC_CLASS_$_IOBluetoothHostController",
+      "_OBJC_CLASS_$_IOBluetoothDeviceInquiry",
+      "_OBJC_CLASS_$_IOBluetoothRFCOMMChannel",
+      "_OBJC_CLASS_$_IOBluetoothL2CAPChannel",
+      "_OBJC_CLASS_$_IOBluetoothSDPServiceRecord",
+      "_OBJC_CLASS_$_IOBluetoothSDPUUID"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_MIDIInputPortCreateWithProtocol",
+      "_MIDIEventListInit",
+      "_MIDISendEventList",
+      "_MIDIEventListAdd",
+      "_kMIDIPropertyDriverVersion"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/MediaAccessibility.framework/Versions/A/MediaAccessibility",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_kMACaptionAppearanceSettingsChangedNotification"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/MediaPlayer.framework/Versions/A/MediaPlayer",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_MPNowPlayingInfoPropertyCurrentPlaybackDate"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_IOSurfaceSetPurgeable"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/GameController.framework/Versions/A/GameController",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_GCDualSenseGamepad",
+      "_OBJC_CLASS_$_GCDualShockGamepad",
+      "_OBJC_CLASS_$_GCXboxGamepad"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "library-absent",
+     "symbols": [
+      "_OBJC_CLASS_$_MLModel",
+      "_OBJC_CLASS_$_MLModelConfiguration",
+      "_OBJC_CLASS_$_MLMultiArray",
+      "_OBJC_CLASS_$_MLFeatureValue",
+      "_OBJC_CLASS_$_MLPredictionOptions"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_CATransformLayer"
+     ]
+    },
+    {
+     "library": "/usr/lib/libcups.2.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "class": "no-export",
+     "symbols": [
+      "_ippGetCollection",
+      "_ippGetRange",
+      "_pwgMediaForSize",
+      "_ippGetInteger",
+      "_ippAddInteger",
+      "_ippAddCollection",
+      "_ippAddRange",
+      "_ippNew",
+      "_ippAddCollections",
+      "_ippDeleteAttribute",
+      "_ippGetResolution",
+      "_httpConnect2",
+      "_ippGetName",
+      "_ippNextAttribute",
+      "_ippGetGroupTag",
+      "_ippFirstAttribute",
+      "_ippGetStatusCode",
+      "_ippSetVersion",
+      "_cupsLastErrorString",
+      "_ippValidateAttributes",
+      "_cupsFindDestSupported",
+      "_cupsFindDestDefault",
+      "_cupsLocalizeDestValue",
+      "_cupsSendRequest",
+      "_ippAddBoolean",
+      "_cupsWriteRequestData",
+      "_cupsGetResponse",
+      "_cupsCancelJob2",
+      "_cupsUser",
+      "_ippCopyAttribute",
+      "_cupsUserAgent"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Security.framework/Versions/A/Security",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "_SecRequirementCopyData",
+      "_SecRequirementCreateWithData"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "_NSURLIsWritableKey"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libFoundation.dylib"
+     ],
+     "symbols": [
+      "_NSURLSessionDownloadTaskResumeData",
+      "_OBJC_CLASS_$_NSURLRequest"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_NSURLConnection"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ServiceManagement.framework/Versions/A/ServiceManagement",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "_SMJobSubmit",
+      "_kSMErrorDomainLaunchd"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_NSFileCoordinator"
+     ]
+    },
+    {
+     "library": "/usr/lib/libSystem.B.dylib",
+     "image": "Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel",
+     "class": "no-export",
+     "symbols": [
+      "__c_locale"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+     "image": "Contents/Frameworks/ReactiveObjC.framework/Versions/A/ReactiveObjC",
+     "class": "no-export",
+     "symbols": [
+      "_NSFileHandleReadCompletionNotification",
+      "_NSFileHandleNotificationDataItem"
+     ]
+    }
+   ],
+   "lazy": [],
+   "weak": [
+    {
+     "library": "/System/Library/Frameworks/QuickLookThumbnailing.framework/Versions/A/QuickLookThumbnailing",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_QLThumbnailGenerationRequest",
+      "_OBJC_CLASS_$_QLThumbnailGenerator"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "symbols": [
+      "_AudioHardwareCreateProcessTap",
+      "_AudioHardwareDestroyProcessTap"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_MTLLogStateDescriptor",
+      "_OBJC_CLASS_$_MTLCommandQueueDescriptor"
+     ]
+    },
+    {
+     "library": "/usr/lib/libSystem.B.dylib",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "symbols": [
+      "_posix_spawn_file_actions_addchdir"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_SCScreenshotManager"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "symbols": [
+      "_OBJC_CLASS_$__NSThemeWidget",
+      "_OBJC_CLASS_$_NSNextStepFrame",
+      "_OBJC_METACLASS_$_NSNextStepFrame"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+     "image": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+     "symbols": [
+      "_OBJC_CLASS_$_MLComputePlan",
+      "_OBJC_CLASS_$_MLCPUComputeDevice",
+      "_OBJC_CLASS_$_MLGPUComputeDevice",
+      "_OBJC_CLASS_$_MLNeuralEngineComputeDevice"
+     ]
+    }
+   ],
+   "weak_absent_libraries": [
+    "/System/Library/Frameworks/QuickLookThumbnailing.framework/Versions/A/QuickLookThumbnailing"
+   ],
+   "elsewhere": {
+    "blocking": 111,
+    "absent_libraries": 1
+   }
+  },
+  {
+   "id": "firefox",
+   "name": "Firefox",
+   "version": "160.0",
+   "overlay": false,
+   "status": "surveyed",
+   "survey": "firefox.json",
+   "survey_sha256": "93fc7deb06b00fbb415cd08e137ec39f8391b181d722674b61556a3f1852866d",
+   "images": 27,
+   "unreadable_images": 0,
+   "fingerprint": "140f3f3ccf1ab34e53dca8e5d2374632e203d373c4b07a6922c32850e201f559",
+   "launch_images": [
+    "Contents/MacOS/firefox",
+    "Contents/MacOS/XUL",
+    "Contents/MacOS/libmozglue.dylib",
+    "Contents/MacOS/libnss3.dylib",
+    "Contents/MacOS/libgkcodecs.dylib",
+    "Contents/MacOS/liblgpllibs.dylib"
+   ],
+   "unresolved_links": [],
+   "absent_libraries": [],
+   "blocking": [
+    {
+     "library": "/System/Library/Frameworks/AVFoundation.framework/Versions/A/AVFoundation",
+     "image": "Contents/MacOS/XUL",
+     "class": "no-export",
+     "symbols": [
+      "_OBJC_CLASS_$_AVSampleBufferDisplayLayer",
+      "_OBJC_CLASS_$_AVSpeechSynthesisVoice",
+      "_OBJC_CLASS_$_AVSpeechSynthesizer",
+      "_OBJC_CLASS_$_AVSpeechUtterance"
+     ]
+    }
+   ],
+   "lazy": [
+    {
+     "library": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+     "image": "Contents/MacOS/XUL",
+     "class": "no-export",
+     "symbols": [
+      "_CFBundleIsArchitectureLoadable"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+     "image": "Contents/MacOS/XUL",
+     "class": "no-export",
+     "symbols": [
+      "_CGPDFDocumentCreateWithURL"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices",
+     "image": "Contents/MacOS/XUL",
+     "class": "no-export",
+     "symbols": [
+      "_PMPrintSettingsSetValue",
+      "_PMWorkflowSubmitPDFWithSettings"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL",
+     "image": "Contents/MacOS/XUL",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libGL.1.dylib"
+     ],
+     "symbols": [
+      "_glLoadIdentity",
+      "_glMatrixMode",
+      "_glOrtho"
+     ]
+    }
+   ],
+   "weak": [
+    {
+     "library": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+     "image": "Contents/MacOS/XUL",
+     "symbols": [
+      "_OBJC_CLASS_$_NSPreviewRepresentingActivityItem"
+     ]
+    }
+   ],
+   "weak_absent_libraries": [],
+   "elsewhere": {
+    "blocking": 7,
+    "absent_libraries": 0
+   }
+  },
+  {
+   "id": "firefox-avf",
+   "name": "Firefox + private AVFoundation",
+   "version": "160.0",
+   "overlay": true,
+   "status": "surveyed",
+   "survey": "selected.json",
+   "survey_sha256": "77f55a6347991c14e3dbc570bd94ec3ecba9ea3894542740b51cf53d76cf9def",
+   "images": 27,
+   "unreadable_images": 0,
+   "fingerprint": "140f3f3ccf1ab34e53dca8e5d2374632e203d373c4b07a6922c32850e201f559",
+   "launch_images": [
+    "Contents/MacOS/firefox",
+    "Contents/MacOS/XUL",
+    "Contents/MacOS/libmozglue.dylib",
+    "Contents/MacOS/libnss3.dylib",
+    "Contents/MacOS/libgkcodecs.dylib",
+    "Contents/MacOS/liblgpllibs.dylib"
+   ],
+   "unresolved_links": [],
+   "absent_libraries": [],
+   "blocking": [],
+   "lazy": [
+    {
+     "library": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+     "image": "Contents/MacOS/XUL",
+     "class": "no-export",
+     "symbols": [
+      "_CFBundleIsArchitectureLoadable"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+     "image": "Contents/MacOS/XUL",
+     "class": "no-export",
+     "symbols": [
+      "_CGPDFDocumentCreateWithURL"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices",
+     "image": "Contents/MacOS/XUL",
+     "class": "no-export",
+     "symbols": [
+      "_PMPrintSettingsSetValue",
+      "_PMWorkflowSubmitPDFWithSettings"
+     ]
+    },
+    {
+     "library": "/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL",
+     "image": "Contents/MacOS/XUL",
+     "class": "exported-elsewhere",
+     "exported_by": [
+      "/usr/lib/libGL.1.dylib"
+     ],
+     "symbols": [
+      "_glLoadIdentity",
+      "_glMatrixMode",
+      "_glOrtho"
+     ]
+    }
+   ],
+   "weak": [
+    {
+     "library": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+     "image": "Contents/MacOS/XUL",
+     "symbols": [
+      "_OBJC_CLASS_$_NSPreviewRepresentingActivityItem"
+     ]
+    }
+   ],
+   "weak_absent_libraries": [],
+   "elsewhere": {
+    "blocking": 7,
+    "absent_libraries": 0
+   }
+  }
+ ]
+}

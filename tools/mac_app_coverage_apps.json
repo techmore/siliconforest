@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "comment": "Apps compared by tools/mac_app_coverage.py. 'survey' is relative to --lab. 'main' is the program a user starts; 'engine' lists images it loads with dlopen, which its load commands do not show. Versions were read from each bundle's Info.plist.",
+ "apps": [
+  {
+   "id": "brave", "name": "Brave", "version": "159.1.101.68", "bundle": "Brave Browser.app",
+   "survey": "firefox-lab/brave.json", "main": "Contents/MacOS/Brave Browser"
+  },
+  {
+   "id": "signal", "name": "Signal", "version": "8.39.3", "bundle": "Signal.app",
+   "survey": "catalog/survey/reports/signal-root.json", "main": "Contents/MacOS/Signal"
+  },
+  {
+   "id": "chatgpt", "name": "ChatGPT", "version": "26.1218.102019", "bundle": "ChatGPT.app",
+   "survey": "catalog/survey/reports/chatgpt-root.json", "main": "Contents/MacOS/ChatGPT"
+  },
+  {
+   "id": "claude", "name": "Claude", "bundle": "Claude.app", "main": "Contents/MacOS/Claude",
+   "unavailable": "no native Mac bundle or survey in the lab; the Linux build cannot stand in for it"
+  },
+  {
+   "id": "t3-code", "name": "T3 Code", "version": "0.1.18", "bundle": "T3 Code (Beta).app",
+   "survey": "firefox-lab/t3-code.json", "main": "Contents/MacOS/T3 Code (Beta)"
+  },
+  {
+   "id": "firefox", "name": "Firefox", "version": "160.0", "bundle": "Firefox.app",
+   "survey": "firefox-lab/firefox.json", "main": "Contents/MacOS/firefox", "engine": ["Contents/MacOS/XUL"]
+  },
+  {
+   "id": "firefox-avf", "name": "Firefox + private AVFoundation", "version": "160.0", "bundle": "Firefox.app",
+   "survey": "firefox-lab/selected.json", "main": "Contents/MacOS/firefox", "engine": ["Contents/MacOS/XUL"],
+   "overlay": true
+  }
+ ]
+}
