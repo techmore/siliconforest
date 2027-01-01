@@ -27,7 +27,8 @@ in lab.overrideAttrs (old: {
     "$objdump" --syms "$obj" > "$out/sections"
     for f in sf_trust_cache_runtime_init sf_tc_load_module sf_tc_query \
       sf_tc_check_uuid sf_tc_get_capabilities sf_tc_token_type \
-      sf_tc_token_flags sf_tc_token_hash_type; do
+      sf_tc_token_flags sf_tc_token_hash_type sf_tc_get_module sf_tc_get_uuid \
+      sf_tc_token_uuid sf_tc_token_capabilities; do
       grep -q " T _$f\$" "$out/symbols"
     done
     # The pin source must stay the only unresolved lab symbol.

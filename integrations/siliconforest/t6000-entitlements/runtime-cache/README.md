@@ -22,6 +22,11 @@ is not part of any default build.
   before reading. Forged or stale tokens return an error.
 - Engineering entries match only `kTCQueryTypeAll`. Apple's semantics for
   `kTCQueryTypeStatic` are not public, so this is the narrower choice.
+- `getModule` returns a borrowed, read-only view of exactly the authenticated
+  module. Both outputs are required. `getUUID`, `queryGetUUID` and
+  `queryGetCapabilities` use the same private storage. A copied handle or
+  an invalid entry cannot retrieve metadata. These four optional readers
+  do not change the eight direct calls required by registration preflight.
 - Capabilities are reported as none because the public header defines no
   other value. This understates the hash type and flags support.
 

@@ -65,3 +65,9 @@ TCReturn_t sf_tc_get_capabilities(const TrustCache_t *, TCCapabilities_t *);
 TCReturn_t sf_tc_token_type(const TrustCacheQueryToken_t *, TCType_t *);
 TCReturn_t sf_tc_token_flags(const TrustCacheQueryToken_t *, uint64_t *);
 TCReturn_t sf_tc_token_hash_type(const TrustCacheQueryToken_t *, uint8_t *);
+/* Read-only views of authenticated v1 modules. Both module outputs required.
+ * A returned view remains valid for the lifetime of this runtime. */
+TCReturn_t sf_tc_get_module(const TrustCache_t *, const uint8_t **, size_t *);
+TCReturn_t sf_tc_get_uuid(const TrustCache_t *, uint8_t[kUUIDSize]);
+TCReturn_t sf_tc_token_uuid(const TrustCacheQueryToken_t *, uint8_t[kUUIDSize]);
+TCReturn_t sf_tc_token_capabilities(const TrustCacheQueryToken_t *, TCCapabilities_t *);

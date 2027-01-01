@@ -66,7 +66,7 @@ The [registration preflight](runtime-registration/README.md) explains why
 these callbacks alone cannot safely populate the global provider tables.
 
 The [bounded TrustCache runtime](runtime-cache/README.md) compiles in an
-isolated copy of kern_trustcache.c. It provides seven callback implementations
+isolated copy of kern_trustcache.c. It provides eleven callback implementations
 for offline testing. No callback table is published. The separate
 [module pin build](runtime-module-pins/README.md) resolves the pin source.
 Image4 verification and production signing credentials are still missing. The preflight

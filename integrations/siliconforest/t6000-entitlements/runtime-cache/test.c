@@ -207,6 +207,66 @@ static void lifecycle(void)
 	BAD(load(kTCTypeEngineering, t + 4, b, k), SF_TC_CAPACITY);
 }
 
+static void metadata(void)
+{
+	TrustCache_t st = { 0 }, en = { 0 };
+	TrustCacheQueryToken_t q;
+	const TrustCache_t *owner;
+	uint8_t uuid[kUUIDSize];
+	const uint8_t zero[kUUIDSize] = { 0 };
+	size_t n = module(a, 7, SF_TC_MAX_ENTRIES), k = module(b, 9, 3);
+	reset(false, true);
+	pin(kTCTypeStatic, a, n);
+	pin(kTCTypeEngineering, b, k);
+	OK(load(kTCTypeStatic, &st, a, n + 1));
+	OK(load(kTCTypeEngineering, &en, b, k));
+	writable = false;
+	/* The original allocation was freed by load(). Only the authenticated
+	 * private copy is authoritative, even if a handle points elsewhere. */
+	TrustCache_t clone = st;
+	st.tc_data = b;
+	st.tc_length = SIZE_MAX;
+	const uint8_t *view = a;
+	size_t size = 99;
+	BAD(sf_tc_get_module(&clone, &view, &size), SF_TC_ARGUMENT);
+	assert(!view && !size);
+	view = b;
+	BAD(sf_tc_get_module(&st, &view, NULL), SF_TC_ARGUMENT);
+	assert(!view);
+	size = 99;
+	BAD(sf_tc_get_module(&st, NULL, &size), SF_TC_ARGUMENT);
+	assert(!size);
+	BAD(sf_tc_get_module(NULL, &view, &size), SF_TC_ARGUMENT);
+	BAD(sf_tc_get_module((const TrustCache_t *)1, &view, &size), SF_TC_ARGUMENT);
+	OK(sf_tc_get_module(&st, &view, &size));
+	assert(view == clone.tc_data && size == n && !memcmp(view, a, n));
+	OK(sf_tc_get_module(&en, &view, &size));
+	assert(view == en.tc_data && size == k && !memcmp(view, b, k));
+	OK(sf_tc_get_uuid(&st, uuid));
+	assert(!memcmp(uuid, a + 4, sizeof uuid));
+	BAD(sf_tc_get_uuid(&clone, uuid), SF_TC_ARGUMENT);
+	assert(!memcmp(uuid, zero, sizeof uuid));
+	BAD(sf_tc_get_uuid(NULL, uuid), SF_TC_ARGUMENT);
+	BAD(sf_tc_get_uuid(&st, NULL), SF_TC_ARGUMENT);
+	for (uint32_t i = 0; i < SF_TC_MAX_ENTRIES; i++) {
+		OK(sf_tc_query(&rt, kTCQueryTypeStatic, a + 24 + 22 * i, &q));
+		OK(sf_tc_token_uuid(&q, uuid));
+		assert(!memcmp(uuid, a + 4, sizeof uuid));
+	}
+	OK(sf_tc_query(&rt, kTCQueryTypeAll, b + 24, &q));
+	OK(sf_tc_token_uuid(&q, uuid));
+	assert(!memcmp(uuid, b + 4, sizeof uuid));
+	OK(sf_tc_check_uuid(&rt, uuid, &owner));
+	assert(owner == q.trustCache);
+	TCCapabilities_t caps = 77;
+	OK(sf_tc_token_capabilities(&q, &caps));
+	assert(caps == kTCCapabilityNone);
+	BAD(sf_tc_token_capabilities(&q, NULL), SF_TC_ARGUMENT);
+	BAD(sf_tc_token_uuid(&q, NULL), SF_TC_ARGUMENT);
+	BAD(sf_tc_token_uuid(NULL, uuid), SF_TC_TOKEN);
+	BAD(sf_tc_token_capabilities(NULL, &caps), SF_TC_TOKEN);
+}
+
 static void queries(void)
 {
 	TrustCache_t st = { 0 }, en = { 0 };
@@ -253,6 +313,12 @@ static void queries(void)
 	};
 	for (size_t i = 0; i < sizeof forged / sizeof *forged; i++) {
 		type = 77; flags = 77; hash = 77;
+		uint8_t uuid[kUUIDSize], zero[kUUIDSize] = { 0 };
+		memset(uuid, 77, sizeof uuid);
+		caps = 77;
+		BAD(sf_tc_token_uuid(&forged[i], uuid), SF_TC_TOKEN);
+		BAD(sf_tc_token_capabilities(&forged[i], &caps), SF_TC_TOKEN);
+		assert(!memcmp(uuid, zero, sizeof uuid) && caps == kTCCapabilityNone);
 		BAD(sf_tc_token_type(&forged[i], &type), SF_TC_TOKEN);
 		BAD(sf_tc_token_flags(&forged[i], &flags), SF_TC_TOKEN);
 		BAD(sf_tc_token_hash_type(&forged[i], &hash), SF_TC_TOKEN);
@@ -303,6 +369,7 @@ int main(int argc, char **argv)
 		authentication();
 		lifecycle();
 		queries();
+		metadata();
 	}
 	puts("PASS");
 }

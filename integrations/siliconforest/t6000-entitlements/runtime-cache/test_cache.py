@@ -41,6 +41,12 @@ MUTATIONS = {
     'query scope': ('query == kTCQueryTypeStatic && m->type == kTCTypeStatic',
                     'query == kTCQueryTypeStatic'),
     'object reuse': ('s->modules[i].owner == tc', '0'),
+    'module owner': ('*data = m->bytes;', '*data = tc->tc_data;'),
+    'module size': ('*size = m->size;', '*size = tc->tc_length;'),
+    'uuid offset': ('out, m->bytes + 4, kUUIDSize', 'out, m->bytes + 5, kUUIDSize'),
+    'uuid failure': ('__builtin_memset(out, 0, kUUIDSize);', ''),
+    'uuid token': ('(void)sf_tc_token_entry(token, &m);',
+                   'm = token ? sf_tc_module_for(token->trustCache) : NULL;'),
     'init once': ('|| sf_tc_state.ready ||', '||'),
 }
 

@@ -303,3 +303,52 @@ name(const TrustCacheQueryToken_t *token, out_type *out)                      \
 SF_TC_TOKEN_GETTER(sf_tc_token_type, TCType_t, kTCTypeInvalid, m->type)
 SF_TC_TOKEN_GETTER(sf_tc_token_hash_type, uint8_t, 0, e[20])
 SF_TC_TOKEN_GETTER(sf_tc_token_flags, uint64_t, 0, e[21])
+SF_TC_TOKEN_GETTER(sf_tc_token_capabilities, TCCapabilities_t, kTCCapabilityNone, kTCCapabilityNone)
+
+/* Never follow the caller's tc_data or trust its length. A segment can hold
+ * several modules and the pin authenticates only the parsed module span. */
+TCReturn_t
+sf_tc_get_module(const TrustCache_t *tc, const uint8_t **data, size_t *size)
+{
+	const struct sf_tc_module *m = sf_tc_module_for(tc);
+	if (data) {
+		*data = NULL;
+	}
+	if (size) {
+		*size = 0;
+	}
+	if (!m || !data || !size) {
+		return SF_TC_FAIL(SF_TC_ARGUMENT);
+	}
+	*data = m->bytes;
+	*size = m->size;
+	return SF_TC_SUCCESS;
+}
+
+static TCReturn_t
+sf_tc_copy_uuid(const struct sf_tc_module *m, uint8_t out[kUUIDSize], enum sf_tc_reason invalid)
+{
+	if (!out) {
+		return SF_TC_FAIL(SF_TC_ARGUMENT);
+	}
+	if (!m) {
+		__builtin_memset(out, 0, kUUIDSize);
+		return SF_TC_FAIL(invalid);
+	}
+	__builtin_memcpy(out, m->bytes + 4, kUUIDSize);
+	return SF_TC_SUCCESS;
+}
+
+TCReturn_t
+sf_tc_get_uuid(const TrustCache_t *tc, uint8_t out[kUUIDSize])
+{
+	return sf_tc_copy_uuid(sf_tc_module_for(tc), out, SF_TC_ARGUMENT);
+}
+
+TCReturn_t
+sf_tc_token_uuid(const TrustCacheQueryToken_t *token, uint8_t out[kUUIDSize])
+{
+	const struct sf_tc_module *m = NULL;
+	(void)sf_tc_token_entry(token, &m);
+	return sf_tc_copy_uuid(m, out, SF_TC_TOKEN);
+}
