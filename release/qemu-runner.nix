@@ -11,6 +11,14 @@ let
       exec python3 ${../integrations/siliconforest/qemu-dev/qd_run.py} "$@"
     '';
   };
+  session = pkgs.writeShellApplication {
+    name = "siliconforest-session";
+    runtimeInputs = [ pkgs.qemu pkgs.python3 pkgs.util-linux pkgs.coreutils ];
+    text = ''
+      export QD_AAVMF=${firmware}/FV
+      ${builtins.readFile ../integrations/siliconforest/qemu-dev/session.sh}
+    '';
+  };
   vnc = pkgs.writeShellApplication {
     name = "siliconforest-qemu-vnc";
     runtimeInputs = [ pkgs.python3 ];
@@ -27,5 +35,5 @@ let
   };
 in pkgs.symlinkJoin {
   name = "siliconforest-qemu-tools";
-  paths = [ runner vnc records ];
+  paths = [ runner vnc records ] ++ pkgs.lib.optional pkgs.stdenv.isLinux session;
 }

@@ -177,3 +177,27 @@ QEMU's user network, xHCI with a USB keyboard and a USB mouse (headless) or tabl
 
 A change proven here still needs one M1 boot for anything in the "no" rows, and for the GL
 renderer's output of the same scene.
+
+### Persistent Linux desktop
+
+Build the runner and guest once from the repository root with Nix on Linux.
+
+```sh
+nix build -o runner .#qemu-runner
+nix build -o desktop .#qemu-image
+./runner/bin/siliconforest-session desktop/siliconforest-qemu.img
+```
+
+Repeat just the last command to boot. This starts a fresh QEMU process with
+the same writable disk and UEFI variables. Shut down in the guest before
+closing QEMU. This is disk persistence, not a RAM snapshot.
+
+The session uses GTK and TCG. It stores a qcow2 overlay, UEFI variables,
+a serial log and an indirect Nix GC root under
+`$XDG_DATA_HOME/siliconforest/<store-output>` (default data directory
+`~/.local/share`). Keep the directory in place while using the session.
+A new image output starts a separate desktop. Retain the old directory and
+pass its `base/siliconforest-qemu.img` to reopen the old desktop. Removing a
+stopped session directory discards that desktop's changes and releases its
+base image for garbage collection. Run the regular disposable runner for
+reproducible boot tests.
