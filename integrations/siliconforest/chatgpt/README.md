@@ -101,3 +101,24 @@ mutating operations but saw no device-backed mounts, so enumeration remains
 untested (exit 77). The desktop launch with run-private passed the sandbox
 denial check and reached LocalAuthenticationEmbeddedUI (missing, exit 134).
 No app window or sign-in was observed.
+
+## Subsequent native Desktop probes
+
+The process-private tests in the ARM64 guest passed for auth-ui (including
+the offscreen view and both denial paths), objc (100 balanced claims),
+resolver (IPv4 and IPv6), av, coreaudio, metal, cg and appkit. The power
+images cover load commands only. No test enabled a GPU, camera, biometric
+authentication or sound device. The vendor app remains unchanged.
+
+Merge the additional Frameworks directories into a fresh copy of the
+private Network prefix, with the original Network probe. Place the dylibs
+from objc, resolver and power in a disposable copy of the sandbox prefix's
+lib directory. Keep these separate from CLI Security and the guest system.
+The launcher still requires the sandbox denial control before application
+execution. With those providers Desktop reached a missing
+NSURLQuarantinePropertiesKey in CoreFoundation. No window or sign-in yet.
+
+The private [CoreFoundation prefix](cf/README.md) then passed its guest
+probe, including quarantine key equality. The next launch reached
+responsibility_get_pid_responsible_for_pid in libSystem. The application
+still exited 134 during dynamic loading.

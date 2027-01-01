@@ -1,0 +1,13 @@
+--- a/CGConversions.h
++++ b/CGConversions.h
+@@ -20,5 +20,7 @@
+-static inline const O2AffineTransform *O2AffineTransformPtrFromCG(const CGAffineTransform *xform) {
+-    return (const O2AffineTransform *)xform;
+-}
++// CG uses doubles on ARM64, Onyx2D uses floats. Keep converted storage
++// alive in the calling scope for the duration of the O2Path operation.
++// Callers pass a local pointer, never an expression with side effects.
++#define O2AffineTransformPtrFromCG(xform) \
++    ((xform) ? (const O2AffineTransform[]){O2AffineTransformFromCG(*(xform))} : NULL)
+ 
+ static inline const O2FunctionCallbacks *O2FunctionCallbacksFromCG(const CGFunctionCallbacks *callbacks) {

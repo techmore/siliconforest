@@ -1,0 +1,19 @@
+--- a/src/Libraries/objc4/runtime/NSObject.mm
++++ b/src/Libraries/objc4/runtime/NSObject.mm
+@@ -2192,6 +2192,16 @@
+     return objc_retain(obj);
+ }
+ 
++// Modern ARM64 +1 claim without the caller's mov fp, fp marker.
++// In this runtime the producer checks the marker, so an unmarked call
++// uses ordinary autorelease. Consume the disposition exactly once.
++OBJC_EXPORT id
++objc_claimAutoreleasedReturnValue(id obj)
++{
++    if (acceptOptimizedReturn() == ReturnAtPlus1) return obj;
++    return objc_retain(obj);
++}
++
+ // Accept a value returned through a +0 autoreleasing convention for use at +0.
+ id
+ objc_unsafeClaimAutoreleasedReturnValue(id obj)
