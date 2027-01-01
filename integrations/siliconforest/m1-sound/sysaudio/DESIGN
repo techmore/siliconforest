@@ -19,6 +19,10 @@ tools/sa_boot.sh               one boot with all of it staged; tools/sa_summary.
 tools/sa_qemu.sh               the names check in QEMU, no M1 (guest/qemu-sysaudio-names.sh): the server
                                starts, takes stand-in nodes at /dev/sfspeaker and /dev/sfaudio and not at
                                the old names, clients play to it. Not sound: the machine has none
+user/sfpcmcap.c                a silent output device (a pseudo-terminal) that keeps a bounded WAVE file, and the
+                               check of the samples in it; build-sfpcmcap.nix builds it
+guest/qemu-sysaudio-capture.sh, tools/sa_qemu_capture.sh  sound in QEMU, captured and measured: see
+                               "QEMU: captured output"
 guest/darwin-sysaudio-speakers.in  unattended proof on both real devices (no safety daemon)
 guest/darwin-sysaudio-test.in  unattended proof of the headphones alone (jack hook says plugged)
 guest/darwin-sysaudio-jack.in  the switch with /dev/null standing in for the speakers
@@ -121,6 +125,24 @@ notifications, as for any default change.
 Test hooks, environment of coreaudiod: COREAUDIOD_JACK_FILE=<file> reads the jack's number
 from a file instead of the sysctl (the jack is empty in every unattended boot);
 COREAUDIOD_SPEAKER_DEVICE=<node> names a stand-in for /dev/sfspeaker (/dev/null works).
+
+QEMU: captured output
+---------------------
+The names check plays into /dev/null, so it cannot tell a tone from silence. qemu-sysaudio-capture
+gives the unchanged server sfpcmcap's pseudo-terminal as COREAUDIOD_SPEAKER_DEVICE instead. The
+server takes it as the Speakers engine, paced by the host clock, and every frame it writes is kept,
+60 s at most, in a WAVE file in the guest. No driver, QEMU sound device or host sound is involved.
+  check (no command): two AudioQueue clients at once, 440 Hz left and 997 Hz right, 3 s each at
+    -20 dBFS. Frequency, level, length, purity and phase are measured per channel, so a lost or
+    silent period, swapped channels or a wrong level fail. SFQC_PASS is printed for this only.
+  any client: qemu-sysaudio-capture -o /tmp/x.wav -t 60 -- sfvideo clip.mp4 (SFQC_CAPTURED: kept,
+    not judged).
+The script stops when a sound driver or any second output device is there, needs the server's name
+free, ends its own server and puts the stored volume back.
+Limits: the tests in tests/test_qemu_audio_capture.py run the tool and the script on Linux with
+stand-ins for the server and its clients; no guest run of this exists yet. Under emulation a late
+client leaves real gaps, which the check reports as faults (SFQC_FAULTS=n allows n per channel).
+It says nothing about a driver, latency or the clock of a device.
 
 Adding capture
 --------------
