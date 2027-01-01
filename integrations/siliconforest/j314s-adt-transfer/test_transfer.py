@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Run the J314s device tree transfer. Started by default.nix; host processes only.
 
-`before` is the combined lab loader of ../j314s-entry, `after` the same with the check added.
+`control` is the combined lab loader of ../j314s-entry, `before` selects the development
+platform and `after` adds the finished-tree check.
 Handover has the trees both hand over alike, Refusals those only `after` stops.
 """
 import json
@@ -21,7 +22,7 @@ from test_b1 import adt_parse, align, model_edit, tiny_fileset
 BIN = Path(os.environ['SF_BIN'])
 QEMU = os.environ['SF_QEMU']
 SEED = bytes((i * 7 + 1) % 256 for i in range(256))  # harness.c
-GATE = 'PDSF: this stage boots T8103 only (chip 0x6000)\n'
+GATE = 'PDSF: J314s platform refused: '
 USB = ('dart-usb%d atc-phy%d usb-drd%d acio%d acio-cpu%d dart-acio%d apciec%d dart-apciec%d apciec%d-piodma '
        'i2c0/hpmBusManager/hpm%d atc%d-dpxbar atc%d-dpphy atc%d-dpin0 atc%d-dpin1').split()
 MAP = '/chosen/memory-map'
@@ -332,21 +333,22 @@ class Refusals(Runs):
         self.bad('MEMORY_SIZE', None, lambda tree: None, actual=case.dram[1] + 1)
         self.bad('MEMORY_SIZE', None, lambda tree: None, actual=1 << 30)
 
-    def test_chip_check_is_first(self):
-        case = Case('live-13.5')
-        case.chip, case.flip = 0x6000, 0
-        for stage in ('before', 'after'):
-            self.assertEqual(load(stage, case), GATE)
+    def test_unmodified_control_rejects_t6000(self):
+        self.assertEqual(load('control', Case('live-13.5')),
+                         'PDSF: this stage boots T8103 only (chip 0x6000)\n')
 
-    def test_t8103_is_untouched(self):
-        """On T8103 the added check does not run, whatever the tree says."""
-        for change in (lambda tree: None, cpu(0, 'state', b'waiting\0'), setter(MAP, 'BootCLUT', words(1, 1))):
+    def test_platform(self):
+        for stage in ('before', 'after'):
             case = Case('live-13.5')
-            case.flip, case.change = 0, change
-            case.config = pack.config_text('rd=md0 cpus=8 sfcpuheld=1', display=2)
-            runs = [load(stage, case) for stage in ('before', 'after')]
-            self.assertEqual(runs[0].image, runs[1].image)
-            self.assertEqual(runs[0].log, runs[1].log)
+            for chip in (0, 0x6001, 0x8103):
+                case.chip = chip
+                self.assertEqual(load(stage, case), GATE + 'CHIP\n')
+            case.chip = 0x6000
+            for change in (setter('/', 'target-type', b'J316s\0'),
+                           setter('/arm-io', 'compatible', b'arm-io,t8103\0'),
+                           lambda tree: drop(tree, 'target-type')):
+                case.change = change
+                self.assertEqual(load(stage, case), GATE + 'BOARD\n')
 
 
 class Overlay(unittest.TestCase):

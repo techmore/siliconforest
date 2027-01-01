@@ -92,7 +92,7 @@ class Payload:
         return self.patches[kind]
 
 
-def run(program, payload, machine, *, pass_gate=True, disk='plain', check=True, **keys):
+def run(program, payload, machine, *, disk='plain', check=True, **keys):
     """One process. Returns its report, after checking everything a booted one placed."""
     with tempfile.TemporaryDirectory(dir=payload.folder) as tmp:
         tmp = Path(tmp)
@@ -102,7 +102,7 @@ def run(program, payload, machine, *, pass_gate=True, disk='plain', check=True, 
         dump = tmp / 'dump' if check else '-'
         command = [OPTIONS.programs / 'qemu-aarch64', '-cpu', 'max', OPTIONS.programs / program,
                    payload.disk.path, payload.patch(disk), transport.UUID, tmp / 'ba', tmp / 'adt',
-                   hex(machine.adt_at), payload.root, dump, f'pass={int(pass_gate)}',
+                   hex(machine.adt_at), payload.root, dump,
                    *(f'range={a}:{n}' for a, n in machine.in_ram()),
                    *(f'{k}={v}' for k, v in keys.items())]
         p = subprocess.run([str(x) for x in command], capture_output=True, timeout=600)
@@ -173,11 +173,17 @@ class Heap(unittest.TestCase):
                     r = self.clean(run(program, p, Machine(seed)))
                     self.assertEqual(r['gates'], 0)
 
-    def test_chip_check_still_refuses(self):
+    def test_platform_before_storage(self):
         p = self.payload()
         for program in ('before', 'after'):
-            r = self.clean(run(program, p, Machine(), pass_gate=False), 'refused')
-            self.assertEqual((r['gates'], r['heap']['kernel'], r['layout']['base']), (1, 0, 0))
+            for chip, target, reason in ((0x8103, b'J314s\0', 'CHIP'), (0x6001, b'J314s\0', 'CHIP'),
+                                         (0x6000, b'J316s\0', 'BOARD')):
+                with self.subTest(program=program, chip=chip, target=target):
+                    machine = Machine()
+                    machine.edit = lambda tree: tree.set('target-type', target)
+                    r = self.clean(run(program, p, machine, chip=chip), 'refused')
+                    self.assertIn('J314s platform refused: ' + reason, r['why'])
+                    self.assertEqual((r['gates'], r['commands'], r['heap']['file'], r['held']), (1, 0, 0, 0))
 
     def test_wrong_boot_core_stops_before_hold(self):
         p, machine = self.payload(), Machine()

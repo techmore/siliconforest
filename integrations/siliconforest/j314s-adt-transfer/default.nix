@@ -6,7 +6,8 @@ let
   inherit (base) pkgs;
   # Aura with the lab entry, CPU, hold, handoff and storage changes, and the same with this check.
   aura = (import ../t6000-stage/aura.nix).src;
-  before = (import ../j314s-entry/combined.nix).stages.entry-audit;
+  control = (import ../j314s-entry/combined.nix).stages.entry-enforce;
+  before = import ../j314s-loader/development.nix control;
   after = (import ./apply.nix before).overrideAttrs (_: { pname = "siliconforest-j314s-adt-transfer-link"; });
   trees = pkgs.runCommand "siliconforest-aurora-t6000-trees" { } (
     assert collection != "" || throw "set SF_ADT_COLLECTION to an Aurora device tree checkout";
@@ -40,6 +41,8 @@ in pkgs.runCommandCC "siliconforest-j314s-adt-transfer-check" {
     } > traps.c
     $link -fno-builtin traps.c -o bin/$1
   }
+  o=${control}/objects
+  build control ${control} "$o/pdsf_boot.o $o/pdsf.o $o/handoff.o $o/adt.o"
   o=${before}/objects
   build before ${before} "$o/pdsf_boot.o $o/pdsf.o $o/handoff.o $o/adt.o"
   o=${after}/objects

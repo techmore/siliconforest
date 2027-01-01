@@ -1,8 +1,9 @@
 # Aura heap and J314s payload placement
 
 This offline test runs the signed file reader with Aura's allocator, file
-system code, decompressor and ARM64 loader objects. It compares the existing
-lab stage with a private copy that reserves space for the heap before loading
+system code, decompressor and ARM64 loader objects. It compares a
+[J314s development stage](../j314s-loader/README.md) with a private copy
+that reserves space for the heap before loading
 the file and validates the [finished device tree](../j314s-adt-transfer/README.md)
 before any secondary CPU hold. Neither image is installed or retained.
 
@@ -37,7 +38,7 @@ nodes in the actual placed bytes. Single-core placement requires exactly
 ten nodes and nine simulated holds.
 
 The synthetic tests also move the running flag from CPU 0 to CPU 9. The
-original loader accepts the inconsistency. The combined build must report
+build without the transfer check accepts the inconsistency. The combined build must report
 `CPU_STATE` before sending a hold call.
 
 ## Scope
@@ -49,9 +50,10 @@ buffers. Actual firmware allocations may differ. Rejecting an overlap
 cannot undo any earlier writes by Aura.
 
 The harness uses a simulated NVMe controller, synthetic firmware and a Linux
-process under QEMU. It checks the normal T6000 refusal separately. To exercise
-later code it supplies T8103 for the chip check alone and then restores the
-simulated T6000 ID. The internal harness label `booted` means the loader
+process under QEMU. Each case uses one fixed chip ID. Both builds require
+T6000 and a J314s firmware tree before storage access. The negative cases
+check that a different chip or board causes zero controller commands and
+zero CPU holds. The internal harness label `booted` means the loader
 selected a next stage and placed its arguments. The harness **never jumps
 to the kernel**. CPU startup, watchdog reset, cache behaviour and the real
 machine's free heap are outside this test.
@@ -66,7 +68,7 @@ placed image. Taking away another 16 KiB produced `NO_ROOM`. This is a
 placement boundary, not a minimum RAM recommendation for XNU.
 
 In the emulator layout with the panel at 192 MiB and no extra startup
-allocations, the original path changed 23,664,580 bytes of protected
+allocations, the path without heap protection changed 23,664,580 bytes of protected
 fixture data. The modified path left all monitored ranges intact.
 The test includes an already-overlapping startup case to distinguish
 rejection from prevention. Real iBoot addresses remain unknown.

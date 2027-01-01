@@ -73,7 +73,7 @@ class Case(Boot):
         self.ram_size = min(self.ram_size, 8 << 30)
         self.config = pack.config_text(CONFIG, display=2)
         self.disk = RAMDISK
-        self.chip, self.flip = 0x8103, 0x6000
+        self.chip = 0x6000
         self.change = lambda tree: None
         self.actual = self.dram[1]
 
@@ -125,5 +125,5 @@ class Case(Boot):
         adt = self.packed()
         records = (pack.record(pack.CONFIG, self.config) + pack.record(pack.KERNEL, tiny_fileset()) +
                    (pack.record(pack.RAMDISK, self.disk) if self.disk else b'') + pack.record(pack.END))
-        return (struct.pack('<5Q', self.chip, self.flip, self.adt_at, len(adt), len(records)) +
+        return (struct.pack('<4Q', self.chip, self.adt_at, len(adt), len(records)) +
                 self.args(adt) + adt + records)

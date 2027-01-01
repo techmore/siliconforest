@@ -41,7 +41,6 @@ static u8 *disk, *root;
 static size_t disk_size, root_size;
 static u32 nranges;
 static struct { u64 base, size; } ranges[64];
-static bool pass_gate;
 static int gates, attempts_done;
 static char why[256];
 static struct { u64 start, startup, file, kernel, layout, end; } heap;
@@ -133,16 +132,9 @@ int debug_printf(const char *format, ...)
     int r = vsnprintf(text, sizeof text, format, args);
     va_end(args);
     fputs(text, stderr);
-    /* The object keeps its T8103 check. Asked to, pass it as T8103, for that check only, to reach
-     * the T6000 code of a stage that refuses this machine. */
-    if (strstr(text, "SiliconForest payload at")) {
+    if (strstr(text, "SiliconForest payload at"))
         heap.file = heapblock_high_water();
-        if (pass_gate)
-            chip_id = 0x8103;
-    } else if (chip_id == 0x8103) {
-        chip_id = 0x6000;
-    }
-    gates += strstr(text, "this stage boots T8103 only (chip 0x6000)") != NULL;
+    gates += strstr(text, "J314s platform refused:") != NULL;
     if (strstr(text, "PDSF: collection vm"))
         heap.kernel = heapblock_high_water();
     if (sscanf(text, "PDSF: XNU memory 0x%lx..0x%lx; kernel 0x%lx, bootargs 0x%lx, adt 0x%lx,\n"
@@ -238,8 +230,8 @@ int main(int argc, char **argv)
             attempts = a;
         else if (sscanf(argv[i], "after=%lu", &a) == 1)
             after = a;
-        else if (sscanf(argv[i], "pass=%lu", &a) == 1)
-            pass_gate = a;
+        else if (sscanf(argv[i], "chip=%lu", &a) == 1)
+            chip_id = a;
         else
             need(false, argv[i]);
     }

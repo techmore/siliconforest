@@ -6,7 +6,7 @@
  *   harness OUTPUT < struct input, boot_args, Apple tree, records
  *
  * OUTPUT gets the bytes from the kernel's first page to top_of_kernel_data, as XNU would find
- * them. The object keeps its T8103 check: `flip` passes it as T8103 and changes chip_id after it.
+ * them. The simulated chip is fixed for the entire run.
  * Nothing after the first cache clean of the finished image runs, so no CPU is ever started.
  */
 #include <stdarg.h>
@@ -23,7 +23,7 @@
 #include "xnuboot.h"
 #include "log_print.h"
 
-struct input { u64 chip, flip, adt_at, adt_size, records_size; } in;
+struct input { u64 chip, adt_at, adt_size, records_size; } in;
 struct boot_args cur_boot_args;
 struct mcc_carveout mcc_carveouts[1];
 size_t mcc_carveout_count;
@@ -45,8 +45,6 @@ int debug_printf(const char *format, ...)
     char buffer[LOG_CAP];
     va_start(args, format);
     format = log_format(format, &args, buffer);
-    if (in.flip && !strncmp(format, "PDSF: bootargs: ", 16))
-        chip_id = in.flip;
     int ret = vprintf(format, args);
     va_end(args);
     return ret;

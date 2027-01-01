@@ -3,9 +3,9 @@
 Offline build and test of what the loader does to Apple's device tree between
 choosing where everything goes and jumping to XNU. It runs the loader's own
 ARM64 objects on J314s-shaped trees, gives the result to XNU's own parsing
-code, and adds one read-only check for the handoffs XNU would die on. No chip
-is enabled, and the output has no bootable image. No native boot has been
-attempted.
+code, and adds a read-only check for handoffs that could panic XNU. Only the
+offline development objects enable T6000. This test produces no bootable
+image and does not attempt a native boot.
 
 ```sh
 export SF_ADT_COLLECTION=/path/to/aurora-adt   # a checkout of Aurora's device tree collection
@@ -19,18 +19,18 @@ with a placement they accept.
 
 ## What runs
 
-Two loaders are compared. `before` is the combined lab loader of
-[j314s-entry](../j314s-entry/README.md). `after` is the same with
-[transfer.c](transfer.c) and the call [overlay.py](overlay.py) adds. The call
-runs on the finished tree, after the unchanged T8103 check and before the
-secondary CPUs are started. `loader.diff` shows that nothing else in
-`pdsf_boot.c` changed.
+The unchanged [combined lab loader](../j314s-entry/README.md) is a control.
+It must still refuse T6000. Both comparison builds select the
+[J314s development platform](../j314s-loader/README.md) under the enforce
+policy. `after` adds the [transfer check](transfer.c) to `before`, after
+the firmware handoff and before the secondary CPUs start. `loader.diff`
+shows just that call and its header.
 
 [harness.c](harness.c) runs `pdsf_boot_records()` under QEMU user mode with
 memory mapped at the J314s addresses, and saves everything from the kernel to
-`top_of_kernel_data` where the loader would clean it from the caches. T6000 is
-still refused at the chip check, so the harness passes that check as T8103 and
-changes the simulated chip afterwards.
+`top_of_kernel_data` where the loader would clean it from the caches. The chip
+ID stays fixed throughout each run. Wrong chips, a missing or wrong board
+and a mismatched SoC compatible must all fail before handoff.
 
 Each result is read twice:
 
@@ -97,4 +97,4 @@ blames that node, because Aura's lookup also misreads the length.
   values, so those are unchecked.
 - The trust cache is placed after the kernel. Only DEVELOPMENT and DEBUG XNU
   accept that, on this chip as on the M1.
-- On T8103 the check does not run and the output is unchanged.
+- The development builds reject T8103. The release loader is unchanged.

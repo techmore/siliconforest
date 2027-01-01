@@ -8,6 +8,7 @@ let
     inherit pkgs;
     stage = import ../t6000-stage/aura-link.nix;
   };
+  development = import ../j314s-loader/development.nix;
   stage = name: heap: link.overrideAttrs (old: {
     pname = "siliconforest-j314s-heap-${name}";
     patches = (old.patches or []) ++ [ ../j314s-shutdown/nvme-t6000-handoff.patch ];
@@ -52,4 +53,8 @@ let
       cp build/{size,symbols}.txt "$out/"
     '';
   });
-in { inherit pkgs; before = stage "before" false; after = import ../j314s-adt-transfer/apply.nix (stage "after" true); }
+in {
+  inherit pkgs;
+  before = development (stage "before" false);
+  after = development (import ../j314s-adt-transfer/apply.nix (stage "after" true));
+}
