@@ -340,3 +340,32 @@ existing permissive stand-in and stub are excluded. The test establishes
 neither successful exec nor a running userspace. The 368 MiB root is a
 private copy of the ARM64 virt-minimal filesystem. It is never deployed
 or included in version control.
+
+## J314s panel and AICv2 discovery
+
+This variant uses the read-only AICv2 probe and the RAM root from the
+previous section. Supply the original driver tree in `drivers`. Keep the
+generated frames and reports outside the repository.
+
+```bash
+v2=$(nix-build --no-out-link ../t6000-graphics/aic-v2.nix --arg drivers "$drivers")
+probe_kc=$(nix-build --no-out-link ../t6000-graphics/storage-kc.nix \
+  --arg aicProbe true --arg drivers "$v2" --arg kernel "$kernel" \
+  --arg graphics "$gfx/System/Library/Extensions/IOGraphicsFamily.kext")
+python3 -B check.py "${flags[@]}" --platform --ram-root "$root_file" \
+  --launchd --aic-probe --panel-dir "$results/frames" "$probe_kc/kernel" > "$results/boot.json"
+ffmpeg -f rawvideo -pixel_format x2rgb10le -video_size 3024x1964 \
+  -i "$results/frames/panel-00000000.x2rgb10le" -frames:v 1 "$results/boot.png"
+```
+
+The AICv2 model accepts two loads at the matched driver instruction, first
+INFO1 then INFO3. Synthetic counts of 1,500 and 2,048 exercise discovery.
+The monitor rejects writes and unrecognized accesses. This does not test
+interrupt delivery. Without the model the first read traps at 0x28e100004.
+
+The 30-bit, double-scale Boot_Video record points to reserved guest memory
+32 MiB above the synthetic DRAM base. The VM uses display mode 2 and
+verbose boot. Captures contain XNU's actual console pixels, one per reset,
+with hashes in the report. A temporary RAM backing file exists only during
+the test. The private output directory must not already exist. No hardware
+scanout, DCP initialization or GPU acceleration is implied.

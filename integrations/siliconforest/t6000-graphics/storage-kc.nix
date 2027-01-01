@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 # Offline md0 boot lab. Preserve existing personalities and load IOStorageFamily
 # through the same IOResources/IOKit match as the upstream ARM64 collection.
-{ kernel, drivers, graphics }:
+{ kernel, drivers, graphics, aicProbe ? false }:
 let
-  lab = import ./pthread-kc.nix { inherit kernel drivers graphics; };
+  lab = import ./pthread-kc.nix { inherit kernel drivers graphics aicProbe; };
 in lab.overrideAttrs (old: {
   name = "t6000-development-graphics-storage-lab";
   buildCommand = ''

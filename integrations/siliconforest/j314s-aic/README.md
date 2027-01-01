@@ -79,6 +79,41 @@ handleInterrupt, enableVector and disableVectorHard. The release
 headers check the C++ interfaces. Kernel collection linking against the
 T6000 laboratory kernel and execution on the laptop remain untested.
 
+## Optional J314s platform probe
+
+The separate [AICv2 recipe](../t6000-graphics/aic-v2.nix) builds an
+SFArmPlatformExpert variant for offline work. It replaces SFAppleAIC.cpp
+only in this build. The other bundles are copied from the supplied ARM64
+Extensions directory. From this directory, use the same kernel, driver
+directory and graphics bundle inputs as the graphics lab.
+
+```sh
+probe=$(nix-build --no-out-link ../t6000-graphics/aic-v2.nix --arg drivers "$drivers")
+kc=$(nix-build --no-out-link ../t6000-graphics/ext4-kc.nix \
+  --arg kernel "$kernel" --arg drivers "$probe" --arg graphics "$graphics")
+python3 -B test_probe.py -v
+```
+
+The compiled SFAppleAIC_init entry looks up J314s, arm-io,t6000, the
+AICv2 master and its UART0 child interrupt reference in the IOKit device
+tree. It requires a unique, complete translation of the controller range,
+one interrupt cell and the observed 64-bit acknowledgement offset. It
+requests only the first 16 bytes with a read-only, cache-inhibited mapping.
+Its ordered loads target INFO1 at 0x28e100004 and INFO3 at 0x28e10000c.
+A VM using the probe needs to supply both reads or stop at the access.
+
+The single-die probe accepts source numbers below the live INFO1 count,
+checks the INFO3 bank layout and rejects controllers that cannot include
+UART source 1097. Tests exercise the same C++ probe with the synthetic
+QEMU ADT and a read-only register fixture. Counts are synthetic. The test
+does not measure silicon or touch a device.
+
+The resulting platform binary linked in the eight-extension development
+collection. The entry reports routing unavailable even after successful
+discovery. It never acknowledges an event, programs masks, targets a CPU
+or registers a controller. The ordinary platform and J293 builds remain
+unchanged.
+
 ### Native integration still needed
 
 1. In SFAppleARMPlatformExpert, validate J314s and T6000 before processor

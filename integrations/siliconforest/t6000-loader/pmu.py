@@ -103,8 +103,18 @@ def trace_pmu(stream, trace, slide, counters, memory, monitor, blocked, deadline
             def continuation(trace, reach, inspect):
                 from iokit import trace_iokit
                 return trace_iokit(stream, trace, slide, memory, inspect, reach, exception_registers, mode)
-            return trace_active(stream, trace, slide, memory, inspect, reach, blocked, exception_registers,
+            result = trace_active(stream, trace, slide, memory, inspect, reach, blocked, exception_registers,
                                 continuation if mode in ('iokit', 'platform', 'md0', 'launchd') else None)
+            if b'AICHEAD2' in monitor:
+                address = 0x40200000 + monitor.index(b'AICHEAD2') + 8
+                require(packet(stream, 'Qqemu.PhyMemMode:1') == 'OK', 'Cannot inspect AIC count')
+                try:
+                    require(unpack_from('<Q', memory(address, 8))[0] == 2, 'AIC probe incomplete')
+                finally:
+                    require(packet(stream, 'Qqemu.PhyMemMode:0') == 'OK', 'Cannot restore virtual reads')
+                result['aic_probe'] = dict(reads=2, synthetic_sources=1500, synthetic_capacity=2048,
+                                           interrupt_delivery=False)
+            return result
         require(packet(stream, 'c').startswith(('T05', 'S05')), 'Expected live counter trap')
         regs = unpack_from('<33Q', bytes.fromhex(packet(stream, 'g')))
         require(regs[32] == blocked and regs[10:12] == (0x6230be61, counter),

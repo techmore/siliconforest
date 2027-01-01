@@ -62,7 +62,7 @@ BP_MODES = ('bp', *BACKED_VM)
 RESET_VALUES = (0, 0xf00000, 0x2a00000)
 
 
-def layout(test, size, tree):
+def layout(test, size, tree, root_size=384 << 20):
     board = json.loads((HERE.parents[2] / 'fixtures/apple-platform/t6000-j314s.json').read_text())
     hi, lo, shi, slo = board['nodes']['memory@10000000000']['reg']
     base = hi << 32 | lo
@@ -71,7 +71,7 @@ def layout(test, size, tree):
     # Rebase the existing test_b1 startup high-water mark. Capacities model
     # the launcher's reservations. No firmware or ramdisk is loaded here.
     top, reserve = base + 0x0a123440, 64 << 20
-    sizes = (size, len(tree), align(len(tree) + 1024), 0x5d8000, 0x40000, 0x58000, 384 << 20)
+    sizes = (size, len(tree), align(len(tree) + 1024), 0x5d8000, 0x40000, 0x58000, root_size)
     phys = align(top + reserve, 32 << 20)
     for fixed in (0, phys + PAGE):
         actual = test.layout_c(top, reserve, fixed, end, *sizes)
@@ -378,7 +378,7 @@ def observe(vm, pc, target, ba, args, code, barrier, stage2, reset, vector, corr
                 return result
 
 
-def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vector=None, corrected=False, pmu_site=None, root_file=None):
+def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vector=None, corrected=False, pmu_site=None, root_file=None, panel_dir=None, aic_probe=False):
     pc, ba = lay['guest_base'] + offset, lay['bootargs']
     word, = unpack_from('<I', image, offset)
     require(word >> 26 == 5 and 0 < (word & 0x3ffffff) < (1 << 25), 'Expected forward ARM64 B')
@@ -396,6 +396,10 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
     if root_file is not None:
         require(corrected in ('md0', 'launchd'), 'RAM root needs platform trace')
         args[108:114] = b'rd=md0'
+    if panel_dir:
+        require(base + (64 << 20) < lay['phys_base'], 'Panel overlaps managed RAM')
+        pack_into('<6Q', args, 40, base + (32 << 20), 2, 12096, 3024, 1964, 0x1001e)
+        args[114:117] = b' -v'
     if corrected == 'console':
         cmdline = b'debug=8 -enable_kprintf_spam'
         args[108:108 + len(cmdline)] = cmdline
@@ -412,6 +416,7 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
                     *([] if pmu_site is None else [f'-DPMU_SITE={pmu_site:#x}']),
                     *(['-DBP_RET'] if corrected in BP_MODES else []),
                     *(['-DACTIVE_PMC'] if corrected in ('active', 'iokit', 'platform', 'md0', 'launchd') else []),
+                    *(['-DAIC_PROBE'] if aic_probe else []),
                     *(['-DUART_MODEL'] if corrected in ('uart_model', 'console') else []),
                     *(['-DUART_TX'] if corrected == 'console' else []),
                     f'-DBOOT_ARGS={ba:#x}', f'-DKERNEL_ENTRY={pc:#x}'], check=True)
@@ -430,10 +435,25 @@ def execute(image, base, lay, tree, offset, bootstrap, stage2, reset=None, vecto
         require(0 < root_offset and root_offset + root_file.stat().st_size <= 1 << 30,
                 'RAM root outside backed VM')
         qemu.extend(['-device', f'loader,file={root_file},addr={0x40000000 + root_offset:#x},force-raw=on'])
+    if panel_dir:
+        Path('panel-ram').unlink(missing_ok=True)
+        qemu.extend(['-object', 'memory-backend-file,id=mem,size=1G,mem-path=panel-ram,share=on',
+                     '-machine', 'memory-backend=mem'])
     with subprocess.Popen(qemu) as vm:
         try:
             checkpoint = observe(vm, pc, pc + delta, ba, args, image[offset:offset + 4], barrier,
                                  stage2, reset, vector, corrected)
+            if panel_dir:
+                with open('panel-ram', 'rb') as f:
+                    f.seek(32 << 20)
+                    frame = f.read(12096 * 1964)
+                require(len(frame) == 12096 * 1964 and frame != frame[:4] * (3024 * 1964),
+                        'Incomplete or uniform framebuffer')
+                name = f'panel-{reset:08x}.x2rgb10le'
+                with (panel_dir / name).open('xb') as output:
+                    output.write(frame)
+                checkpoint['panel'] = dict(file=name, sha256=hashlib.sha256(frame).hexdigest(),
+                                           width=3024, height=1964, pitch=12096, hardware=False)
         finally:
             vm.kill()
     return dict(entry=hex(pc), observed_branch_target=hex(pc + delta), x0=hex(ba), bootstrap=checkpoint)
@@ -461,7 +481,13 @@ def main():
     parser.add_argument('--platform', action='store_true', help='trace AppleARM selection with the provider collection')
     parser.add_argument('--ram-root', type=Path, help='load an unmounted raw ext4 file for md0')
     parser.add_argument('--launchd', action='store_true', help='verify md0 mount and launchd image activation')
+    parser.add_argument('--panel-dir', type=Path, help='new directory for modeled J314s raw frames')
+    parser.add_argument("--aic-probe", action="store_true", help="model two read-only J314s AICv2 probe loads")
     args = parser.parse_args()
+    require(not args.aic_probe or args.launchd, "--aic-probe requires --launchd")
+    if args.panel_dir:
+        require(args.launchd, '--panel-dir requires --launchd')
+        args.panel_dir = args.panel_dir.absolute()
     require(not args.launchd or args.ram_root, '--launchd requires --ram-root')
     root_file = None
     if args.ram_root:
@@ -493,6 +519,8 @@ def main():
         require(len(banners) == 1 and next(iter(banners)).endswith(b'/RELEASE_ARM64_VIRT\0'),
                 'Expected RELEASE_ARM64_VIRT or use --t6000-kernel with a matching collection')
         identity = 'RELEASE_ARM64_VIRT'
+    if args.panel_dir:
+        args.panel_dir.mkdir(mode=0o700)
     Stage.setUpClass()
     try:
         test = Stage()
@@ -505,7 +533,7 @@ def main():
             image = Path('loaded').read_bytes()
             require(image == reference, 'C and Python loaded bytes differ')
             tree = adt_build(sample()).ljust(0x5c284, b'\0')
-            base, lay = layout(test, high - low, tree)
+            base, lay = layout(test, high - low, tree, root_file.stat().st_size if root_file else 384 << 20)
             _, _, cmds = collection.commands(raw)
             text = collection.one([s for s in collection.segments(raw, cmds)
                                    if s.name == '__TEXT_EXEC' and s.prot & 4], 'executable text')
@@ -552,7 +580,9 @@ def main():
                     mapped = with_timer(with_memory_map(with_dram(full, base, 8 << 30), lay))
                     def run_variant(mode, fixture, disk=None):
                         return [execute(image, base, lay, with_boot_seed(fixture), entry - low, True, True,
-                                        reset, vector, corrected=mode, pmu_site=site, root_file=disk)['bootstrap']
+                                        reset, vector, corrected=mode, pmu_site=site, root_file=disk,
+                                        panel_dir=args.panel_dir if disk else None,
+                                        aic_probe=args.aic_probe and disk is not None)['bootstrap']
                                 for reset in resets]
 
                     observed['vm_map'] = run_variant('map', mapped)

@@ -1,0 +1,44 @@
+# Missing entitlement provider on the T6000 lab kernel
+
+This opt-in diagnostic denies Mach-O execution, including launchd, when the
+AMFI or CoreEntitlements registration or a required context callback is absent.
+It inherits the offline DEVELOPMENT configuration in
+[lab.nix](../t6000-kernel/lab.nix), which lacks PPL and CTRR. Do not deploy it.
+
+The root image can mount before the first signed executable reaches
+`bsd/kern/ubc_subr.c` in XNU. There, `accelerate_entitlement_queries` needs
+the registered AMFI context callbacks. The guard returns EPERM before UBC
+takes ownership of the caller's buffer. A second guard in `parse_machfile`
+returns LOAD_PROTECT before processing load commands. That boundary matters
+because the loader can ignore a signature load error when global enforcement
+is off. The rest of the original validation and cleanup code remains intact.
+
+## Provider gap
+
+In the inspected SiliconForest `src/Kernel/Extensions/amfi/amfi_kext_main.c`,
+the context adjustment functions unconditionally succeed and the registered
+CoreEntitlements storage is an unused integer. The SFStubAppleMobileFileIntegrity
+binary does not import the two registration functions. Neither is included
+here. The public V2 headers expose opaque types. See the
+[provider audit](../t6000-kernel/ce-provider/README.md) for the missing API.
+
+The guard detects absence only. A non-null registration cannot establish
+implementation authenticity, completeness or policy compliance. Keep the
+placeholder kexts out of the collection. A genuine provider still needs
+independent validation before integration.
+
+## Offline checks
+
+From this directory on the lab build host, run
+
+```sh
+nix-build --no-out-link objects.nix
+python3 -B test_guard.py
+nix-instantiate default.nix
+```
+
+The first command compiles the two ARM64 T6000 objects and checks their
+references and diagnostics. The tests apply the patch to temporary copies of
+the pinned sources without fuzz, verify placement and remove the expected
+additions to compare against the originals. The last command evaluates the
+separate full kernel recipe. These checks do not link a kernel or test boot.

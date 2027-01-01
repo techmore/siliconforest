@@ -1,0 +1,44 @@
+--- a/src/Kernel/xnu/bsd/kern/mach_loader.c
++++ b/src/Kernel/xnu/bsd/kern/mach_loader.c
+@@ -51,6 +51,7 @@
+ #include <sys/ubc_internal.h>
+ #include <sys/imgact.h>
+ #include <sys/codesign.h>
++#include "sf_lab_provider.h"
+ #include <sys/proc_uuid_policy.h>
+ #include <sys/reason.h>
+ #include <sys/kdebug.h>
+@@ -1292,6 +1293,11 @@
+ 	if (header->magic == MH_MAGIC_64 ||
+ 	    header->magic == MH_CIGAM_64) {
+ 		mach_header_sz = sizeof(struct mach_header_64);
++	}
++
++	if (!sf_lab_entitlement_provider_present()) {
++		printf("T6000 lab: missing AMFI/CoreEntitlements provider, denying mach_loader request\n");
++		return LOAD_PROTECT;
+ 	}
+ 
+ 	/*
+--- a/src/Kernel/xnu/bsd/kern/ubc_subr.c
++++ b/src/Kernel/xnu/bsd/kern/ubc_subr.c
+@@ -83,6 +83,7 @@
+ #include <stdbool.h>
+ #include <stdatomic.h>
+ #include <libkern/amfi/amfi.h>
++#include "sf_lab_provider.h"
+ 
+ extern void Debugger(const char *message);
+ 
+@@ -4776,6 +4777,11 @@
+ 		*ret_blob = NULL;
+ 	}
+ 
++	if (!sf_lab_entitlement_provider_present()) {
++		printf("T6000 lab: missing AMFI/CoreEntitlements provider, denying ubc_subr request\n");
++		return EPERM;
++	}
++
+ 	/*
+ 	 * Create the struct cs_blob abstract data type which will get attached to
+ 	 * the vnode object. This function also validates the structural integrity
