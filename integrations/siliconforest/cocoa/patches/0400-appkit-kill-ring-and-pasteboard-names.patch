@@ -1,0 +1,437 @@
+--- a/src/Frameworks/AppKit/NSKeyboardBinding/StandardKeyBindings.keyBindings
++++ b/src/Frameworks/AppKit/NSKeyboardBinding/StandardKeyBindings.keyBindings
+@@ -79,6 +79,8 @@
+ 
+ 	/* kill buffer! */
+ 	"command,0x0019" = "yank:";				/* control-y */
++	"control,0x006B" = "deleteToEndOfParagraph:";		/* control-k, as on macOS */
++	"control,0x0079" = "yank:";				/* control-y, as on macOS */
+ 
+ 	/* transposition */
+ 	"alt,0x0071" = "transpose:";				/* q */
+--- a/src/Frameworks/AppKit/NSKillRing.h
++++ b/src/Frameworks/AppKit/NSKillRing.h
+@@ -0,0 +1,21 @@
++/* SPDX-License-Identifier: MIT */
++/* The kill ring: the text the deleteTo... commands removed, which -yank: puts back. One per
++   process, shared by NSTextView and the web engines, which import these functions from AppKit
++   (Chromium's renderer and WebKit declare them themselves, they are in no public header).
++   Main thread only, as the text system. */
++#import <Foundation/NSString.h>
++#import <AppKit/AppKitExport.h>
++
++// makes the ring ready; text already in it stays, so a second client may call this too
++APPKIT_EXPORT void _NSInitializeKillRing(void);
++
++// adds killed text after (a forward kill) or before (a backward kill) what this sequence killed
++APPKIT_EXPORT void _NSAppendToKillRing(NSString *string);
++APPKIT_EXPORT void _NSPrependToKillRing(NSString *string);
++
++// the last sequence's text, an empty string before the first kill
++APPKIT_EXPORT NSString *_NSYankFromKillRing(void);
++
++// the next kill replaces the text instead of adding to it
++APPKIT_EXPORT void _NSNewKillRingSequence(void);
++APPKIT_EXPORT void _NSSetKillRingToYankedState(void);
+--- a/src/Frameworks/AppKit/NSKillRing.m
++++ b/src/Frameworks/AppKit/NSKillRing.m
+@@ -0,0 +1,47 @@
++/* SPDX-License-Identifier: MIT */
++/* The ring holds one entry, macOS's default (NSTextKillRingSize = 1; other sizes are not
++   supported). With one entry a new sequence and the yanked state mean the same: the text stays
++   for further yanks and the next kill replaces it. */
++#import <AppKit/NSKillRing.h>
++
++static NSMutableString *killedText=nil;
++static BOOL nextKillReplaces=YES;
++
++void _NSInitializeKillRing(void) {
++   if(killedText==nil)
++    killedText=[[NSMutableString alloc] init];
++}
++
++// a kill that removed nothing (Control-K at the end of the text) leaves the ring as it is
++static BOOL prepareForKill(NSString *string) {
++   if([string length]==0)
++    return NO;
++
++   _NSInitializeKillRing();
++   if(nextKillReplaces)
++    [killedText setString:@""];
++   nextKillReplaces=NO;
++   return YES;
++}
++
++void _NSAppendToKillRing(NSString *string) {
++   if(prepareForKill(string))
++    [killedText appendString:string];
++}
++
++void _NSPrependToKillRing(NSString *string) {
++   if(prepareForKill(string))
++    [killedText insertString:string atIndex:0];
++}
++
++NSString *_NSYankFromKillRing(void) {
++   return (killedText==nil)?@"":[NSString stringWithString:killedText];
++}
++
++void _NSNewKillRingSequence(void) {
++   nextKillReplaces=YES;
++}
++
++void _NSSetKillRingToYankedState(void) {
++   nextKillReplaces=YES;
++}
+--- a/src/Frameworks/AppKit/NSPasteboard.h
++++ b/src/Frameworks/AppKit/NSPasteboard.h
+@@ -9,7 +9,12 @@
+ #import <Foundation/Foundation.h>
+ #import <AppKit/AppKitExport.h>
+ 
++// the same boards as the older names below
++APPKIT_EXPORT NSString *const NSPasteboardNameGeneral;
++APPKIT_EXPORT NSString *const NSPasteboardNameDrag;
+ APPKIT_EXPORT NSString *const NSPasteboardNameFind;
++APPKIT_EXPORT NSString *const NSPasteboardNameFont;
++APPKIT_EXPORT NSString *const NSPasteboardNameRuler;
+ APPKIT_EXPORT NSString *const NSPasteboardTypePNG;
+ APPKIT_EXPORT NSString *const NSPasteboardTypeSound;
+ APPKIT_EXPORT NSString *const NSPasteboardTypeMultipleTextSelection;
+--- a/src/Frameworks/AppKit/NSPasteboard.m
++++ b/src/Frameworks/AppKit/NSPasteboard.m
+@@ -663,7 +663,11 @@
+ 
+ @end
+ 
++NSString * const NSPasteboardNameGeneral=@"NSGeneralPboard";
++NSString * const NSPasteboardNameDrag=@"NSDragPboard";
+ NSString * const NSPasteboardNameFind=@"NSFindPboard";
++NSString * const NSPasteboardNameFont=@"NSFontPboard";
++NSString * const NSPasteboardNameRuler=@"NSRulerPboard";
+ NSString * const NSPasteboardTypePNG=@"public.png";
+ NSString * const NSPasteboardTypeSound=@"com.apple.cocoa.pasteboard.sound";
+ NSString * const NSPasteboardTypeMultipleTextSelection=@"com.apple.cocoa.pasteboard.multiple-text-selection";
+--- a/src/Frameworks/AppKit/NSTextView.subproj/NSSecureTextView.m
++++ b/src/Frameworks/AppKit/NSTextView.subproj/NSSecureTextView.m
+@@ -10,6 +10,7 @@
+ #import <AppKit/NSSecureTextView.h>
+ #import <AppKit/NSSecureLayoutManager.h>
+ #import <AppKit/NSTextStorage.h>
++#import <AppKit/NSTextView_killRing.h>
+ 
+ @implementation NSSecureTextView
+ 
+@@ -49,4 +50,8 @@
+ -(void)paste:sender {
+ }
+ 
++// the ring is shared with every other text view of the process, which could yank the password
++-(void)_addToKillRing:(NSString *)string backward:(BOOL)backward {
++}
++
+ @end
+--- a/src/Frameworks/AppKit/NSTextView.subproj/NSTextView.h
++++ b/src/Frameworks/AppKit/NSTextView.subproj/NSTextView.h
+@@ -93,8 +93,9 @@
+ 
+     BOOL _didSendTextDidEndNotification;
+     unsigned _selectionOrigin; // for keyboard selection sanity.
+-    id _killBuffer; // NSString for Emacs-style, NSMutableString for additive
+-    BOOL _killBufferIsAdditive; // .. additive == pine/pico style, but possible memory hog
++    BOOL _killBufferIsAdditive; // .. additive == pine/pico style: kills add up until a yank
++    BOOL _isKilling; // the selection changes because of a kill
++    BOOL _lastChangeWasKill; // the next kill belongs to the same sequence
+ 
+     NSRange _rangeForUserCompletion; // range of original user completion text.
+     NSString *_userCompletionHint; // original "hint" text which started completion
+--- a/src/Frameworks/AppKit/NSTextView.subproj/NSTextView_killRing.h
++++ b/src/Frameworks/AppKit/NSTextView.subproj/NSTextView_killRing.h
+@@ -0,0 +1,9 @@
++/* SPDX-License-Identifier: MIT */
++#import <AppKit/NSTextView.h>
++
++@interface NSTextView (NSTextView_killRing)
++// called for every selection that is set: one that no kill made ends the sequence of kills
++- (void)_selectionWasSetForKillRing;
++// a secure text view overrides this, its text never enters the ring
++- (void)_addToKillRing:(NSString *)string backward:(BOOL)backward;
++@end
+--- a/src/Frameworks/AppKit/NSTextView.subproj/NSTextView_killRing.m
++++ b/src/Frameworks/AppKit/NSTextView.subproj/NSTextView_killRing.m
+@@ -0,0 +1,125 @@
++/* SPDX-License-Identifier: MIT */
++/* NSTextView's commands that use the kill ring (NSKillRing.h). Kills with nothing between them
++   are one sequence and yank back together, in the order of the text; typing, moving the insertion
++   point, yanking or another text view's kill begins a new one. */
++#import "NSTextView_killRing.h"
++#import <AppKit/NSKillRing.h>
++#import <AppKit/NSLayoutManager.h>
++#import <AppKit/NSTextStorage.h>
++
++@interface NSLayoutManager(NSLayoutManager_visualKeyboardMovement)
++- (NSRange)_softLineRangeForCharacterAtIndex:(unsigned)location;
++@end
++
++@interface NSTextView(NSTextView_replace)
++-(void)_replaceCharactersInRange:(NSRange)range withString:(id)string;
++@end
++
++@implementation NSTextView (NSTextView_killRing)
++
++- (void)_selectionWasSetForKillRing {
++    if (!_isKilling)
++        _lastChangeWasKill = NO;
++}
++
++- (void)_addToKillRing:(NSString *)string backward:(BOOL)backward {
++    // additive kills add up whatever comes between them, a yank ends them (the yanked state)
++    if (!_lastChangeWasKill && !_killBufferIsAdditive)
++        _NSNewKillRingSequence();
++
++    if (backward)
++        _NSPrependToKillRing(string);
++    else
++        _NSAppendToKillRing(string);
++}
++
++- (void)_killRange:(NSRange)range backward:(BOOL)backward {
++    if (range.length == 0)
++        return;
++    if (![self shouldChangeTextInRange:range replacementString:@""])
++        return;
++
++    [self _addToKillRing:[[self string] substringWithRange:range] backward:backward];
++
++    _isKilling = YES;
++    [self _replaceCharactersInRange:range withString:@""];
++    _isKilling = NO;
++    _lastChangeWasKill = YES;
++
++    [self didChangeText];
++}
++
++- (BOOL)killBufferIsAdditive {
++    return _killBufferIsAdditive;
++}
++
++- (void)setKillBufferAdditive:(BOOL)flag {
++    _killBufferIsAdditive = flag;
++    _NSNewKillRingSequence();
++}
++
++// each command deletes the selection, if there is one, *OR* the text up to the line's or paragraph's end
++
++- (void)deleteToBeginningOfLine:sender {
++    NSRange range = [self selectedRange];
++
++    if (range.length == 0) {
++        NSRange lineRange = [[self layoutManager] _softLineRangeForCharacterAtIndex:range.location];
++
++        // the layout manager can answer a line that starts after an insertion point at the text's end
++        if (lineRange.location < range.location)
++            range = NSMakeRange(lineRange.location, range.location - lineRange.location);
++    }
++    [self _killRange:range backward:YES];
++}
++
++- (void)deleteToEndOfLine:sender {
++    NSRange range = [self selectedRange];
++
++    if (range.length == 0) {
++        NSRange lineRange = [[self layoutManager] _softLineRangeForCharacterAtIndex:range.location];
++
++        if (NSMaxRange(lineRange) > range.location)
++            range.length = MIN(NSMaxRange(lineRange), [[self string] length]) - range.location;
++    }
++    [self _killRange:range backward:NO];
++}
++
++- (void)deleteToBeginningOfParagraph:sender {
++    NSRange range = [self selectedRange];
++
++    if (range.length == 0) {
++        NSUInteger start;
++
++        [[self string] getLineStart:&start end:NULL contentsEnd:NULL forRange:range];
++        range = NSMakeRange(start, range.location - start);
++    }
++    [self _killRange:range backward:YES];
++}
++
++// at the end of a paragraph this kills the paragraph separator, so repeating it kills whole paragraphs
++- (void)deleteToEndOfParagraph:sender {
++    NSRange range = [self selectedRange];
++
++    if (range.length == 0) {
++        NSUInteger end, contentsEnd;
++
++        [[self string] getLineStart:NULL end:&end contentsEnd:&contentsEnd forRange:range];
++        range.length = ((range.location < contentsEnd) ? contentsEnd : end) - range.location;
++    }
++    [self _killRange:range backward:NO];
++}
++
++// deleteToMark: is 5th and final kill-ring-aware method (marks aren't implemented..)
++
++- (void)yank:sender {
++    NSString *string = _NSYankFromKillRing();
++
++    if ([string length] == 0)
++        return;
++
++    [self insertText:string];
++    _NSSetKillRingToYankedState();
++}
++
++@end
+--- a/src/Frameworks/AppKit/NSTextView.subproj/NSTextView.m
++++ b/src/Frameworks/AppKit/NSTextView.subproj/NSTextView.m
+@@ -45,6 +45,7 @@
+ 
+ #import "NSUndoTextOperation.h"
+ #import "NSRulerMarker+NSTextExtensions.h"
++#import "NSTextView_killRing.h"
+ 
+ NSString * const NSTextViewDidChangeSelectionNotification=@"NSTextViewDidChangeSelectionNotification";
+ NSString * const NSOldSelectedCharacterRange=@"NSOldSelectedCharacterRange";
+@@ -480,6 +481,7 @@
+         _initialRanges = nil;
+     }
+     [_selectedRanges setArray:ranges];
++    [self _selectionWasSetForKillRing];
+ 
+     _selectionAffinity=affinity;
+     _selectionGranularity=NSSelectByCharacter;
+@@ -1376,121 +1378,8 @@
+     }
+ }
+ 
+-// deleteToXXX methods use the kill buffer...
+-- (void)_appendStringToKillBuffer:(NSString *)string {
+-    if (_killBufferIsAdditive == YES) {
+-        if (_killBuffer != nil)
+-            [_killBuffer appendString:string];
+-        else
+-            _killBuffer = [string mutableCopy];
+-    }
+-    else {
+-        [_killBuffer release];
+-        _killBuffer = [string copy];
+-    }
+-}
+-
+-// etc
+-- (BOOL)killBufferIsAdditive {
+-    return _killBufferIsAdditive;
+-}
+-
+-- (void)setKillBufferAdditive:(BOOL)flag {
+-    _killBufferIsAdditive = flag;
+-    [_killBuffer release];
+-    _killBuffer = nil;
+-}
+-
+-- (void)deleteToBeginningOfLine:sender {
+-    NSRange   range=[self selectedRange];
+-    NSRange   lineRange=[[self layoutManager] _softLineRangeForCharacterAtIndex:NSMaxRange(range)];
+-    unsigned delta = range.location - lineRange.location;
+-
+-    if (range.length == 0) {
+-        range.location -= delta;
+-        range.length += delta;
+-    }
+-
+-    if (! [self _delegateChangeTextInRange: range
+-                         replacementString: @""])
+-        return;
+-
+-    [self _appendStringToKillBuffer:[[_textStorage string] substringWithRange:range]];
+-    [self _replaceCharactersInRange:range withString:@""];
+-    [self didChangeText];
+-}
+-
+-- (void)deleteToEndOfLine:sender {
+-    NSRange   range=[self selectedRange];
+-    NSRange   lineRange=[[self layoutManager] _softLineRangeForCharacterAtIndex:NSMaxRange(range)];
+-    unsigned delta = NSMaxRange(lineRange) - NSMaxRange(range);
+-
+-    if (range.length == 0)      // "implemented to delete the selection, if there is one, *OR*
+-        range.length += delta;      // all text to the end of a line...
+-
+-    if (! [self _delegateChangeTextInRange: range
+-                         replacementString: @""])
+-        return;
+-
+-    [self _appendStringToKillBuffer:[[_textStorage string] substringWithRange:range]];
+-    [self _replaceCharactersInRange:range withString:@""];
+-    [self didChangeText];
+-}
+-
+-- (void)deleteToBeginningOfParagraph:sender {
+-    NSRange   range=[self selectedRange];
+-    NSRange   lineRange=[[_textStorage string] lineRangeForRange:range];
+-    unsigned  delta = range.location - lineRange.location;
+-
+-    // i'm not killing the newline here, not sure how this should work.
+-    if (range.length == 0) {
+-        range.location -= delta;
+-        range.length += delta;
+-    }
+-
+-    if (! [self _delegateChangeTextInRange: range
+-                         replacementString: @""])
+-        return;
+-
+-    [self _appendStringToKillBuffer:[[_textStorage string] substringWithRange:range]];
+-    [self _replaceCharactersInRange:range withString:@""];
+-    [self didChangeText];
+-}
+-
+-- (void)deleteToEndOfParagraph:sender {
+-    NSRange   range=[self selectedRange];
+-    NSRange   lineRange=[[_textStorage string] lineRangeForRange:range];
+-    unsigned  max=NSMaxRange(lineRange);
+-
+-    if(max!=lineRange.location && max!=[[_textStorage string] length])
+-        max--;
+-
+-    // i'm not killing the newline here, not sure how this should work.
+-    if (range.length == 0)
+-        range.length += (NSMaxRange(lineRange) - NSMaxRange(range)) - 1;
+-
+-    if (! [self _delegateChangeTextInRange: range
+-                         replacementString: @""])
+-        return;
+-
+-    [self _appendStringToKillBuffer:[[_textStorage string] substringWithRange:range]];
+-    [self _replaceCharactersInRange:range withString:@""];
+-    [self didChangeText];
+-}
+-
+-// deleteToMark: is 5th and final kill-buffer-aware method (marks aren't implemented..)
+-// .. n.b. it doesn't make a lot of sense to me that deleteWordXXX doesn't use the kill buffer, but whatever...
+-
+-- (void)yank:sender {
+-    if (_killBuffer != nil) {
+-        [self insertText:_killBuffer];
+-
+-        if (_killBufferIsAdditive == YES) {
+-            [_killBuffer release];
+-            _killBuffer = nil;
+-        }
+-    }
+-}
++// the deleteToXXX methods and yank: are in NSTextView_killRing.m
++// .. n.b. deleteWordXXX does not use the kill ring, as documented for macOS
+ 
+ - (void)deleteWordBackward:sender {
+     NSRange range = [self selectedRange];
+@@ -2637,6 +2526,7 @@
+ 
+ 
+ -(BOOL)becomeFirstResponder {
++    [self _selectionWasSetForKillRing];
+     [self updateInsertionPointStateAndRestartTimer:YES];
+     if(![self needsDisplay] && [self shouldDrawInsertionPoint])
+         [self _displayInsertionPointWithState:YES];

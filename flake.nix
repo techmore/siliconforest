@@ -28,5 +28,6 @@
       apps.aarch64-linux.qemu = qemuApp arm;
       checks.x86_64-linux.source-manifest = self.packages.x86_64-linux.source-manifest;
       checks.aarch64-linux.apfs-tools = arm.apfs-tools.tests.images;
+      checks.aarch64-linux.appkit-kill-ring = arm.appkit-kill-ring-test;
     };
 }

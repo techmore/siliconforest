@@ -488,6 +488,11 @@
 #         (-_closeButtonOrigin), over its GPU layers via a window-server overlay; no menu strip there (menus on
 #         right/Control-click of the buttons' row); SF_NO_CLIENT_TITLEBAR=1 disables. First capture: frame right, the
 #         three buttons NOT visible yet.
+#   0400  AppKit (Brave imports these names): the kill ring Chromium and WebKit call
+#         (_NSInitializeKillRing, _NSAppendToKillRing, _NSPrependToKillRing, _NSYankFromKillRing, _NSNewKillRingSequence,
+#         _NSSetKillRingToYankedState), one per process; NSTextView's kills and yank: use it (they had a buffer per view),
+#         Control-K and Control-Y are bound, a password field's text never enters it; the NSPasteboardName constants name
+#         the boards of the older names. Test: ./build-kill-ring-test.nix
 #   0177  AppKit (TERM11, clipboard): an application's write to the general board is not replaced by another client's
 #         selection that arrives before the write's offer is out (within a second; the desk's clipboard keeper re-offers
 #         the previous copy): the offer went out with the other client's types and none of the data
@@ -715,6 +720,7 @@ let
     ./patches/0176-appkit-clipboard-offered-data-follows-writes.patch
     ./patches/0177-appkit-clipboard-write-not-replaced-before-its-offer.patch
     ./patches/0178a-appkit-gpu-layers-presented-from-the-render-thread.patch
+    ./patches/0400-appkit-kill-ring-and-pasteboard-names.patch
   ];
   windowserverSrc = patchedDir "src/Frameworks/WindowServer" [
     ./patches/0004-windowserver-server-decorations-and-scale.patch

@@ -183,6 +183,7 @@ in {
     qemu-smoke-image = import ./qemu-smoke.nix { inherit base; };
     root-base = p.image-arm64-virt-minimal-release;
   } // pkgs.lib.optionalAttrs (system == "aarch64-linux") {
+    appkit-kill-ring-test = recipe "cocoa/build-kill-ring-test.nix" { inherit pkgs; };
     apfs-tools = import ./apfs-tools.nix { inherit base; };
   };
 }
