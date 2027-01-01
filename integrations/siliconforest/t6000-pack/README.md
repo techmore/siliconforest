@@ -1,0 +1,39 @@
+# Offline DEVELOPMENT kernel collection
+
+Run from the repository root with the release dependencies already cached.
+Supply one existing standalone file. For a completed
+[lab build](../t6000-kernel/lab.nix), set `lab` to its output directory.
+
+```sh
+recipe=integrations/siliconforest/t6000-pack/build-kc.nix
+kernel="$lab/System/Library/Kernels/kernel.development.t6000"
+result=$(nix-build --option substitute false --no-out-link "$recipe" --arg kernel "$kernel")
+cat "$result/report.json"
+```
+
+This uses the locked host-native kc-tools with the
+[M1 ARM64 text fix](../m1-bringup/kc-tools-arm64-text.patch), the
+kernel 50 collection base, and the pinned XNU 25.5.0 codeless KPI bundles.
+The input must pass the [standalone checks](../t6000-collection/check_collection.py)
+and contain the matching DEVELOPMENT banner. The output is published as
+`kernel` only after the standalone and embedded kernel pass the pair check.
+The recipe never selects a kernel by filename or includes executable drivers.
+
+The lab kernel lacks PPL and CTRR. This isolated single-executable fileset
+is for layout inspection only. It cannot establish native support and must
+never be installed or booted. There is no integration with release targets.
+
+## Offline control
+
+Pass an existing pinned `kernel.release.virt` file in `virt`.
+
+```sh
+control=$(nix-build --option substitute false --no-out-link "$recipe" \
+  --arg kernel "$virt" --arg virtControl true)
+cat "$control/report.json"
+```
+
+The control requires the standalone and embedded kernels to be rejected
+specifically as RELEASE_ARM64_VIRT and compares two independent assemblies
+byte for byte. It emits only a report. Passing that same kernel to the
+ordinary recipe must fail before assembly.

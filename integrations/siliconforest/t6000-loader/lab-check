@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Build and test only. No block devices, ESP, NVRAM or firmware.
+set -euo pipefail
+cd "$(dirname "$0")"
+if (( $# > 1 )); then echo 'usage: lab-check [existing-lab-output]' >&2; exit 2; fi
+lab=${1:-$(nix-build --no-out-link ../t6000-kernel/lab.nix)}
+kernel="$lab/System/Library/Kernels/kernel.development.t6000"
+test -f "$lab/LAB-ONLY" || { echo 'Missing offline lab marker' >&2; exit 1; }
+python3 -B ../t6000-link/check_link.py "$kernel"
+kc=$(nix-build --no-out-link ../t6000-pack/build-kc.nix --arg kernel "$kernel")
+printf 'Lab kernel %s\nLab collection %s\n' "$kernel" "$kc/kernel" >&2
+python3 -B check.py --bootstrap --t6000-kernel "$kernel" "$kc/kernel"
