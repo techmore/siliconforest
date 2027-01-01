@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage and read back a J314s installer on a new FAT image. No physical disk backend."""
+"""Build, verify and deploy J314s trial files. Live operations default to a read-only plan."""
 import argparse
 import hashlib
 import json
@@ -130,7 +130,7 @@ def readback(fat):
             for name in (LOADER, PAYLOAD)}
 
 
-def verify_dir(work, sign):
+def verified_files(work, sign):
     manifest = json.loads((work / 'manifest.json').read_bytes())
     pub = (work / 'stage.pub').read_bytes()
     files = readback(work / 'trial.fat')
@@ -139,6 +139,11 @@ def verify_dir(work, sign):
                 'FAT readback mismatch: ' + name)
     expected = verify(sign, pub, files)
     require(manifest == metadata(files, **expected), 'installer manifest mismatch')
+    return files
+
+
+def verify_dir(work, sign):
+    verified_files(work, sign)
     return {'status': 'VERIFIED_LAB_IMAGE', 'execution_permitted': False, 'marker_armed': False}
 
 
@@ -190,15 +195,30 @@ def main():
         sub.add_argument(arg, type=Path)
     commands.add_parser('verify').add_argument('out', type=Path)
     commands.add_parser('preflight').add_argument('esp', type=Path)
+    commands.add_parser('rehearse', help='exercise the installer on an isolated layout').add_argument('out', type=Path)
+    for action in ('install', 'arm', 'retire'):
+        sub = commands.add_parser(action)
+        sub.add_argument('out', type=Path)
+        sub.add_argument('--apply', metavar='REVIEWED_PLAN_SHA256', help='require this exact reviewed plan')
     args = parser.parse_args()
     if args.action == 'stage':
         result = stage(args.pair, args.root, args.out)
     elif args.action == 'verify':
         result = verify_dir(args.out, signer())
-    else:
+    elif args.action == 'preflight':
         result = esp_state.inspect(args.esp)
+    else:
+        if __package__:
+            from . import j314s_deploy as deploy
+        else:
+            import j314s_deploy as deploy
+        files = verified_files(args.out, signer())
+        if args.action == 'rehearse':
+            result = deploy.rehearse(files)
+        else:
+            result = deploy.live(files, args.action, args.apply)
     print(json.dumps(result, indent=2))
-    return 77 if args.action == 'preflight' else 0
+    return 77 if args.action == 'preflight' or result['status'] == 'BLOCKED' else 0
 
 
 if __name__ == '__main__':

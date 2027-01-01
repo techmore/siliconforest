@@ -3,7 +3,7 @@
 The installer creates a new FAT32 staging image for the 14-inch M1 Pro.
 It needs ARM64 Linux, Python 3.11 or newer, the Nix build inputs, dosfstools,
 mtools and the pinned Aura source at revision `11f47bfdc777da4dbbc44524ffe83883099c4c5e`.
-The live ESP is read only. Do not flash the image. It contains only the
+Building and verifying leave the live ESP untouched. Do not flash the image. It contains only the
 development files and lacks the existing bootloader and recovery data.
 
 ## Build and verify
@@ -35,11 +35,35 @@ identity. Protect the output directory, and verify provenance separately.
 
 ## Physical deployment
 
-Preflight exits 77 while deployment is unavailable. An occupied trial slot
-belongs to the existing update. Leave it to Aurora. The next restart may
-run that update. No command above schedules a restart or selects a boot target.
+Run the rehearsal on a temporary layout and review the live plan separately.
 
-Physical deployment still needs a confirmed recovery path, compatible stage-one
-trust policy and an independently reviewed boot-storage change. The current
-guest reaches the launchd protection denial. This package is for offline
-installation tests and cannot provide a working desktop.
+```sh
+python3 -B tools/j314s_install.py rehearse "$OUTPUT"
+python3 -B tools/j314s_install.py install "$OUTPUT"
+```
+
+The rehearsal uses a copy of the configured loader and simulated trial markers.
+The live commands take Aurora's stage-two lock and check the board and mounted
+EFI partition. Without `--apply` they only report a plan. A blocked plan exits
+77. The older `preflight` command always exits 77 and reports offline readiness.
+
+For an authorized inactive copy, pass `--apply` with the reviewed install
+plan's exact SHA-256 to the same install command with EFI write access.
+Review both file digests and the configured loader digest first. The installer
+creates only missing files and refuses to replace differing contents. It can
+preserve an armed Aurora update when the marker names `m1n1/boot.bin.next`
+and its receipt matches the path and digest. The plan pins all three update
+files and the transaction checks them before and after publication. Other
+occupied states block installation. After interruption rerun the plan and
+inspect any partial files. Each file is published separately.
+
+Verify both installed files against the package and rerun the install plan.
+Expect empty missing and writes lists. This does not select SiliconForest.
+Use `arm "$OUTPUT"` without an apply argument for a read-only readiness check.
+Activation requires a free trial slot, verified stage-one policy and matching
+key, and verified attended recovery. Aurora's update guard does not provide
+recovery for this experiment. The retire operation only removes a spent
+SiliconForest marker after checking the installed files. No operation reboots.
+
+The development guest reaches a launchd protection denial. A successful
+file installation provides no evidence of native boot or a working desktop.

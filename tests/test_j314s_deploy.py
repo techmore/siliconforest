@@ -1,0 +1,105 @@
+"""Exercise the deployment CLI decisions on private fixtures only."""
+import fcntl
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from tools import j314s_deploy as deploy
+
+
+class Deployment(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.esp = Path(tmp.name)
+        (self.esp / 'm1n1').mkdir()
+        self.boot = self.esp / deploy.BOOT
+        self.boot.write_bytes(b'original')
+        self.marker = self.esp / deploy.MARKER
+        self.files = {deploy.LOADER: b'stage', deploy.PAYLOAD: b'kernel'}
+        self.lock = self.esp / 'lock'
+        self.lock.touch()
+        self.machine = {'status': 'MATCH', 'target': {'recovery_verified': True}}
+        self.firmware = dict(eligible=True, reasons=[])
+        for ctx in (patch.object(deploy, 'ESP', self.esp), patch.object(deploy, 'LOCK', self.lock),
+                    patch.object(deploy, 'LOCK_OWNER', os.getuid()),
+                    patch.object(deploy.inventory, 'load', return_value={}),
+                    patch.object(deploy.inventory, 'target_check', return_value=self.machine),
+                    patch.object(deploy, 'inspect_firmware', return_value=self.firmware),
+                    patch('os.path.ismount', return_value=True)):
+            ctx.start()
+            self.addCleanup(ctx.stop)
+
+    def run_action(self, name):
+        plan = deploy.live(self.files, name, None)
+        self.assertFalse(plan['changed'])
+        return deploy.live(self.files, name, plan['plan_sha256'])
+
+    def test_full_trial_lifecycle(self):
+        self.assertEqual(self.run_action('arm')['status'], 'BLOCKED')
+        self.assertEqual(self.run_action('install')['status'], 'INSTALLED')
+        self.assertFalse(self.marker.exists())
+        self.assertFalse(self.run_action('install')['changed'])
+        self.machine['target']['recovery_verified'] = False
+        self.assertEqual(self.run_action('arm')['status'], 'BLOCKED')
+        self.machine['target']['recovery_verified'] = True
+        self.assertEqual(self.run_action('arm')['status'], 'ARMED')
+        self.assertEqual(self.run_action('retire')['status'], 'BLOCKED')
+        self.assertEqual(self.marker.read_bytes(), deploy.TRIAL)
+        self.marker.write_bytes(deploy.transaction.SPENT)
+        self.assertEqual(self.run_action('retire')['status'], 'RETIRED')
+        self.assertFalse(self.marker.exists())
+        self.assertEqual(self.boot.read_bytes(), b'original')
+
+    def test_occupied(self):
+        for state in (b'armed', b'spent'):
+            data = state + b'\nm1n1/boot.bin.next\n'
+            self.marker.write_bytes(data)
+            for action in ('install', 'arm', 'retire'):
+                self.assertEqual(self.run_action(action)['status'], 'BLOCKED')
+                self.assertEqual(self.marker.read_bytes(), data)
+        self.assertFalse((self.esp / 'sf').exists())
+
+    def test_expired_plan_and_lock(self):
+        plan = deploy.live(self.files, 'install', None)
+        self.boot.write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            deploy.live(self.files, 'install', plan['plan_sha256'])
+        with self.lock.open() as other:
+            fcntl.flock(other, fcntl.LOCK_EX)
+            with self.assertRaises(BlockingIOError):
+                self.run_action('install')
+        self.assertFalse((self.esp / 'sf').exists())
+
+    def test_firmware_refusal(self):
+        self.firmware.update(eligible=False, reasons=['wrong ESP'])
+        self.assertIn('wrong ESP', self.run_action('install')['reasons'])
+        self.assertFalse((self.esp / 'sf').exists())
+
+    def test_changed_image_preserves_spent_marker(self):
+        self.run_action('install')
+        self.marker.write_bytes(deploy.transaction.SPENT)
+        (self.esp / deploy.PAYLOAD).write_bytes(b'different')
+        self.assertEqual(self.run_action('retire')['status'], 'BLOCKED')
+        self.assertTrue(self.marker.exists())
+
+    def test_preserve_pending_update(self):
+        import json
+        self.marker.write_bytes(b'armed\nm1n1/boot.bin.next\n')
+        update = self.esp / 'm1n1/boot.bin.next'
+        receipt = self.esp / 'm1n1/boot.bin.next.json'
+        update.write_bytes(b'update')
+        receipt.write_text(json.dumps(dict(path='m1n1/boot.bin.next', sha256=deploy.digest(b'update'))))
+        pending = deploy.transaction.pending_update(self.esp)
+        self.assertIsNotNone(pending)
+        with self.assertRaises(ValueError):
+            deploy.transaction.publish(self.esp, self.files, arm=True, pending=pending)
+        self.assertEqual(self.run_action('install')['status'], 'INSTALLED')
+        self.assertEqual(deploy.transaction.pending_update(self.esp), pending)
+        self.assertEqual(self.run_action('arm')['status'], 'BLOCKED')
+        update.write_bytes(b'changed')
+        self.assertEqual(self.run_action('install')['status'], 'BLOCKED')
+        with self.assertRaises(ValueError):
+            deploy.transaction.publish(self.esp, self.files, arm=False, pending=pending)
