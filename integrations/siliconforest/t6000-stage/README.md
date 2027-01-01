@@ -155,3 +155,78 @@ probe=$(nix-build aura-handoff.nix --no-out-link)
 The planner has no path to start CPUs. The production CPU parser and chip
 guard remain unchanged. The separate full Aura link test still uses the
 original startup path.
+
+### Stop-only Aura startup integration
+
+The optional `aura-startup.nix` build connects the pinned Aura ESP stage 2
+to the SiliconForest appended-record parser. It removes the forced
+`--undefined=pdsf_boot` retention from the link test. It checks the final
+ARM64 disassembly for calls from `run_actions` to `payload_run`, then
+through Aura's payload verification and the lab dispatcher to
+`pdsf_boot_records` and `pdsf_scan`. The full link must have no unresolved
+symbols. Only reports and a Linux user-mode test leave the build directory.
+
+The build enables Aura's audit checks. The new dispatcher requires a
+verified payload extent for PDSF, even in audit mode. It also checks RAM
+bounds and the incoming top of kernel data. An ordinary non-PDSF header
+continues through Aura's own scanner. A recognized PDSF list cannot fall
+through to that scanner. The unchanged T8103-only chip check rejects
+T6000. An additional unconditional stop immediately after that check
+also prevents T8103 from starting the hardware path in this lab copy.
+The installed file reader, release build and board eligibility are unchanged.
+
+Run the built-in checks and repeat with a compressed graphics collection.
+
+```sh
+set -eu
+out=$(nix-build --no-out-link aura-startup.nix)
+cat "$out/startup.log"
+tmp=$(mktemp -d)
+trap 'rm -f "$tmp/records"; rmdir "$tmp"' EXIT
+python3 -B ../m1-native-boot/b1/pdsf_pack.py pack \
+    --kernel ../../../../results/j314s/graphics/kernel \
+    --bootargs='-v cpus=10 sfcpuheld=1' -o "$tmp/records"
+"$out/bin/qemu-aarch64" -cpu max "$out/bin/startup-test" "$tmp/records"
+```
+
+The QEMU test uses the same dispatcher, boot record and scanner objects
+as the full stage, plus Aura's generated packed-log decoder. The test
+provides synthetic boot arguments, chip ID and a post-verification byte
+extent. It checks missing coverage, one-byte truncation, the chip gate,
+the T8103 lab stop, a short memory reservation and non-PDSF fallback.
+The 6,834,640-byte record list from the lab graphics collection reached
+the T6000 rejection. The test neither verifies a signed envelope nor
+executes the full Aura stage. The guard precedes CRC, decompression,
+root selection and CPU startup, so the result establishes none of those.
+
+### J314s compressed collection inspection
+
+```sh
+j=../../../../results/j314s
+probe=$(nix-build aura-j314s.nix --no-out-link)
+python3 -B test_aura_j314s.py "$probe" \
+  "$j/lab/System/Library/Kernels/kernel.development.t6000" \
+  "$j/graphics/kernel" "$j/graphics-early-boot.json"
+```
+
+This build inherits the complete stop-only startup check and adds a
+Linux ARM64 program invoked with `--j314s-lab`. The inspector first
+requires the original dispatcher's T8103-only rejection. It then
+examines the same packed bytes in userspace using the stage's PDSF
+parser, CRC and gzip objects. No inspection code is linked into Aura.
+The lab accepts a plain configuration and a compressed kernel record.
+The ten-core inventory is synthetic. The root check must report a missing
+root. The layout reserves 384 MiB for a future root and the same firmware
+space as the QEMU fixture. These reservations contain no loaded payloads.
+
+The test checks the kernel and collection pairing, compares the decoded
+collection byte for byte, and checks its Mach-O bounds, segment count,
+all eleven layout fields, entry and boot argument pointer against the
+independent fileset model and QEMU trace. A short record list, trailing
+bytes, corrupt configuration and kernel checksums, invalid gzip with a
+correct outer checksum, invalid Mach-O, eleven CPUs and a placement
+overlapping the stage must each fail without producing an output image.
+
+The test starts at the post-verification boundary with a synthetic
+extent. It does not validate a signed envelope. The production stage
+still refuses T6000 before decompression. No bootable image is produced.
