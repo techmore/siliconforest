@@ -9,6 +9,8 @@ in build.overrideAttrs (old:
   assert builtins.replaceStrings [ "MACHINE_CONFIG=T8103" ] [ "" ] old.configurePhase != old.configurePhase;
   {
   name = "siliconforest-t6000-development-build-probe";
-  patches = old.patches ++ [ ../t6000-config/kernel-patches/0001-xnu-t6000-diagnostic-configuration.patch ];
+  patches = old.patches ++ [ ../t6000-config/kernel-patches/0001-xnu-t6000-diagnostic-configuration.patch
+    ./ce-fix/opaque-pmap.patch ./amcc-fix/amcc.patch ./amcc-fix/sleep-token.patch ];
+  postPatch = (old.postPatch or "") + "\ncp ${../t6000-headers/ctrr_registers.h} src/Kernel/xnu/osfmk/arm64/ctrr_registers.h\n";
   configurePhase = builtins.replaceStrings [ "MACHINE_CONFIG=T8103" ] [ "MACHINE_CONFIG=T6000" ] old.configurePhase;
 })

@@ -1,0 +1,3 @@
+# A unified diff prefixes unchanged lines, including blank lines, with a space.
+amcc-fix/*.patch whitespace=-space-before-tab,-blank-at-eol
+ce-fix/*.patch whitespace=-space-before-tab,-blank-at-eol

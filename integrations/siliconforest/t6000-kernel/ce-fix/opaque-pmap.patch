@@ -1,0 +1,63 @@
+--- a/src/Kernel/xnu/osfmk/vm/pmap_cs.h
++++ b/src/Kernel/xnu/osfmk/vm/pmap_cs.h
+@@ -213,6 +213,12 @@
+ #include <libkern/coretrust/coretrust.h>
+
+
++/* Most consumers need only handles. Keep CE storage in the implementations
++ * that allocate and access it, with the original layout and provider requirements. */
++#if defined(ARM64_BOARD_CONFIG_T6000) && !defined(SF_PMAP_CS_NEEDS_LAYOUT)
++typedef struct _pmap_cs_profile pmap_cs_profile_t;
++typedef struct _pmap_profile_payload pmap_profile_payload_t;
++#else
+ /* Validation data for a provisioning profile */
+ typedef struct _pmap_cs_profile {
+ 	/*
+@@ -263,6 +269,7 @@
+ 	/* The signed profile blob itself */
+ 	uint8_t profile_blob[0];
+ } pmap_profile_payload_t;
++#endif
+
+ /* Trust levels are ordered, i.e. higher is more trust */
+ typedef enum {
+@@ -344,6 +351,9 @@
+ /* Minimum trust level of a code signature to be run/mapped */
+ #define PMAP_CS_LOWEST_ACCEPTABLE_TRUST PMAP_CS_COMPILATION_SERVICE
+
++#if defined(ARM64_BOARD_CONFIG_T6000) && !defined(SF_PMAP_CS_NEEDS_LAYOUT)
++typedef struct pmap_cs_code_directory pmap_cs_code_directory_t;
++#else
+ typedef struct pmap_cs_code_directory {
+ 	union {
+ 		struct {
+@@ -490,6 +500,7 @@
+ 		struct pmap_cs_code_directory *pmap_cs_code_directory_next;
+ 	};
+ } pmap_cs_code_directory_t;
++#endif
+
+ typedef struct pmap_cs_lookup_results {
+ 	/* Start of the code region */
+--- a/src/Kernel/xnu/osfmk/arm/pmap/pmap.c
++++ b/src/Kernel/xnu/osfmk/arm/pmap/pmap.c
+@@ -25,6 +25,8 @@
+  *
+  * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
+  */
++/* The PPL implementation requires the complete CoreEntitlements V2 types. */
++#define SF_PMAP_CS_NEEDS_LAYOUT 1
+ #include <string.h>
+ #include <stdlib.h>
+ #include <mach_assert.h>
+--- a/src/Kernel/xnu/bsd/kern/code_signing/ppl.c
++++ b/src/Kernel/xnu/bsd/kern/code_signing/ppl.c
+@@ -20,6 +20,8 @@
+  * @APPLE_LICENSE_HEADER_END@
+  */
+
++/* The PPL implementation requires the complete CoreEntitlements V2 types. */
++#define SF_PMAP_CS_NEEDS_LAYOUT 1
+ #include <os/overflow.h>
+ #include <machine/atomic.h>
+ #include <mach/vm_param.h>

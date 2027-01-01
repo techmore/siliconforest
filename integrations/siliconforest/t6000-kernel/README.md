@@ -68,6 +68,13 @@ On aarch64-linux, run `nix-build --no-out-link integrations/siliconforest/t6000-
 from the repository root to reproduce the compiler failures. This selects
 the ARM64 host packages for the rebase recipe and changes the kernel machine
 to T6000. It deliberately leaves the protection backends enabled. The build
-reaches DEVELOPMENT_ARM64_T6000 but fails on incomplete `CEContext_t`
-fields in `pmap_cs.h` and a missing `memmap_types.h` in `amcc_rorgn.c`.
-It does not produce a bootable kernel or a kernel collection.
+reaches DEVELOPMENT_ARM64_T6000. The [opaque types](ce-fix/README.md)
+allow unrelated C and C++ consumers to compile while keeping the complete
+CoreEntitlements V2 requirements in the implementation files. The
+[AMCC check](amcc-fix/README.md) supplies verified register operands and
+stops compilation without both CTRR policy masks. The separate startup
+probe also tested the SleepToken guard included here.
+
+The [partial link](ce-fix/partial-link.nix) combines two ARM64 objects and
+checks their symbol sets and relocations. It leaves 186 external names to
+resolve in other objects. No bootable kernel or kernel collection was produced.
