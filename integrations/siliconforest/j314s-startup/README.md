@@ -26,3 +26,26 @@ A trial re-arms the watchdog before storage access, requires a signed
 watchdog ownership and a signed timeout of 30 through 170 seconds.
 Hibernation resume is unsupported. Existing heap fixtures without a
 timeout exercise placement only and cannot serve as startup payloads.
+
+## Opt-in local image
+
+With the pinned dependencies cached on ARM64 Linux, supply a Nix path to
+a raw 32-byte Ed25519 **public** key. Never pass a signing seed to Nix.
+The key becomes public in the store and in the linked image.
+
+```sh
+nix-build --option substitute false --no-out-link image.nix --arg key ./lab.pub
+```
+
+The separate recipe emits `aura.bin` and reports. It uses the same startup
+link and call-site checks as the default build, with Aura signature
+enforcement and minimum security version 7. `image.txt` records the checked
+entry, footprint, vital data boundary and SHA-256 digests. The ARM64 entry
+at 0x800 skips the load header at 0x808. Aura limits the vital region to
+0x120000 bytes. Fonts, logos, BSS and stacks extend beyond that region.
+
+This is the raw head for a local signer. Its length equals the offset of
+`_payload_start`. A signed payload region must follow it even when
+`sf/kernel.bin` has its own signature. Stage-one image authentication is a
+separate step. The build neither signs nor installs anything and does
+not demonstrate execution.

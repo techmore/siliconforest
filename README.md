@@ -4,6 +4,8 @@
 
 **Fork target · [14-inch M1 Pro, J314s / T6000](docs/M1_PRO_COMPATIBILITY.md)**
 
+[Build and verify a local installer image](docs/J314S_INSTALLER.md).
+
 Run `make target` on Aurora Linux for a read-only match and `make plan` for outstanding
 requirements. Native boot on this board remains unverified. Do not install the J293 images.
 
