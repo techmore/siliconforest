@@ -130,3 +130,27 @@ Neither operation changes firmware policy, selects SiliconForest or reboots.
 The physical J314s deferral preserved all 34 EFI file hashes, accounting for
 the renamed marker. The restore plan passed without writing. The activation
 check still rejected the current firmware measurements and recovery state.
+
+## Paired Recovery check
+
+The live J314s Apple device tree reported watchdog version 2. The host harness
+ran Aura's watchdog code against that tree with simulated registers. It cleared
+both controls and accepted the arm request. The hardware timer was never armed
+by this check. An observed reset and return still require physical testing.
+
+The local owner audit build uses Aurora's secure-flavour Stage 1 in audit mode.
+The isolated copies of the Aurora and SiliconForest loaders share the new
+outer signing key. The active boot files remain unchanged. Audit enrollment
+and enforcement are separate operations. Do not enable enforcement based on
+a package rehearsal. The signed fallback, updater, deferred candidate and
+EFI loader need independent validation before that change.
+
+The check-only kit under `sf/recovery` on the EFI partition contains
+[check.sh](../tools/j314s_recovery_check.sh), the audit and rollback Mach-O
+files, their copy checksums and the local volume group. The group must
+match both the Aurora stub and the chosen APFS preboot UUID. Keep all
+device-specific artifacts outside Git. Use Apple Recovery Terminal after
+mounting the Aurora EFI volume and run the check via its full path.
+The script reads the paired policy with bputil and inspects both objects
+with kmutil. It makes no policy changes and cannot enroll any image.
+A pass does not establish a successful watchdog reset or a native boot.
